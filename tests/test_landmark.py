@@ -112,3 +112,10 @@ def test_landmark_distribution(landmark_model, mock_image, mock_bbox):
 
     assert x_variance > 0, 'Landmarks should have variation in x-coordinates'
     assert y_variance > 0, 'Landmarks should have variation in y-coordinates'
+
+
+@pytest.mark.parametrize('bbox', [[100, 100, 100, 100], [300, 300, 100, 100]], ids=['zero', 'inverted'])
+def test_rejects_empty_or_inverted_bbox(landmark_model, mock_image, bbox):
+    """A zero-size box would otherwise give NaN landmarks."""
+    with pytest.raises(ValueError, match='Invalid bounding box'):
+        landmark_model.get_landmarks(mock_image, bbox)

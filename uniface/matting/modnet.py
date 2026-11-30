@@ -7,7 +7,6 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-from uniface.common import validate_image
 from uniface.constants import MODNetWeights
 from uniface.log import Logger
 from uniface.model_store import verify_model_weights
@@ -47,7 +46,7 @@ class MODNet(BaseMatting):
         input_size: Target size for the shorter side during preprocessing.
             The image is resized so its shorter side equals this value
             (aspect ratio preserved), then both dimensions are floored to
-            multiples of 32. Defaults to 512.
+            multiples of 32. Must be at least 32. Defaults to 512.
         providers: ONNX Runtime execution providers. If `None`, auto-detects
             the best available provider.
 
@@ -119,10 +118,7 @@ class MODNet(BaseMatting):
             A tuple of `(tensor, orig_h, orig_w)` where *tensor* has shape
             `(1, 3, H', W')` in float32.
         """
-        validate_image(image)
         orig_h, orig_w = image.shape[:2]
-        if orig_h < STRIDE or orig_w < STRIDE:
-            raise ValueError(f'MODNet needs an image of at least {STRIDE}x{STRIDE} pixels, got {orig_h}x{orig_w}')
         rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
         if max(orig_h, orig_w) < self.input_size or min(orig_h, orig_w) > self.input_size:

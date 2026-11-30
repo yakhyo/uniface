@@ -7,7 +7,6 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
-from uniface.common import validate_image
 from uniface.constants import PPMattingWeights
 from uniface.log import Logger
 from uniface.model_store import verify_model_weights
@@ -34,7 +33,7 @@ class PPMatting(BaseMatting):
     - `V1`: PP-Matting with an HRNet-W18 backbone, more accurate but slower.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
+        ValueError: If the model weights are invalid or not found, or `max_short` is below 32.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Reference:
@@ -123,7 +122,6 @@ class PPMatting(BaseMatting):
         Raises:
             ValueError: If either side of the image is shorter than 32 pixels.
         """
-        validate_image(image)
         orig_h, orig_w = image.shape[:2]
         if orig_h < STRIDE or orig_w < STRIDE:
             raise ValueError(f'PPMatting needs an image of at least {STRIDE}x{STRIDE} pixels, got {orig_h}x{orig_w}')

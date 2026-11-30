@@ -48,9 +48,9 @@ def estimate_norm(
 
     Raises:
         ValueError: If the input landmark array does not have the shape (5, 2),
-            or if image_size is not a multiple of 112 or 128.
+            if image_size is not a multiple of 112 or 128, or if the landmarks are
+            degenerate (for example all at one point).
     """
-    landmark = np.asarray(landmark, dtype=np.float32)
     if landmark.shape != (5, 2):
         raise ValueError(
             f'estimate_norm requires 5 alignment landmarks, got shape {landmark.shape}. '
@@ -133,18 +133,12 @@ def compute_similarity(feat1: np.ndarray, feat2: np.ndarray, normalized: bool = 
     Returns:
         Cosine similarity score in range [-1, 1].
     """
-    feat1 = np.asarray(feat1)
-    feat2 = np.asarray(feat2)
-    if (feat1.ndim >= 2 and feat1.shape[0] > 1) or (feat2.ndim >= 2 and feat2.shape[0] > 1):
-        raise ValueError(f'compute_similarity expects single vectors, got shapes {feat1.shape} and {feat2.shape}')
     feat1 = feat1.ravel()
     feat2 = feat2.ravel()
     if normalized:
-        return np.float32(np.dot(feat1, feat2))
-    denom = float(np.linalg.norm(feat1) * np.linalg.norm(feat2))
-    if denom == 0.0:
-        return np.float32(0.0)
-    return np.float32(np.dot(feat1, feat2) / denom)
+        return np.dot(feat1, feat2)
+    # Add small epsilon to prevent division by zero
+    return np.dot(feat1, feat2) / (np.linalg.norm(feat1) * np.linalg.norm(feat2) + 1e-5)
 
 
 def bbox_center_alignment(

@@ -159,7 +159,8 @@ class FAISS(BaseStore):
             `True` if loaded successfully, `False` if files are missing.
 
         Raises:
-            RuntimeError: If files exist but cannot be read.
+            RuntimeError: If files exist but cannot be read, the index dimension does not
+                match `embedding_size`, or the index and metadata hold different counts.
         """
         if not (os.path.exists(self._index_file) and os.path.exists(self._meta_file)):
             return False

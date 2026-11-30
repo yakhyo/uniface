@@ -260,3 +260,15 @@ def test_ppmatting_matches_standalone_repo(standalone_repo):
 
     assert matte.shape == expected.shape == image.shape[:2]
     assert max_abs <= 1e-5
+
+
+def test_modnet_rejects_input_size_below_32():
+    """Below the network stride the resized image floors to zero pixels."""
+    with pytest.raises(ValueError, match='at least 32'):
+        MODNet(input_size=16)
+
+
+def test_ppmatting_rejects_max_short_below_32():
+    """Below the network stride the resized image floors to zero pixels."""
+    with pytest.raises(ValueError, match='at least 32'):
+        PPMatting(max_short=16)
