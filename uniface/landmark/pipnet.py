@@ -133,6 +133,9 @@ class PIPNet(BaseLandmarker):
                 - The preprocessed `(1, 3, H, W)` float32 blob.
                 - The crop metadata `(x1, y1, crop_w, crop_h)` used to
                   rescale predictions back to original image coordinates.
+
+        Raises:
+            ValueError: If the bounding box is empty, inverted, or does not overlap the image.
         """
         crop, crop_meta = self._crop_face(image, bbox)
         resized = cv2.resize(crop, (self.input_w, self.input_h))
@@ -144,6 +147,11 @@ class PIPNet(BaseLandmarker):
     def _crop_face(self, image: np.ndarray, bbox: np.ndarray) -> tuple[np.ndarray, tuple[int, int, int, int]]:
         img_h, img_w = image.shape[:2]
         x1, y1, x2, y2 = (float(v) for v in bbox[:4])
+        if x2 <= x1 or y2 <= y1:
+            raise ValueError(f'Invalid bounding box {[x1, y1, x2, y2]}: expected x2 > x1 and y2 > y1')
+        if x2 <= 0 or y2 <= 0 or x1 >= img_w or y1 >= img_h:
+            raise ValueError(f'Bounding box {bbox[:4]} does not overlap the {img_w}x{img_h} image')
+
         det_w = x2 - x1 + 1
         det_h = y2 - y1 + 1
 
@@ -153,10 +161,10 @@ class PIPNet(BaseLandmarker):
         x2 += int(det_w * _BBOX_PAD_RATIO)
         y2 += int(det_h * _BBOX_PAD_RATIO)
 
-        x1 = max(int(x1), 0)
-        y1 = max(int(y1), 0)
-        x2 = min(int(x2), img_w - 1)
-        y2 = min(int(y2), img_h - 1)
+        x1 = min(max(int(x1), 0), img_w - 1)
+        y1 = min(max(int(y1), 0), img_h - 1)
+        x2 = min(max(int(x2), x1), img_w - 1)
+        y2 = min(max(int(y2), y1), img_h - 1)
         crop_w = x2 - x1 + 1
         crop_h = y2 - y1 + 1
 

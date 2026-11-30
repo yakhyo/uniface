@@ -10,7 +10,7 @@ import pytest
 
 from uniface.constants import FaceMeshWeights
 from uniface.landmark import IRIS_LEFT, IRIS_RIGHT, NUM_MESH_LANDMARKS, FaceMesh, roi_from_box
-from uniface.types import FaceMeshResult
+from uniface.types import Face, FaceMeshResult
 
 
 @pytest.fixture(scope='module', params=list(FaceMeshWeights), ids=lambda w: w.name)
@@ -227,3 +227,20 @@ def test_irises_sit_inside_the_face(mesher, mock_image, mock_bbox, mock_keypoint
     for iris in (result.landmarks[IRIS_LEFT], result.landmarks[IRIS_RIGHT]):
         assert np.all(iris[:, 0] > mesh[:, 0].min()) and np.all(iris[:, 0] < mesh[:, 0].max())
         assert np.all(iris[:, 1] > mesh[:, 1].min()) and np.all(iris[:, 1] < mesh[:, 1].max())
+
+
+def test_predict_accepts_faces_without_landmarks(mesher, mock_image, mock_bbox):
+    """A boxes-only detector leaves `Face.landmarks` empty; the ROI is then axis-aligned."""
+    face = Face(bbox=mock_bbox, confidence=0.9, landmarks=np.empty((0, 2), dtype=np.float32))
+
+    from_face = mesher.predict(mock_image, [face])[0]
+    from_box = mesher.predict(mock_image, bboxes=[mock_bbox])[0]
+
+    np.testing.assert_array_equal(from_face.landmarks, from_box.landmarks)
+
+
+@pytest.mark.parametrize('bbox', [[100, 100, 100, 100], [300, 300, 100, 100]], ids=['zero', 'inverted'])
+def test_predict_rejects_empty_or_inverted_boxes(mesher, mock_image, bbox):
+    """A zero box divides by zero and an inverted one meshes the wrong region."""
+    with pytest.raises(ValueError, match='Invalid bounding box'):
+        mesher.predict(mock_image, bboxes=[np.array(bbox, dtype=np.float32)])

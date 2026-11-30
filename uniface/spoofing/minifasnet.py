@@ -128,9 +128,15 @@ class MiniFASNet(BaseSpoofer):
 
         Returns:
             Cropped and resized face region.
+
+        Raises:
+            ValueError: If the box has zero or negative width or height, or the crop
+                around it does not overlap the image.
         """
         src_h, src_w = image.shape[:2]
         x, y, box_w, box_h = bbox_xywh
+        if box_w <= 0 or box_h <= 0:
+            raise ValueError(f'Invalid bounding box width/height ({box_w}, {box_h}): must be positive')
 
         # Calculate the scale to apply based on image and face size
         scale = min((src_h - 1) / box_h, (src_w - 1) / box_w, self.scale)
@@ -146,6 +152,8 @@ class MiniFASNet(BaseSpoofer):
         y1 = max(0, int(center_y - new_h / 2))
         x2 = min(src_w - 1, int(center_x + new_w / 2))
         y2 = min(src_h - 1, int(center_y + new_h / 2))
+        if x2 < x1 or y2 < y1:
+            raise ValueError(f'Face crop does not overlap the {src_w}x{src_h} image')
 
         # Crop and resize
         cropped = image[y1 : y2 + 1, x1 : x2 + 1]

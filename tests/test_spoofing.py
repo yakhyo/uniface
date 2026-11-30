@@ -1,0 +1,45 @@
+# Copyright 2025-2026 Yakhyokhuja Valikhujaev
+# Author: Yakhyokhuja Valikhujaev
+# GitHub: https://github.com/yakhyo
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from uniface.constants import MiniFASNetWeights
+from uniface.spoofing import MiniFASNet
+
+
+@pytest.fixture(scope='module', params=[MiniFASNetWeights.V1SE, MiniFASNetWeights.V2], ids=lambda w: w.name)
+def spoofer(request):
+    return MiniFASNet(model_name=request.param)
+
+
+@pytest.fixture
+def mock_image():
+    return np.random.randint(0, 255, (480, 640, 3), dtype=np.uint8)
+
+
+def test_predict_face_cut_by_image_edge(spoofer, mock_image):
+    """Detector boxes can extend past the image; the crop is clamped to it."""
+    result = spoofer.predict(mock_image, [-20, 300, 120, 470])
+
+    assert 0.0 <= result.confidence <= 1.0
+
+
+@pytest.mark.parametrize(
+    'bbox',
+    [[100, 100, 100, 100], [100, 100, 100.7, 100.7], [300, 300, 100, 100]],
+    ids=['zero', 'sub-pixel', 'inverted'],
+)
+def test_rejects_empty_or_inverted_bbox(spoofer, mock_image, bbox):
+    """Zero-size boxes divide by zero and inverted ones crop the wrong region."""
+    with pytest.raises(ValueError, match='must be positive'):
+        spoofer.predict(mock_image, bbox)
+
+
+def test_rejects_bbox_outside_image(spoofer, mock_image):
+    """Negative slicing would otherwise score an unrelated part of the image."""
+    with pytest.raises(ValueError, match='does not overlap'):
+        spoofer.predict(mock_image, [-500, -500, -450, -450])

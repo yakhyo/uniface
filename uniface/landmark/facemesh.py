@@ -56,9 +56,11 @@ def roi_from_box(
         A square, optionally rotated ROI as (center_x, center_y, side, angle).
 
     Raises:
-        ValueError: If fewer than 2 keypoints are given.
+        ValueError: If the box is empty or inverted, or fewer than 2 keypoints are given.
     """
     x1, y1, x2, y2 = (float(v) for v in np.asarray(bbox).ravel()[:4])
+    if x2 <= x1 or y2 <= y1:
+        raise ValueError(f'Invalid bounding box {[x1, y1, x2, y2]}: expected x2 > x1 and y2 > y1')
     side = (1.0 + 2.0 * margin) * max(x2 - x1, y2 - y1)
 
     angle = 0.0
@@ -251,7 +253,8 @@ class FaceMesh(BaseLandmarker):
         """Predict dense landmarks for every face in an image.
 
         Accepts either `Face` objects from any detector, or raw boxes. With `Face`
-        objects the ROI is roll-normalized automatically from each face's landmarks.
+        objects the ROI is roll-normalized automatically from each face's landmarks;
+        faces without landmarks get an axis-aligned ROI.
         All faces run in one session call.
 
         Args:
@@ -283,7 +286,7 @@ class FaceMesh(BaseLandmarker):
 
         if faces is not None:
             bboxes = [f.bbox for f in faces]
-            keypoints = [f.landmarks for f in faces]
+            keypoints = [f.landmarks if f.landmarks is not None and len(f.landmarks) >= 2 else None for f in faces]
         elif keypoints is not None and len(keypoints) != len(bboxes):
             raise ValueError(f'Got {len(bboxes)} boxes but {len(keypoints)} keypoint sets')
 

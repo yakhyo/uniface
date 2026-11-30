@@ -97,10 +97,15 @@ class AgeGender(BaseAttribute):
 
         Returns:
             np.ndarray: The preprocessed image blob ready for inference.
+
+        Raises:
+            ValueError: If the bounding box has zero or negative width or height.
         """
         bbox = np.asarray(bbox)
 
         width, height = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        if width <= 0 or height <= 0:
+            raise ValueError(f'Invalid bounding box {bbox[:4]}: width and height must be positive')
         center = ((bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2)
         scale = self.input_size[1] / (max(width, height) * 1.5)
 

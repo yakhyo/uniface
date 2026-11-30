@@ -157,3 +157,10 @@ def test_attribute_result_fields(age_gender_model, mock_image, mock_face):
 
     assert result.race is None
     assert result.age_group is None
+
+
+@pytest.mark.parametrize('bbox', [[100, 100, 100, 100], [300, 300, 100, 100]], ids=['zero', 'inverted'])
+def test_rejects_empty_or_inverted_bbox(age_gender_model, mock_image, bbox):
+    """A zero-size box would otherwise still return an age and gender."""
+    with pytest.raises(ValueError, match='Invalid bounding box'):
+        age_gender_model.predict(mock_image, _make_face(bbox))

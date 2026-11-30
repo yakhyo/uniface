@@ -46,7 +46,7 @@ class MODNet(BaseMatting):
         input_size: Target size for the shorter side during preprocessing.
             The image is resized so its shorter side equals this value
             (aspect ratio preserved), then both dimensions are floored to
-            multiples of 32. Defaults to 512.
+            multiples of 32. Must be at least 32. Defaults to 512.
         providers: ONNX Runtime execution providers. If `None`, auto-detects
             the best available provider.
 
@@ -74,6 +74,8 @@ class MODNet(BaseMatting):
         providers: list[str] | None = None,
     ) -> None:
         Logger.info(f'Initializing MODNet with model={model_name}, input_size={input_size}')
+        if input_size < STRIDE:
+            raise ValueError(f'input_size must be at least {STRIDE}, got {input_size}')
 
         self.input_size = input_size
         self.providers = providers

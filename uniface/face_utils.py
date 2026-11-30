@@ -48,7 +48,8 @@ def estimate_norm(
 
     Raises:
         ValueError: If the input landmark array does not have the shape (5, 2),
-            or if image_size is not a multiple of 112 or 128.
+            if image_size is not a multiple of 112 or 128, or if the landmarks are
+            degenerate (for example all at one point).
     """
     if landmark.shape != (5, 2):
         raise ValueError(
@@ -79,6 +80,8 @@ def estimate_norm(
 
     # Compute the transformation matrix
     transform = SimilarityTransform.from_estimate(landmark, alignment)
+    if not transform:
+        raise ValueError('Failed to estimate alignment transform from degenerate or collinear landmarks.')
 
     matrix = transform.params[0:2, :]
     inverse_matrix = np.linalg.inv(transform.params)[0:2, :]

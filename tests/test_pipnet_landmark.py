@@ -130,3 +130,24 @@ def test_meanface_lookup_invalid_num_lms():
 
     with pytest.raises(ValueError, match='No meanface table'):
         get_meanface_info(num_lms=42)
+
+
+def test_box_at_bottom_edge_returns_landmarks(pipnet_model):
+    """The -10% top shift can push the crop start past the last row."""
+    image = np.random.randint(0, 255, (480, 640, 3), dtype=np.uint8)
+
+    landmarks = pipnet_model.get_landmarks(image, [100, 478, 200, 500])
+
+    assert landmarks.shape == (_expected_n_lms(pipnet_model), 2)
+
+
+@pytest.mark.parametrize('bbox', [[-100, -100, -50, -50], [700, 100, 800, 200]], ids=['left-top', 'right'])
+def test_rejects_box_outside_image(pipnet_model, mock_image, bbox):
+    """Negative slicing would otherwise crop an unrelated part of the image."""
+    with pytest.raises(ValueError, match='does not overlap'):
+        pipnet_model.get_landmarks(mock_image, bbox)
+
+
+def test_rejects_inverted_box(pipnet_model, mock_image):
+    with pytest.raises(ValueError, match='Invalid bounding box'):
+        pipnet_model.get_landmarks(mock_image, [300, 300, 100, 100])

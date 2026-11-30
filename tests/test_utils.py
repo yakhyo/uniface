@@ -282,3 +282,9 @@ def test_resize_helpers_handle_extreme_aspect_ratios(shape):
     blob, scale, _ = letterbox_resize(thin, target_size=640)
     assert blob.shape == (1, 3, 640, 640)
     assert scale > 0
+
+
+def test_estimate_norm_rejects_degenerate_landmarks():
+    """Five points at one spot have no similarity transform."""
+    with pytest.raises(ValueError, match='degenerate'):
+        estimate_norm(np.zeros((5, 2), dtype=np.float32))

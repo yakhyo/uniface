@@ -110,11 +110,16 @@ class FairFace(BaseAttribute):
 
         Returns:
             np.ndarray: The preprocessed image blob ready for inference.
+
+        Raises:
+            ValueError: If the bounding box is empty, inverted, or does not overlap the image.
         """
         # Crop face if bbox provided
         if bbox is not None:
             bbox = np.asarray(bbox, dtype=int)
             x1, y1, x2, y2 = bbox[:4]
+            if x2 <= x1 or y2 <= y1:
+                raise ValueError(f'Invalid bounding box {bbox[:4]}: expected x2 > x1 and y2 > y1')
 
             # Add padding (25% of face size)
             w, h = x2 - x1, y2 - y1
@@ -126,6 +131,10 @@ class FairFace(BaseAttribute):
             y1 = max(0, y1 - y_pad)
             x2 = min(image.shape[1], x2 + x_pad)
             y2 = min(image.shape[0], y2 + y_pad)
+            if x2 <= x1 or y2 <= y1:
+                raise ValueError(
+                    f'Bounding box {bbox[:4]} does not overlap the {image.shape[1]}x{image.shape[0]} image'
+                )
 
             image = image[y1:y2, x1:x2]
 

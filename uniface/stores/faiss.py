@@ -159,7 +159,8 @@ class FAISS(BaseStore):
             `True` if loaded successfully, `False` if files are missing.
 
         Raises:
-            RuntimeError: If files exist but cannot be read.
+            RuntimeError: If files exist but cannot be read, the index dimension does not
+                match `embedding_size`, or the index and metadata hold different counts.
         """
         if not (os.path.exists(self._index_file) and os.path.exists(self._meta_file)):
             return False
@@ -172,6 +173,17 @@ class FAISS(BaseStore):
                 loaded_metadata: list[Metadata] = json.load(fh)
         except Exception as exc:
             raise RuntimeError(f'Failed to load FAISS index from {self.db_path}') from exc
+
+        if loaded_index.d != self.embedding_size:
+            raise RuntimeError(
+                f'Loaded FAISS index dimension ({loaded_index.d}) does not match '
+                f'configured embedding_size ({self.embedding_size})'
+            )
+        if loaded_index.ntotal != len(loaded_metadata):
+            raise RuntimeError(
+                f'Loaded FAISS index count ({loaded_index.ntotal}) does not match '
+                f'metadata length ({len(loaded_metadata)})'
+            )
 
         self.index = loaded_index
         self.metadata = loaded_metadata
