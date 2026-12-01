@@ -18,12 +18,9 @@ from uniface.detection import SCRFD, RetinaFace
 from uniface.draw import draw_detections
 
 
-def get_image_files(input_dir: Path, extensions: tuple) -> list:
-    files = []
-    for ext in extensions:
-        files.extend(input_dir.glob(f'*.{ext}'))
-        files.extend(input_dir.glob(f'*.{ext.upper()}'))
-    return sorted(files)
+def get_image_files(input_dir: Path, extensions: tuple[str, ...]) -> list[Path]:
+    valid_exts = {f'.{ext.lstrip(".").lower()}' for ext in extensions if ext}
+    return sorted(p for p in input_dir.iterdir() if p.is_file() and p.suffix.lower() in valid_exts)
 
 
 def process_image(detector, image_path: Path, output_path: Path, threshold: float) -> int:

@@ -165,10 +165,19 @@ def main():
 
     if source_type == 'camera':
         run_camera(detector, mesher, args.mode, int(args.source))
+    elif source_type == 'image':
+        if not os.path.exists(args.source):
+            print(f'Error: Image not found: {args.source}')
+            return
+        process_image(detector, mesher, args.source, args.mode, args.save_dir)
     elif source_type == 'video':
+        if not os.path.exists(args.source):
+            print(f'Error: Video not found: {args.source}')
+            return
         process_video(detector, mesher, args.source, args.mode, args.save_dir)
     else:
-        process_image(detector, mesher, args.source, args.mode, args.save_dir)
+        print(f"Error: Unknown source type for '{args.source}'")
+        print('Supported formats: images (.jpg, .png, ...), videos (.mp4, .avi, ...), or camera ID (0, 1, ...)')
 
 
 if __name__ == '__main__':
