@@ -7,6 +7,7 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from uniface.common import validate_image
 from uniface.constants import EDifFIQAWeights
 from uniface.face_utils import face_alignment
 from uniface.log import Logger
@@ -107,7 +108,11 @@ class EDifFIQA(BaseQualityEstimator):
 
         Returns:
             Preprocessed image tensor with shape (1, 3, H, W).
+
+        Raises:
+            ValueError: If `aligned_face` is empty, not 3-channel BGR, or not `uint8`.
         """
+        validate_image(aligned_face)
         return cv2.dnn.blobFromImage(
             aligned_face,
             scalefactor=1.0 / self.normalization_std,
@@ -138,6 +143,13 @@ class EDifFIQA(BaseQualityEstimator):
 
         Returns:
             QualityResult with the predicted score.
+
+        Raises:
+            ValueError: If `image` is not a valid BGR `uint8` array, or `landmarks` is
+                `None` or invalid for 5-point alignment.
         """
-        aligned, _ = face_alignment(image, landmarks.astype(np.float32))
+        validate_image(image)
+        if landmarks is None:
+            raise ValueError('EDifFIQA.predict requires 5-point facial landmarks, got None.')
+        aligned, _ = face_alignment(image, np.asarray(landmarks, dtype=np.float32))
         return self.score_aligned(aligned)

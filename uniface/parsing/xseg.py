@@ -7,6 +7,7 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from uniface.common import validate_image
 from uniface.constants import XSegWeights
 from uniface.face_utils import face_alignment
 from uniface.log import Logger
@@ -74,6 +75,8 @@ class XSeg(BaseFaceParser):
         providers: list[str] | None = None,
     ) -> None:
         Logger.info(f'Initializing XSeg with model={model_name}, align_size={align_size}, blur_sigma={blur_sigma}')
+        if align_size <= 0 or (align_size % 112 != 0 and align_size % 128 != 0):
+            raise ValueError(f'align_size must be a positive multiple of 112 or 128, got {align_size}')
 
         self.align_size = align_size
         self.blur_sigma = blur_sigma
@@ -121,7 +124,12 @@ class XSeg(BaseFaceParser):
 
         Returns:
             np.ndarray: Preprocessed image tensor with shape (1, H, W, 3).
+
+        Raises:
+            ValueError: If `face_crop` is empty, not 3-channel BGR, or not `uint8`.
         """
+        validate_image(face_crop)
+
         # Resize to model input size
         image = cv2.resize(face_crop, self.input_size, interpolation=cv2.INTER_LINEAR)
 
@@ -171,8 +179,10 @@ class XSeg(BaseFaceParser):
             np.ndarray: Segmentation mask in original image space, values in [0, 1].
 
         Raises:
-            ValueError: If landmarks is None or has incorrect shape.
+            ValueError: If `image` is not a valid BGR `uint8` array, or `landmarks` is
+                `None` or does not have shape `(5, 2)`.
         """
+        validate_image(image)
         if landmarks is None:
             raise ValueError(
                 'XSeg requires 5-point facial landmarks for face alignment. Pass landmarks=... with shape (5, 2).'
@@ -211,7 +221,11 @@ class XSeg(BaseFaceParser):
 
         Returns:
             np.ndarray: Segmentation mask with same size as input, values in [0, 1].
+
+        Raises:
+            ValueError: If `face_crop` is empty, not 3-channel BGR, or not `uint8`.
         """
+        validate_image(face_crop)
         crop_size = (face_crop.shape[1], face_crop.shape[0])
 
         # Run inference
@@ -235,8 +249,14 @@ class XSeg(BaseFaceParser):
             Tuple of (mask, face_crop, inverse_matrix).
 
         Raises:
-            ValueError: If `landmarks` does not have shape (5, 2).
+            ValueError: If `image` is not a valid BGR `uint8` array, or `landmarks` is
+                `None` or does not have shape `(5, 2)`.
         """
+        validate_image(image)
+        if landmarks is None:
+            raise ValueError(
+                'XSeg requires 5-point facial landmarks for face alignment. Pass landmarks=... with shape (5, 2).'
+            )
         if landmarks.shape != (5, 2):
             raise ValueError(f'Landmarks must have shape (5, 2), got {landmarks.shape}')
 

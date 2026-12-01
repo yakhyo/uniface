@@ -6,6 +6,7 @@
 import cv2
 import numpy as np
 
+from uniface.common import validate_image
 from uniface.constants import LandmarkWeights
 from uniface.face_utils import bbox_center_alignment, transform_points_2d
 from uniface.log import Logger
@@ -105,8 +106,10 @@ class Landmark106(BaseLandmarker):
                 - The affine transformation matrix used for alignment.
 
         Raises:
-            ValueError: If the bounding box has zero or negative width or height.
+            ValueError: If `image` is not a valid BGR `uint8` array, or the bounding
+                box has zero or negative width or height.
         """
+        validate_image(image)
         width, height = bbox[2] - bbox[0], bbox[3] - bbox[1]
         if width <= 0 or height <= 0:
             raise ValueError(f'Invalid bounding box {bbox[:4]}: width and height must be positive')

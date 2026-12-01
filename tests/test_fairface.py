@@ -44,3 +44,12 @@ def test_rejects_bbox_outside_image(fairface, mock_image, bbox):
     """Negative slicing would otherwise classify an unrelated part of the image."""
     with pytest.raises(ValueError, match='does not overlap'):
         fairface.predict(mock_image, _make_face(bbox))
+
+
+def test_rejects_invalid_images(fairface):
+    face = _make_face([100, 100, 300, 300])
+    with pytest.raises(ValueError, match='uint8'):
+        fairface.predict(np.random.rand(480, 640, 3).astype(np.float32), face)
+
+    with pytest.raises(ValueError, match='shape'):
+        fairface.predict(np.zeros((480, 640, 4), dtype=np.uint8), face)

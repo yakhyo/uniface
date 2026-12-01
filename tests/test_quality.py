@@ -105,3 +105,23 @@ def test_quality_result_frozen():
     result = QualityResult(score=0.5)
     with pytest.raises(AttributeError):
         result.score = 0.9  # type: ignore[misc]
+
+
+def test_ediffiqa_rejects_missing_landmarks_and_invalid_images():
+    """Float [0, 1] inputs or missing landmarks must raise ValueError."""
+    estimator = EDifFIQA()
+    valid = np.zeros((112, 112, 3), dtype=np.uint8)
+    landmarks = np.array([[38.0, 51.0], [73.0, 51.0], [56.0, 71.0], [41.0, 92.0], [70.0, 92.0]], dtype=np.float32)
+
+    with pytest.raises(ValueError, match='landmarks'):
+        estimator.predict(valid, None)  # type: ignore[arg-type]
+
+    for bad in (
+        np.random.rand(112, 112, 3).astype(np.float32),
+        np.zeros((112, 112), dtype=np.uint8),
+        np.zeros((0, 0, 3), dtype=np.uint8),
+    ):
+        with pytest.raises(ValueError):
+            estimator.score_aligned(bad)
+        with pytest.raises(ValueError):
+            estimator.predict(bad, landmarks)

@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 
 from uniface.attribute.base import BaseAttribute
-from uniface.common import softmax
+from uniface.common import softmax, validate_image
 from uniface.constants import FairFaceWeights
 from uniface.log import Logger
 from uniface.model_store import verify_model_weights
@@ -112,8 +112,11 @@ class FairFace(BaseAttribute):
             np.ndarray: The preprocessed image blob ready for inference.
 
         Raises:
-            ValueError: If the bounding box is empty, inverted, or does not overlap the image.
+            ValueError: If `image` is not a valid BGR `uint8` array, or the bounding
+                box is empty, inverted, or does not overlap the image.
         """
+        validate_image(image)
+
         # Crop face if bbox provided
         if bbox is not None:
             bbox = np.asarray(bbox, dtype=int)

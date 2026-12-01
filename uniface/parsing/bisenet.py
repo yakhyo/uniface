@@ -7,6 +7,7 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from uniface.common import validate_image
 from uniface.constants import ParsingWeights
 from uniface.log import Logger
 from uniface.model_store import verify_model_weights
@@ -116,7 +117,12 @@ class BiSeNet(BaseFaceParser):
 
         Returns:
             np.ndarray: Preprocessed image tensor with shape (1, 3, H, W).
+
+        Raises:
+            ValueError: If `face_image` is empty, not 3-channel BGR, or not `uint8`.
         """
+        validate_image(face_image)
+
         # Convert BGR to RGB
         image = cv2.cvtColor(face_image, cv2.COLOR_BGR2RGB)
 
@@ -167,7 +173,11 @@ class BiSeNet(BaseFaceParser):
 
         Returns:
             np.ndarray: Segmentation mask with the same size as input image.
+
+        Raises:
+            ValueError: If `image` is empty, not 3-channel BGR, or not `uint8`.
         """
+        validate_image(image)
         original_size = (image.shape[1], image.shape[0])  # (width, height)
         input_tensor = self.preprocess(image)
         outputs = self.session.run(self.output_names, {self.input_name: input_tensor})
