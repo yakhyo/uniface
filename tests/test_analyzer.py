@@ -131,6 +131,18 @@ def test_predictors_default_to_empty(image):
     assert len(analyzer.analyze(image)) == 2
 
 
+def test_predictors_list_is_copied(image):
+    """Mutating the caller's list after construction must not alter the analyzer."""
+    stamper = AgeStampPredictor()
+    predictors = [stamper]
+    analyzer = FaceAnalyzer(detector=StubDetector(num_faces=1), recognizer=None, predictors=predictors)
+    predictors.clear()
+
+    analyzer.analyze(image)
+
+    assert stamper.calls == 1
+
+
 def test_repr_lists_predictors():
     analyzer = FaceAnalyzer(detector=StubDetector(), recognizer=None, predictors=[AgeStampPredictor()])
 

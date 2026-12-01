@@ -79,7 +79,7 @@ class FaceAnalyzer:
 
         self.detector = detector
         self.recognizer = recognizer
-        self.predictors: list[BaseAttribute] = predictors or []
+        self.predictors: list[BaseAttribute] = list(predictors) if predictors is not None else []
 
         Logger.info(f'Initialized FaceAnalyzer with detector={detector.__class__.__name__}')
         if recognizer:

@@ -9,6 +9,7 @@ from enum import Enum
 import hashlib
 import os
 import tempfile
+import threading
 import time
 
 import requests
@@ -21,6 +22,19 @@ __all__ = ['download_models', 'get_cache_dir', 'set_cache_dir', 'verify_model_we
 
 _DEFAULT_CACHE_DIR = '~/.uniface/models'
 _ENV_KEY = 'UNIFACE_CACHE_DIR'
+_LOCKS_GUARD = threading.Lock()
+_PATH_LOCKS: dict[str, threading.Lock] = {}
+
+
+def _get_path_lock(path: str) -> threading.Lock:
+    """Return a per-destination lock so concurrent callers do not race on one file."""
+    key = os.path.normcase(os.path.abspath(path))
+    with _LOCKS_GUARD:
+        lock = _PATH_LOCKS.get(key)
+        if lock is None:
+            lock = threading.Lock()
+            _PATH_LOCKS[key] = lock
+        return lock
 
 
 def get_cache_dir() -> str:
@@ -102,7 +116,7 @@ def verify_model_weights(
         Absolute path to the verified model weights file.
 
     Raises:
-        ValueError: If the model is not present in `MODEL_REGISTRY`.
+        ValueError: If the model is not present in `MODEL_REGISTRY` or `max_retries < 1`.
         ConnectionError: If every source fails, whether by network error or by
             SHA-256 mismatch.
 
@@ -113,6 +127,8 @@ def verify_model_weights(
         >>> print(path)
         '/home/user/.uniface/models/retinaface_mnet_v2.onnx'
     """
+    if max_retries < 1:
+        raise ValueError(f'max_retries must be >= 1, got {max_retries}')
 
     root = os.path.expanduser(root) if root is not None else get_cache_dir()
     os.makedirs(root, exist_ok=True)
@@ -129,38 +145,43 @@ def verify_model_weights(
     file_ext = os.path.splitext(url)[1]
     model_path = os.path.normpath(os.path.join(root, f'{model_name.value}{file_ext}'))
 
-    # Re-download if the cached file is missing or fails verification (e.g. corrupted externally).
-    if os.path.exists(model_path) and expected_hash and not verify_file_hash(model_path, expected_hash):
-        Logger.warning(f"Cached weights for '{model_name.value}' are corrupted; re-downloading.")
-        os.remove(model_path)
+    with _get_path_lock(model_path):
+        # Re-download if the cached file is missing or fails verification (e.g. corrupted externally).
+        if os.path.exists(model_path) and expected_hash and not verify_file_hash(model_path, expected_hash):
+            Logger.warning(f"Cached weights for '{model_name.value}' are corrupted; re-downloading.")
+            os.remove(model_path)
 
-    if not os.path.exists(model_path):
-        sources = (('GH Releases', url), ('HF Mirror', _mirror_url(model_name, url)))
-        last_error: Exception | None = None
+        if not os.path.exists(model_path):
+            sources = (('GH Releases', url), ('HF Mirror', _mirror_url(model_name, url)))
+            last_error: Exception | None = None
 
-        for index, (origin, source) in enumerate(sources):
-            Logger.info(f"Downloading model '{model_name.value}' from {origin}: {source}")
-            try:
-                download_file(source, model_path, expected_hash=expected_hash, timeout=timeout, max_retries=max_retries)
-            except ConnectionError as e:
-                # Raised for hash mismatches too, so a corrupted source falls through.
-                last_error = e
-                if index + 1 < len(sources):
-                    Logger.warning(f"{origin} failed for '{model_name.value}' ({e}); trying {sources[index + 1][0]}.")
-                continue
+            for index, (origin, source) in enumerate(sources):
+                Logger.info(f"Downloading model '{model_name.value}' from {origin}: {source}")
+                try:
+                    download_file(
+                        source, model_path, expected_hash=expected_hash, timeout=timeout, max_retries=max_retries
+                    )
+                except ConnectionError as e:
+                    # Raised for hash mismatches too, so a corrupted source falls through.
+                    last_error = e
+                    if index + 1 < len(sources):
+                        Logger.warning(
+                            f"{origin} failed for '{model_name.value}' ({e}); trying {sources[index + 1][0]}."
+                        )
+                    continue
 
-            if index:
-                # The failure was reported at WARNING, so report the recovery there too --
-                # otherwise the user is left looking at an unresolved warning.
-                Logger.warning(f"Recovered '{model_name.value}' from {origin}.")
-            Logger.info(f"Successfully downloaded '{model_name.value}' to {model_path}")
-            return model_path
+                if index:
+                    # The failure was reported at WARNING, so report the recovery there too --
+                    # otherwise the user is left looking at an unresolved warning.
+                    Logger.warning(f"Recovered '{model_name.value}' from {origin}.")
+                Logger.info(f"Successfully downloaded '{model_name.value}' to {model_path}")
+                return model_path
 
-        tried = ' and '.join(origin for origin, _ in sources)
-        Logger.error(f"Failed to download '{model_name.value}' from {tried}: {last_error}")
-        raise ConnectionError(
-            f"Download failed for '{model_name.value}' from {tried}, {max_retries} attempts each"
-        ) from last_error
+            tried = ' and '.join(origin for origin, _ in sources)
+            Logger.error(f"Failed to download '{model_name.value}' from {tried}: {last_error}")
+            raise ConnectionError(
+                f"Download failed for '{model_name.value}' from {tried}, {max_retries} attempts each"
+            ) from last_error
 
     return model_path
 
@@ -185,36 +206,40 @@ def download_file(
         max_retries: Maximum number of attempts. Defaults to 3.
 
     Raises:
+        ValueError: If `max_retries < 1`.
         ConnectionError: If every attempt fails. A final-attempt hash mismatch is
             reported through this error too, as the underlying `ValueError` is
             retried internally and never propagates.
     """
+    if max_retries < 1:
+        raise ValueError(f'max_retries must be >= 1, got {max_retries}')
+
     last_error = None
     dest_dir = os.path.dirname(dest_path) or '.'
     for attempt in range(max_retries):
         tmp_path = None
         try:
-            response = requests.get(url, stream=True, timeout=timeout)
-            response.raise_for_status()
+            with requests.get(url, stream=True, timeout=timeout) as response:
+                response.raise_for_status()
 
-            total_size = int(response.headers.get('content-length', 0))
+                total_size = int(response.headers.get('content-length', 0))
 
-            # Write to a unique temp file in the same directory so os.replace is atomic.
-            fd, tmp_path = tempfile.mkstemp(dir=dest_dir, suffix='.tmp')
-            with (
-                os.fdopen(fd, 'wb') as file,
-                tqdm(
-                    total=total_size,
-                    desc=f'Attempt {attempt + 1}/{max_retries}',
-                    unit='B',
-                    unit_scale=True,
-                    unit_divisor=1024,
-                ) as progress,
-            ):
-                for chunk in response.iter_content(chunk_size=const.DOWNLOAD_CHUNK_SIZE):
-                    if chunk:
-                        file.write(chunk)
-                        progress.update(len(chunk))
+                # Write to a unique temp file in the same directory so os.replace is atomic.
+                fd, tmp_path = tempfile.mkstemp(dir=dest_dir, suffix='.tmp')
+                with (
+                    os.fdopen(fd, 'wb') as file,
+                    tqdm(
+                        total=total_size,
+                        desc=f'Attempt {attempt + 1}/{max_retries}',
+                        unit='B',
+                        unit_scale=True,
+                        unit_divisor=1024,
+                    ) as progress,
+                ):
+                    for chunk in response.iter_content(chunk_size=const.DOWNLOAD_CHUNK_SIZE):
+                        if chunk:
+                            file.write(chunk)
+                            progress.update(len(chunk))
 
             if expected_hash and not verify_file_hash(tmp_path, expected_hash):
                 raise ValueError('SHA-256 hash mismatch on downloaded file')
@@ -242,9 +267,10 @@ def verify_file_hash(file_path: str, expected_hash: str) -> bool:
         for chunk in iter(lambda: f.read(const.HASH_CHUNK_SIZE), b''):
             file_hash.update(chunk)
     actual_hash = file_hash.hexdigest()
-    if actual_hash != expected_hash:
+    expected = expected_hash.lower()
+    if actual_hash != expected:
         Logger.warning(f'Expected hash: {expected_hash}, but got: {actual_hash}')
-    return actual_hash == expected_hash
+    return actual_hash == expected
 
 
 def download_models(
@@ -283,6 +309,8 @@ def download_models(
 
     if isinstance(max_workers, bool) or not isinstance(max_workers, int | None):
         raise TypeError(f'max_workers must be int or None, got {type(max_workers).__name__}')
+    if max_retries < 1:
+        raise ValueError(f'max_retries must be >= 1, got {max_retries}')
 
     if max_workers is None:
         max_workers = min(os.cpu_count() or 1, 8)
@@ -290,10 +318,12 @@ def download_models(
         Logger.info(f'max_workers must be >= 1, got {max_workers}; falling back to auto mode')
         max_workers = min(os.cpu_count() or 1, 8)
 
+    unique_models = list(dict.fromkeys(model_names))
+
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         future_to_model = {
             executor.submit(verify_model_weights, name, timeout=timeout, max_retries=max_retries): name
-            for name in model_names
+            for name in unique_models
         }
 
         for future in as_completed(future_to_model):

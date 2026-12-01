@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 from typing import Any
 
 import numpy as np
@@ -63,6 +64,9 @@ class FAISS(BaseStore):
         embedding_size: int = 512,
         db_path: str = './vector_index',
     ) -> None:
+        if embedding_size <= 0:
+            raise ValueError(f'embedding_size must be positive, got {embedding_size}')
+
         faiss = _import_faiss()
 
         self.embedding_size = embedding_size
@@ -81,9 +85,17 @@ class FAISS(BaseStore):
         Args:
             embedding: Embedding vector (must be L2-normalised).
             metadata: Arbitrary dict of JSON-serialisable key-value pairs.
+
+        Raises:
+            TypeError: If `metadata` is not a dict.
+            ValueError: If `embedding` does not match `embedding_size`.
         """
-        vec = self._prepare(embedding).reshape(1, -1)
-        self.index.add(vec)
+        if not isinstance(metadata, dict):
+            raise TypeError(f'metadata must be a dict, got {type(metadata).__name__}')
+        vec = self._prepare(embedding)
+        if vec.size != self.embedding_size:
+            raise ValueError(f'Expected embedding of size {self.embedding_size}, got {vec.size}')
+        self.index.add(vec.reshape(1, -1))
         self.metadata.append(metadata)
 
     def search(
@@ -101,12 +113,17 @@ class FAISS(BaseStore):
             `(metadata, similarity)` for the best match, or
             `(None, similarity)` when below *threshold* or the
             index is empty.
+
+        Raises:
+            ValueError: If `embedding` does not match `embedding_size`.
         """
+        vec = self._prepare(embedding)
+        if vec.size != self.embedding_size:
+            raise ValueError(f'Expected embedding of size {self.embedding_size}, got {vec.size}')
         if self.index.ntotal == 0:
             return None, 0.0
 
-        vec = self._prepare(embedding).reshape(1, -1)
-        similarities, indices = self.index.search(vec, 1)
+        similarities, indices = self.index.search(vec.reshape(1, -1), 1)
 
         similarity = float(similarities[0][0])
         idx = int(indices[0][0])
@@ -144,12 +161,29 @@ class FAISS(BaseStore):
         return removed
 
     def save(self) -> None:
-        """Persist the FAISS index and metadata to disk."""
+        """Persist the FAISS index and metadata atomically to disk."""
         faiss = _import_faiss()
+        serialized_meta = json.dumps(self.metadata, ensure_ascii=False, indent=2)
+        os.makedirs(self.db_path, exist_ok=True)
 
-        faiss.write_index(self.index, self._index_file)
-        with open(self._meta_file, 'w', encoding='utf-8') as fh:
-            json.dump(self.metadata, fh, ensure_ascii=False, indent=2)
+        tmp_index: str | None = None
+        tmp_meta: str | None = None
+        try:
+            idx_fd, tmp_index = tempfile.mkstemp(dir=self.db_path, suffix='.bin.tmp')
+            os.close(idx_fd)
+            faiss.write_index(self.index, tmp_index)
+
+            meta_fd, tmp_meta = tempfile.mkstemp(dir=self.db_path, suffix='.json.tmp')
+            with os.fdopen(meta_fd, 'w', encoding='utf-8') as fh:
+                fh.write(serialized_meta)
+
+            os.replace(tmp_index, self._index_file)
+            os.replace(tmp_meta, self._meta_file)
+        finally:
+            for tmp_path in (tmp_index, tmp_meta):
+                if tmp_path and os.path.exists(tmp_path):
+                    os.remove(tmp_path)
+
         Logger.info('Saved FAISS index with %d vectors to %s', self.index.ntotal, self.db_path)
 
     def load(self) -> bool:
