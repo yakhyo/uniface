@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import json
 import os
-import tempfile
 from typing import Any
 
 import numpy as np
@@ -64,9 +63,6 @@ class FAISS(BaseStore):
         embedding_size: int = 512,
         db_path: str = './vector_index',
     ) -> None:
-        if embedding_size <= 0:
-            raise ValueError(f'embedding_size must be positive, got {embedding_size}')
-
         faiss = _import_faiss()
 
         self.embedding_size = embedding_size
@@ -85,17 +81,9 @@ class FAISS(BaseStore):
         Args:
             embedding: Embedding vector (must be L2-normalised).
             metadata: Arbitrary dict of JSON-serialisable key-value pairs.
-
-        Raises:
-            TypeError: If `metadata` is not a dict.
-            ValueError: If `embedding` does not match `embedding_size`.
         """
-        if not isinstance(metadata, dict):
-            raise TypeError(f'metadata must be a dict, got {type(metadata).__name__}')
-        vec = self._prepare(embedding)
-        if vec.size != self.embedding_size:
-            raise ValueError(f'Expected embedding of size {self.embedding_size}, got {vec.size}')
-        self.index.add(vec.reshape(1, -1))
+        vec = self._prepare(embedding).reshape(1, -1)
+        self.index.add(vec)
         self.metadata.append(metadata)
 
     def search(
@@ -113,17 +101,12 @@ class FAISS(BaseStore):
             `(metadata, similarity)` for the best match, or
             `(None, similarity)` when below *threshold* or the
             index is empty.
-
-        Raises:
-            ValueError: If `embedding` does not match `embedding_size`.
         """
-        vec = self._prepare(embedding)
-        if vec.size != self.embedding_size:
-            raise ValueError(f'Expected embedding of size {self.embedding_size}, got {vec.size}')
         if self.index.ntotal == 0:
             return None, 0.0
 
-        similarities, indices = self.index.search(vec.reshape(1, -1), 1)
+        vec = self._prepare(embedding).reshape(1, -1)
+        similarities, indices = self.index.search(vec, 1)
 
         similarity = float(similarities[0][0])
         idx = int(indices[0][0])
@@ -161,29 +144,14 @@ class FAISS(BaseStore):
         return removed
 
     def save(self) -> None:
-        """Persist the FAISS index and metadata atomically to disk."""
+        """Persist the FAISS index and metadata to disk."""
         faiss = _import_faiss()
-        serialized_meta = json.dumps(self.metadata, ensure_ascii=False, indent=2)
-        os.makedirs(self.db_path, exist_ok=True)
 
-        tmp_index: str | None = None
-        tmp_meta: str | None = None
-        try:
-            idx_fd, tmp_index = tempfile.mkstemp(dir=self.db_path, suffix='.bin.tmp')
-            os.close(idx_fd)
-            faiss.write_index(self.index, tmp_index)
-
-            meta_fd, tmp_meta = tempfile.mkstemp(dir=self.db_path, suffix='.json.tmp')
-            with os.fdopen(meta_fd, 'w', encoding='utf-8') as fh:
-                fh.write(serialized_meta)
-
-            os.replace(tmp_index, self._index_file)
-            os.replace(tmp_meta, self._meta_file)
-        finally:
-            for tmp_path in (tmp_index, tmp_meta):
-                if tmp_path and os.path.exists(tmp_path):
-                    os.remove(tmp_path)
-
+        # Serialise first, so metadata that cannot be saved fails before any file is touched
+        metadata_json = json.dumps(self.metadata, ensure_ascii=False, indent=2)
+        faiss.write_index(self.index, self._index_file)
+        with open(self._meta_file, 'w', encoding='utf-8') as fh:
+            fh.write(metadata_json)
         Logger.info('Saved FAISS index with %d vectors to %s', self.index.ntotal, self.db_path)
 
     def load(self) -> bool:
@@ -229,10 +197,12 @@ class FAISS(BaseStore):
         """Number of vectors currently in the index."""
         return self.index.ntotal
 
-    @staticmethod
-    def _prepare(vec: np.ndarray) -> np.ndarray:
-        """Cast to contiguous float32 for FAISS compatibility."""
-        return np.ascontiguousarray(vec.ravel(), dtype=np.float32)
+    def _prepare(self, vec: np.ndarray) -> np.ndarray:
+        """Cast to contiguous float32 for FAISS compatibility and check the size."""
+        vec = np.ascontiguousarray(vec.ravel(), dtype=np.float32)
+        if vec.size != self.embedding_size:
+            raise ValueError(f'Expected an embedding of size {self.embedding_size}, got {vec.size}')
+        return vec
 
     def __len__(self) -> int:
         return self.index.ntotal

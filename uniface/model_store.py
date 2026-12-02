@@ -25,16 +25,15 @@ _ENV_KEY = 'UNIFACE_CACHE_DIR'
 _LOCKS_GUARD = threading.Lock()
 _PATH_LOCKS: dict[str, threading.Lock] = {}
 
+if hasattr(os, 'register_at_fork'):
+    # A lock held by another thread at fork time would never be released in the child
+    os.register_at_fork(after_in_child=_PATH_LOCKS.clear)
+
 
 def _get_path_lock(path: str) -> threading.Lock:
     """Return a per-destination lock so concurrent callers do not race on one file."""
-    key = os.path.normcase(os.path.abspath(path))
     with _LOCKS_GUARD:
-        lock = _PATH_LOCKS.get(key)
-        if lock is None:
-            lock = threading.Lock()
-            _PATH_LOCKS[key] = lock
-        return lock
+        return _PATH_LOCKS.setdefault(os.path.normcase(os.path.abspath(path)), threading.Lock())
 
 
 def get_cache_dir() -> str:
@@ -116,7 +115,7 @@ def verify_model_weights(
         Absolute path to the verified model weights file.
 
     Raises:
-        ValueError: If the model is not present in `MODEL_REGISTRY` or `max_retries < 1`.
+        ValueError: If the model is not present in `MODEL_REGISTRY`.
         ConnectionError: If every source fails, whether by network error or by
             SHA-256 mismatch.
 
@@ -127,8 +126,6 @@ def verify_model_weights(
         >>> print(path)
         '/home/user/.uniface/models/retinaface_mnet_v2.onnx'
     """
-    if max_retries < 1:
-        raise ValueError(f'max_retries must be >= 1, got {max_retries}')
 
     root = os.path.expanduser(root) if root is not None else get_cache_dir()
     os.makedirs(root, exist_ok=True)
@@ -206,14 +203,10 @@ def download_file(
         max_retries: Maximum number of attempts. Defaults to 3.
 
     Raises:
-        ValueError: If `max_retries < 1`.
         ConnectionError: If every attempt fails. A final-attempt hash mismatch is
             reported through this error too, as the underlying `ValueError` is
             retried internally and never propagates.
     """
-    if max_retries < 1:
-        raise ValueError(f'max_retries must be >= 1, got {max_retries}')
-
     last_error = None
     dest_dir = os.path.dirname(dest_path) or '.'
     for attempt in range(max_retries):
@@ -267,10 +260,9 @@ def verify_file_hash(file_path: str, expected_hash: str) -> bool:
         for chunk in iter(lambda: f.read(const.HASH_CHUNK_SIZE), b''):
             file_hash.update(chunk)
     actual_hash = file_hash.hexdigest()
-    expected = expected_hash.lower()
-    if actual_hash != expected:
+    if actual_hash != expected_hash:
         Logger.warning(f'Expected hash: {expected_hash}, but got: {actual_hash}')
-    return actual_hash == expected
+    return actual_hash == expected_hash
 
 
 def download_models(
@@ -309,8 +301,6 @@ def download_models(
 
     if isinstance(max_workers, bool) or not isinstance(max_workers, int | None):
         raise TypeError(f'max_workers must be int or None, got {type(max_workers).__name__}')
-    if max_retries < 1:
-        raise ValueError(f'max_retries must be >= 1, got {max_retries}')
 
     if max_workers is None:
         max_workers = min(os.cpu_count() or 1, 8)
@@ -318,12 +308,10 @@ def download_models(
         Logger.info(f'max_workers must be >= 1, got {max_workers}; falling back to auto mode')
         max_workers = min(os.cpu_count() or 1, 8)
 
-    unique_models = list(dict.fromkeys(model_names))
-
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         future_to_model = {
             executor.submit(verify_model_weights, name, timeout=timeout, max_retries=max_retries): name
-            for name in unique_models
+            for name in model_names
         }
 
         for future in as_completed(future_to_model):

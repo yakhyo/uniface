@@ -11,28 +11,20 @@ inference sessions with automatic hardware acceleration detection.
 from __future__ import annotations
 
 import functools
-from typing import TYPE_CHECKING
+
+try:
+    import onnxruntime as ort
+except ImportError as e:
+    raise ImportError(
+        'onnxruntime is not installed. Install it with one of:\n'
+        '  pip install "uniface[cpu]"   # CPU / Apple Silicon\n'
+        '  pip install "uniface[gpu]"   # NVIDIA GPU (CUDA)\n'
+        'Do not install both — they conflict.'
+    ) from e
 
 from uniface.log import Logger
 
-if TYPE_CHECKING:
-    import onnxruntime as ort
-
 __all__ = ['create_onnx_session', 'get_available_providers']
-
-
-def _import_ort():
-    """Import onnxruntime lazily so non-ONNX modules remain usable without it."""
-    try:
-        import onnxruntime as ort
-    except ImportError as e:
-        raise ImportError(
-            'onnxruntime is not installed. Install it with one of:\n'
-            '  pip install "uniface[cpu]"   # CPU / Apple Silicon\n'
-            '  pip install "uniface[gpu]"   # NVIDIA GPU (CUDA)\n'
-            'Do not install both — they conflict.'
-        ) from e
-    return ort
 
 
 @functools.lru_cache(maxsize=1)
@@ -52,7 +44,6 @@ def get_available_providers() -> list[str]:
         >>> # On macOS: ['CoreMLExecutionProvider', 'CPUExecutionProvider']
         >>> # On Linux with CUDA: ['CUDAExecutionProvider', 'CPUExecutionProvider']
     """
-    ort = _import_ort()
     available = ort.get_available_providers()
     providers = []
 
@@ -98,7 +89,6 @@ def create_onnx_session(
         >>> session = create_onnx_session('model.onnx', providers=['CPUExecutionProvider'])
         >>> # Force CPU-only execution
     """
-    ort = _import_ort()
     if providers is None:
         providers = get_available_providers()
 
