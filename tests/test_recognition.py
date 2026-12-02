@@ -10,9 +10,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from uniface.recognition import ArcFace, AuraFace, EdgeFace, HyperFace, MobileFace, SphereFace
+from uniface.recognition import AdaFace, ArcFace, AuraFace, EdgeFace, HyperFace, MobileFace, SphereFace
 
 SOURCE = Path(__file__).resolve().parent.parent / 'assets' / 'source'
+
+
+@pytest.fixture
+def adaface_model():
+    """Fixture to initialize the AdaFace model for testing."""
+    return AdaFace()
 
 
 @pytest.fixture
@@ -70,6 +76,77 @@ def mock_landmarks():
         ],
         dtype=np.float32,
     )
+
+
+# AdaFace Tests
+def test_adaface_initialization(adaface_model):
+    """Test that the AdaFace model initializes correctly."""
+    assert adaface_model is not None, 'AdaFace model initialization failed.'
+
+
+def test_adaface_embedding_shape(adaface_model, mock_aligned_face):
+    """Test that AdaFace produces embeddings with the correct shape."""
+    embedding = adaface_model.get_embedding(mock_aligned_face)
+
+    assert embedding.shape[1] == 512, f'Expected 512-dim embedding, got {embedding.shape[1]}'
+    assert embedding.shape[0] == 1, 'Embedding should have batch dimension of 1'
+
+
+def test_adaface_normalized_embedding(adaface_model, mock_landmarks):
+    """Test that AdaFace normalized embeddings have unit length."""
+    mock_image = np.random.randint(0, 255, (640, 640, 3), dtype=np.uint8)
+
+    embedding = adaface_model.get_normalized_embedding(mock_image, mock_landmarks)
+
+    assert embedding.shape == (512,), f'Expected shape (512,), got {embedding.shape}'
+    norm = np.linalg.norm(embedding)
+    assert np.isclose(norm, 1.0, atol=1e-5), f'Normalized embedding should have norm 1.0, got {norm}'
+
+
+def test_adaface_embedding_dtype(adaface_model, mock_aligned_face):
+    """Test that AdaFace embeddings have the correct data type."""
+    embedding = adaface_model.get_embedding(mock_aligned_face)
+    assert embedding.dtype == np.float32, f'Expected float32, got {embedding.dtype}'
+
+
+def test_adaface_consistency(adaface_model, mock_aligned_face):
+    """Test that the same input produces the same AdaFace embedding."""
+    embedding1 = adaface_model.get_embedding(mock_aligned_face)
+    embedding2 = adaface_model.get_embedding(mock_aligned_face)
+
+    assert np.allclose(embedding1, embedding2), 'Same input should produce same embedding'
+
+
+def test_adaface_preprocess_keeps_bgr(adaface_model):
+    """Test that AdaFace preprocessing keeps BGR channel order."""
+    face = np.zeros((112, 112, 3), dtype=np.uint8)
+    face[:, :, 0] = 255  # blue channel in BGR
+
+    blob = adaface_model.preprocess(face)
+
+    assert blob.shape == (1, 3, 112, 112)
+    assert np.allclose(blob[0, 0], 1.0), 'First channel should still be blue'
+    assert np.allclose(blob[0, 1:], -1.0)
+
+
+def test_adaface_separates_identities(adaface_model):
+    """Test that AdaFace scores one person's photos above a different person's."""
+    import cv2
+
+    from uniface import RetinaFace, compute_similarity
+
+    detector = RetinaFace()
+    embeddings = []
+    for name in ('verify_now_2010', 'verify_now_2014', 'parse_face'):
+        image = cv2.imread(str(SOURCE / f'{name}.jpg'))
+        face = max(detector.detect(image), key=lambda f: f.confidence)
+        embeddings.append(adaface_model.get_normalized_embedding(image, face.landmarks))
+
+    same = compute_similarity(embeddings[0], embeddings[1], normalized=True)
+    different = compute_similarity(embeddings[0], embeddings[2], normalized=True)
+
+    assert same > 0.4, f'Same person should score above 0.4, got {same}'
+    assert different < 0.2, f'Different people should score below 0.2, got {different}'
 
 
 # ArcFace Tests
