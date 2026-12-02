@@ -145,10 +145,8 @@ class EDifFIQA(BaseQualityEstimator):
             QualityResult with the predicted score.
 
         Raises:
-            ValueError: If `image` is not a valid BGR `uint8` array, or `landmarks` is
-                `None` or invalid for 5-point alignment.
+            ValueError: If `landmarks` is `None`.
         """
-        validate_image(image)
         if landmarks is None:
             raise ValueError('EDifFIQA.predict requires 5-point facial landmarks, got None.')
         aligned, _ = face_alignment(image, np.asarray(landmarks, dtype=np.float32))

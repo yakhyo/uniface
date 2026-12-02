@@ -150,12 +150,7 @@ class BaseRecognizer(ABC):
 
         Returns:
             Face embedding with shape (1, 512) — raw ONNX output with batch dimension.
-
-        Raises:
-            ValueError: If `image` is empty, not 3-channel BGR, or not `uint8`.
         """
-        validate_image(image)
-
         # If landmarks are provided, align the face first
         if landmarks is not None:
             aligned_face, _ = face_alignment(image, landmarks, image_size=self.input_size)

@@ -384,7 +384,6 @@ def test_same_face_high_similarity(arcface_model, mock_aligned_face):
         ('float [0, 1]', np.random.rand(112, 112, 3).astype(np.float32)),
         ('grayscale', np.zeros((112, 112), dtype=np.uint8)),
         ('bgra', np.zeros((112, 112, 4), dtype=np.uint8)),
-        ('empty', np.zeros((0, 0, 3), dtype=np.uint8)),
     ],
 )
 def test_recognizer_rejects_invalid_images(edgeface_model, mock_landmarks, label, bad_image):

@@ -173,11 +173,7 @@ class BiSeNet(BaseFaceParser):
 
         Returns:
             np.ndarray: Segmentation mask with the same size as input image.
-
-        Raises:
-            ValueError: If `image` is empty, not 3-channel BGR, or not `uint8`.
         """
-        validate_image(image)
         original_size = (image.shape[1], image.shape[0])  # (width, height)
         input_tensor = self.preprocess(image)
         outputs = self.session.run(self.output_names, {self.input_name: input_tensor})

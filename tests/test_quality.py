@@ -119,7 +119,6 @@ def test_ediffiqa_rejects_missing_landmarks_and_invalid_images():
     for bad in (
         np.random.rand(112, 112, 3).astype(np.float32),
         np.zeros((112, 112), dtype=np.uint8),
-        np.zeros((0, 0, 3), dtype=np.uint8),
     ):
         with pytest.raises(ValueError):
             estimator.score_aligned(bad)
