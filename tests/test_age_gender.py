@@ -164,3 +164,8 @@ def test_rejects_empty_or_inverted_bbox(age_gender_model, mock_image, bbox):
     """A zero-size box would otherwise still return an age and gender."""
     with pytest.raises(ValueError, match='Invalid bounding box'):
         age_gender_model.predict(mock_image, _make_face(bbox))
+
+
+def test_rejects_non_uint8_image(age_gender_model, mock_face):
+    with pytest.raises(ValueError, match='uint8'):
+        age_gender_model.predict(np.random.rand(640, 640, 3).astype(np.float32), mock_face)

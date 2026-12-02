@@ -7,6 +7,7 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from uniface.common import validate_image
 from uniface.constants import XSegWeights
 from uniface.face_utils import face_alignment
 from uniface.log import Logger
@@ -121,7 +122,12 @@ class XSeg(BaseFaceParser):
 
         Returns:
             np.ndarray: Preprocessed image tensor with shape (1, H, W, 3).
+
+        Raises:
+            ValueError: If `face_crop` is empty, not 3-channel BGR, or not `uint8`.
         """
+        validate_image(face_crop)
+
         # Resize to model input size
         image = cv2.resize(face_crop, self.input_size, interpolation=cv2.INTER_LINEAR)
 
@@ -235,8 +241,12 @@ class XSeg(BaseFaceParser):
             Tuple of (mask, face_crop, inverse_matrix).
 
         Raises:
-            ValueError: If `landmarks` does not have shape (5, 2).
+            ValueError: If `landmarks` is `None` or does not have shape (5, 2).
         """
+        if landmarks is None:
+            raise ValueError(
+                'XSeg requires 5-point facial landmarks for face alignment. Pass landmarks=... with shape (5, 2).'
+            )
         if landmarks.shape != (5, 2):
             raise ValueError(f'Landmarks must have shape (5, 2), got {landmarks.shape}')
 

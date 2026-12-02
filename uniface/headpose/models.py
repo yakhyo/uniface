@@ -5,6 +5,7 @@
 import cv2
 import numpy as np
 
+from uniface.common import validate_image
 from uniface.constants import HeadPoseWeights
 from uniface.log import Logger
 from uniface.model_store import verify_model_weights
@@ -110,7 +111,11 @@ class HeadPose(BaseHeadPoseEstimator):
 
         Returns:
             np.ndarray: Preprocessed image tensor with shape (1, 3, H, W).
+
+        Raises:
+            ValueError: If `face_image` is empty, not 3-channel BGR, or not `uint8`.
         """
+        validate_image(face_image)
         image = cv2.cvtColor(face_image, cv2.COLOR_BGR2RGB)
         image = cv2.resize(image, self.input_size)
         image = image.astype(np.float32) / 255.0

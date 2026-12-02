@@ -7,6 +7,7 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from uniface.common import validate_image
 from uniface.constants import MODNetWeights
 from uniface.log import Logger
 from uniface.model_store import verify_model_weights
@@ -117,7 +118,11 @@ class MODNet(BaseMatting):
         Returns:
             A tuple of `(tensor, orig_h, orig_w)` where *tensor* has shape
             `(1, 3, H', W')` in float32.
+
+        Raises:
+            ValueError: If `image` is empty, not 3-channel BGR, or not `uint8`.
         """
+        validate_image(image)
         orig_h, orig_w = image.shape[:2]
         rgb = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
 
@@ -131,8 +136,8 @@ class MODNet(BaseMatting):
         else:
             new_h, new_w = orig_h, orig_w
 
-        new_h = new_h - (new_h % STRIDE)
-        new_w = new_w - (new_w % STRIDE)
+        new_h = max(STRIDE, new_h - (new_h % STRIDE))
+        new_w = max(STRIDE, new_w - (new_w % STRIDE))
         rgb = cv2.resize(rgb, (new_w, new_h), interpolation=cv2.INTER_AREA)
 
         x = rgb.astype(np.float32) / 255.0

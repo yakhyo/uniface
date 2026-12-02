@@ -7,6 +7,7 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from uniface.common import validate_image
 from uniface.constants import PPMattingWeights
 from uniface.log import Logger
 from uniface.model_store import verify_model_weights
@@ -120,8 +121,10 @@ class PPMatting(BaseMatting):
             `(1, 3, H', W')` in float32.
 
         Raises:
-            ValueError: If either side of the image is shorter than 32 pixels.
+            ValueError: If `image` is empty, not 3-channel BGR, not `uint8`, or has
+                either side shorter than 32 pixels.
         """
+        validate_image(image)
         orig_h, orig_w = image.shape[:2]
         if orig_h < STRIDE or orig_w < STRIDE:
             raise ValueError(f'PPMatting needs an image of at least {STRIDE}x{STRIDE} pixels, got {orig_h}x{orig_w}')

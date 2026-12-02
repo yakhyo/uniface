@@ -8,6 +8,7 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from uniface.common import validate_image
 from uniface.constants import PIPNetWeights
 from uniface.log import Logger
 from uniface.model_store import verify_model_weights
@@ -135,8 +136,10 @@ class PIPNet(BaseLandmarker):
                   rescale predictions back to original image coordinates.
 
         Raises:
-            ValueError: If the bounding box is empty, inverted, or does not overlap the image.
+            ValueError: If `image` is not a valid BGR `uint8` array, or the bounding
+                box is empty, inverted, or does not overlap the image.
         """
+        validate_image(image)
         crop, crop_meta = self._crop_face(image, bbox)
         resized = cv2.resize(crop, (self.input_w, self.input_h))
         rgb = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0

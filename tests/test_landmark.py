@@ -119,3 +119,8 @@ def test_rejects_empty_or_inverted_bbox(landmark_model, mock_image, bbox):
     """A zero-size box would otherwise give NaN landmarks."""
     with pytest.raises(ValueError, match='Invalid bounding box'):
         landmark_model.get_landmarks(mock_image, bbox)
+
+
+def test_rejects_non_uint8_image(landmark_model, mock_bbox):
+    with pytest.raises(ValueError, match='uint8'):
+        landmark_model.get_landmarks(np.random.rand(640, 640, 3).astype(np.float32), mock_bbox)

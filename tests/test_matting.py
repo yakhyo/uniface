@@ -272,3 +272,33 @@ def test_ppmatting_rejects_max_short_below_32():
     """Below the network stride the resized image floors to zero pixels."""
     with pytest.raises(ValueError, match='at least 32'):
         PPMatting(max_short=16)
+
+
+@pytest.mark.parametrize('shape', [(20, 600, 3), (600, 20, 3)])
+def test_modnet_handles_thin_side_below_stride(shape):
+    """When one side is < 32 and the other >= input_size, flooring must not produce 0 px."""
+    matting = MODNet()
+    image = np.zeros(shape, dtype=np.uint8)
+
+    matte = matting.predict(image)
+
+    assert matte.shape == shape[:2]
+    assert matte.dtype == np.float32
+
+
+@pytest.mark.parametrize(
+    'bad_image',
+    [
+        np.random.rand(128, 128, 3).astype(np.float32),
+        np.zeros((128, 128), dtype=np.uint8),
+        np.zeros((128, 128, 4), dtype=np.uint8),
+        np.zeros((0, 0, 3), dtype=np.uint8),
+    ],
+    ids=['float32', 'grayscale', 'bgra', 'empty'],
+)
+def test_matting_models_reject_invalid_images(ppmatting, bad_image):
+    with pytest.raises(ValueError):
+        MODNet().predict(bad_image)
+
+    with pytest.raises(ValueError):
+        ppmatting.predict(bad_image)

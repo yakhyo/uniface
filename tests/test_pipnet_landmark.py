@@ -151,3 +151,11 @@ def test_rejects_box_outside_image(pipnet_model, mock_image, bbox):
 def test_rejects_inverted_box(pipnet_model, mock_image):
     with pytest.raises(ValueError, match='Invalid bounding box'):
         pipnet_model.get_landmarks(mock_image, [300, 300, 100, 100])
+
+
+def test_rejects_non_uint8_or_bgra_image(pipnet_model, mock_bbox):
+    with pytest.raises(ValueError, match='uint8'):
+        pipnet_model.get_landmarks(np.random.rand(640, 640, 3).astype(np.float32), mock_bbox)
+
+    with pytest.raises(ValueError, match='shape'):
+        pipnet_model.get_landmarks(np.zeros((640, 640, 4), dtype=np.uint8), mock_bbox)
