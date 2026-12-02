@@ -233,3 +233,35 @@ def test_xseg_parse_with_inverse():
     assert mask.shape == (256, 256)
     assert face_crop.shape == (256, 256, 3)
     assert inverse_matrix.shape == (2, 3)
+
+
+def test_xseg_parse_with_inverse_rejects_missing_landmarks():
+    """Passing None for landmarks must raise ValueError rather than AttributeError."""
+    parser = XSeg()
+    image = np.zeros((256, 256, 3), dtype=np.uint8)
+
+    with pytest.raises(ValueError, match='5-point facial landmarks'):
+        parser.parse_with_inverse(image, None)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    'bad_image',
+    [
+        np.random.rand(256, 256, 3).astype(np.float32),
+        np.zeros((256, 256), dtype=np.uint8),
+        np.zeros((256, 256, 4), dtype=np.uint8),
+    ],
+    ids=['float32', 'grayscale', 'bgra'],
+)
+def test_parsers_reject_invalid_images(bad_image):
+    """Non-uint8 or non-BGR images would otherwise be divided by 255 twice or drop alpha."""
+    landmarks = np.array([[38, 51], [73, 51], [56, 71], [41, 92], [70, 92]], dtype=np.float32)
+
+    with pytest.raises(ValueError):
+        BiSeNet().parse(bad_image)
+
+    xseg = XSeg()
+    with pytest.raises(ValueError):
+        xseg.parse(bad_image, landmarks=landmarks)
+    with pytest.raises(ValueError):
+        xseg.parse_aligned(bad_image)

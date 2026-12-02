@@ -87,3 +87,19 @@ def test_head_pose_with_providers():
     """Test that HeadPose accepts providers kwarg."""
     estimator = HeadPose(providers=['CPUExecutionProvider'])
     assert isinstance(estimator, HeadPose), 'Should create with explicit providers'
+
+
+@pytest.mark.parametrize(
+    'bad_image',
+    [
+        np.random.rand(224, 224, 3).astype(np.float32),
+        np.zeros((224, 224), dtype=np.uint8),
+        np.zeros((224, 224, 4), dtype=np.uint8),
+        np.zeros((0, 0, 3), dtype=np.uint8),
+    ],
+    ids=['float32', 'grayscale', 'bgra', 'empty'],
+)
+def test_head_pose_rejects_invalid_images(bad_image):
+    estimator = HeadPose()
+    with pytest.raises(ValueError):
+        estimator.estimate(bad_image)

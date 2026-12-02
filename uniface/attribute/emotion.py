@@ -8,6 +8,7 @@ import numpy as np
 import torch
 
 from uniface.attribute.base import BaseAttribute
+from uniface.common import validate_image
 from uniface.constants import EmotionWeights
 from uniface.face_utils import face_alignment
 from uniface.log import Logger
@@ -91,7 +92,11 @@ class Emotion(BaseAttribute):
 
         Returns:
             torch.Tensor: The preprocessed image tensor ready for inference.
+
+        Raises:
+            ValueError: If `image` is empty, not 3-channel BGR, or not `uint8`.
         """
+        validate_image(image)
         landmarks = np.asarray(landmarks)
 
         aligned_image, _ = face_alignment(image, landmarks)

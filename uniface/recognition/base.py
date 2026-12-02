@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from uniface.common import validate_image
 from uniface.face_utils import face_alignment
 from uniface.log import Logger
 from uniface.onnx_utils import create_onnx_session
@@ -109,7 +110,11 @@ class BaseRecognizer(ABC):
 
         Returns:
             Preprocessed image as a NumPy array ready for inference.
+
+        Raises:
+            ValueError: If `face_img` is empty, not 3-channel BGR, or not `uint8`.
         """
+        validate_image(face_img)
         resized_img = cv2.resize(face_img, self.input_size)
 
         if isinstance(self.input_std, list | tuple):

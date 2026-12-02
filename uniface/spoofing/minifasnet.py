@@ -6,7 +6,7 @@
 import cv2
 import numpy as np
 
-from uniface.common import softmax
+from uniface.common import softmax, validate_image
 from uniface.constants import MiniFASNetWeights
 from uniface.log import Logger
 from uniface.model_store import verify_model_weights
@@ -173,7 +173,13 @@ class MiniFASNet(BaseSpoofer):
 
         Returns:
             Preprocessed image tensor with shape (1, C, H, W).
+
+        Raises:
+            ValueError: If `image` is not a valid BGR `uint8` array, or the crop
+                around `bbox` is invalid.
         """
+        validate_image(image)
+
         # Convert bbox format
         bbox_xywh = self._xyxy_to_xywh(bbox)
 

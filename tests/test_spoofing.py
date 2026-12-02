@@ -43,3 +43,8 @@ def test_rejects_bbox_outside_image(spoofer, mock_image):
     """Negative slicing would otherwise score an unrelated part of the image."""
     with pytest.raises(ValueError, match='does not overlap'):
         spoofer.predict(mock_image, [-500, -500, -450, -450])
+
+
+def test_rejects_non_uint8_image(spoofer):
+    with pytest.raises(ValueError, match='uint8'):
+        spoofer.predict(np.random.rand(480, 640, 3).astype(np.float32), [100, 100, 300, 300])
