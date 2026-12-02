@@ -24,6 +24,11 @@
     {"notebook": "12_face_recognition.ipynb", "slug": "face-recognition-retinaface-align-arcface", "title": "Face Recognition: RetinaFace → Align → ArcFace", "live": true},
     {"notebook": "13_portrait_matting.ipynb", "slug": "portrait-matting-with-modnet", "title": "Portrait Matting with MODNet", "live": true},
     {"notebook": "14_face_attributes.ipynb", "slug": "face-attribute-detection-with-uniface", "title": "Face Attribute Detection with UniFace", "live": true},
-    {"notebook": "15_face_mesh.ipynb", "slug": "dense-face-mesh-with-uniface", "title": "Dense Face Mesh with UniFace", "live": true}
+    {"notebook": "15_face_mesh.ipynb", "slug": "dense-face-mesh-with-uniface", "title": "Dense Face Mesh with UniFace", "live": true},
+    {"notebook": "16_face_tracking.ipynb", "slug": "face-tracking-with-bytetrack", "title": "Face Tracking with ByteTrack", "live": false},
+    {"notebook": "17_anti_spoofing.ipynb", "slug": "face-anti-spoofing-with-minifasnet", "title": "Face Anti-Spoofing with MiniFASNet", "live": false},
+    {"notebook": "18_face_quality.ipynb", "slug": "face-quality-assessment-with-ediffiqa", "title": "Face Quality Assessment with eDifFIQA", "live": false},
+    {"notebook": "19_facial_landmarks.ipynb", "slug": "facial-landmarks-with-2d106det-and-pipnet", "title": "Facial Landmarks with 2d106det and PIPNet", "live": false},
+    {"notebook": "20_demographics_and_emotion.ipynb", "slug": "demographics-and-emotion-with-uniface", "title": "Demographics and Emotion with UniFace", "live": false}
   ]
 }
