@@ -29,9 +29,8 @@ print(f"Dtype: {image.dtype}")  # uint8
     ```
 
 !!! warning "Dtype"
-    Images must be `uint8` in `[0, 255]`, three-channel. Detectors and `FaceMesh` raise
-    `ValueError` on a float `[0, 1]` array or a grayscale frame. The other models do not check
-    and return wrong results without an error, so always pass the array as `cv2.imread` gives it:
+    Images must be `uint8` in `[0, 255]`, three-channel. Every model raises `ValueError` on a
+    float, grayscale or BGRA array, so always pass the array as `cv2.imread` gives it:
 
     ```python
     detector.detect(image.astype(np.float32) / 255.0)
