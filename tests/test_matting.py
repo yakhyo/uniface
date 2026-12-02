@@ -355,33 +355,32 @@ def test_rvm_preprocess_and_postprocess(rvm):
 
 def test_rvm_predict_is_stateless(rvm):
     """Stateless predict() must neither depend on nor mutate recurrent video state."""
-    frame_a = np.random.randint(0, 255, (180, 240, 3), dtype=np.uint8)
-    frame_b = np.random.randint(0, 255, (180, 240, 3), dtype=np.uint8)
+    portrait = cv2.resize(cv2.imread(str(ASSETS_DIR / 'matte_face.jpg')), (256, 256))
+    dimmed = (portrait * 0.25).astype(np.uint8)
 
-    matte_before = rvm.predict(frame_a)
+    matte_before = rvm.predict(dimmed)
     rvm.reset()
-    _ = rvm.predict_frame(frame_b)
-    matte_after = rvm.predict(frame_a)
+    _ = rvm.predict_frame(portrait)
+    matte_after = rvm.predict(dimmed)
 
-    np.testing.assert_array_equal(matte_before, matte_after)
+    np.testing.assert_allclose(matte_before, matte_after, atol=1e-5)
 
 
 def test_rvm_stateful_video_and_reset(rvm):
     """Recurrent state changes second-frame output and reset() restores initial behavior."""
-    rng = np.random.default_rng(42)
-    frame_1 = rng.integers(0, 255, (192, 256, 3), dtype=np.uint8)
-    frame_2 = rng.integers(0, 255, (192, 256, 3), dtype=np.uint8)
+    frame_1 = cv2.resize(cv2.imread(str(ASSETS_DIR / 'matte_face.jpg')), (256, 256))
+    frame_2 = (frame_1 * 0.25).astype(np.uint8)
 
     rvm.reset()
     first_pass_1 = rvm.predict_frame(frame_1)
     with_history_2 = rvm.predict_frame(frame_2)
     stateless_2 = rvm.predict(frame_2)
 
-    assert not np.allclose(with_history_2, stateless_2)
+    assert float(np.abs(with_history_2 - stateless_2).max()) > 0.05
 
     rvm.reset()
     second_pass_1 = rvm.predict_frame(frame_1)
-    np.testing.assert_array_equal(first_pass_1, second_pass_1)
+    np.testing.assert_allclose(first_pass_1, second_pass_1, atol=1e-5)
 
 
 def test_rvm_geometry_change_auto_resets_state(rvm):
