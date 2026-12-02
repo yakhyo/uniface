@@ -19,6 +19,7 @@ from pathlib import Path
 from _common import VIDEO_EXTENSIONS
 import cv2
 import numpy as np
+from scipy.optimize import linear_sum_assignment
 from tqdm import tqdm
 
 from uniface.common import xyxy_to_cxcywh
@@ -38,9 +39,12 @@ def _assign_track_ids(faces, tracks) -> list:
     face_centers = xyxy_to_cxcywh(face_bboxes)[:, :2]  # (N, 2) -> [cx, cy]
     track_centers = xyxy_to_cxcywh(tracks[:, :4])[:, :2]  # (M, 2) -> [cx, cy]
 
-    for ti in range(len(tracks)):
-        dists = (track_centers[ti, 0] - face_centers[:, 0]) ** 2 + (track_centers[ti, 1] - face_centers[:, 1]) ** 2
-        faces[int(np.argmin(dists))].track_id = track_ids[ti]
+    dists = (track_centers[:, None, 0] - face_centers[None, :, 0]) ** 2 + (
+        track_centers[:, None, 1] - face_centers[None, :, 1]
+    ) ** 2
+    track_idx, face_idx = linear_sum_assignment(dists)
+    for ti, fi in zip(track_idx, face_idx, strict=True):
+        faces[int(fi)].track_id = int(track_ids[ti])
 
     return [f for f in faces if f.track_id is not None]
 
@@ -88,8 +92,7 @@ def process_video(
 
         # Detect faces
         faces = detector.detect(frame)
-        dets = np.array([[*f.bbox, f.confidence] for f in faces if f.confidence >= threshold])
-        dets = dets if len(dets) > 0 else np.empty((0, 5))
+        dets = np.array([[*f.bbox, f.confidence] for f in faces]) if faces else np.empty((0, 5))
 
         # Update tracker
         tracks = tracker.update(dets)
@@ -140,8 +143,7 @@ def run_camera(
 
         # Detect faces
         faces = detector.detect(frame)
-        dets = np.array([[*f.bbox, f.confidence] for f in faces if f.confidence >= threshold])
-        dets = dets if len(dets) > 0 else np.empty((0, 5))
+        dets = np.array([[*f.bbox, f.confidence] for f in faces]) if faces else np.empty((0, 5))
 
         # Update tracker
         tracks = tracker.update(dets)
@@ -171,7 +173,12 @@ def main():
     parser.add_argument('--save-dir', type=str, default='outputs', help='Output directory')
     args = parser.parse_args()
 
-    detector = RetinaFace() if args.detector == 'retinaface' else SCRFD()
+    det_conf = min(args.threshold, 0.1)
+    detector = (
+        RetinaFace(confidence_threshold=det_conf)
+        if args.detector == 'retinaface'
+        else SCRFD(confidence_threshold=det_conf)
+    )
     tracker = BYTETracker(track_thresh=args.threshold, track_buffer=args.track_buffer)
 
     if args.source.isdigit():

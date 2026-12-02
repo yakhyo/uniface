@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING
 import cv2
 import numpy as np
 
+from uniface.common import validate_image
+
 if TYPE_CHECKING:
     from uniface.types import Face
 
@@ -266,7 +268,8 @@ def draw_detections(
         corner_bbox: Use corner-style bounding boxes. Defaults to True.
 
     Raises:
-        ValueError: If `faces` is None and any of `bboxes`, `scores`, or `landmarks` is missing.
+        ValueError: If `faces` is None and any of `bboxes`, `scores`, or `landmarks`
+            is missing, or if their lengths do not match.
 
     Example:
         >>> draw_detections(image=image, faces=faces)
@@ -278,6 +281,11 @@ def draw_detections(
         landmarks = [f.landmarks for f in faces]
     elif bboxes is None or scores is None or landmarks is None:
         raise ValueError('Provide either faces or all of bboxes, scores, and landmarks')
+    elif not (len(bboxes) == len(scores) == len(landmarks)):
+        raise ValueError(
+            f'Expected bboxes, scores, and landmarks to have the same length, '
+            f'got {len(bboxes)}, {len(scores)}, and {len(landmarks)}'
+        )
 
     line_thickness = max(round(sum(image.shape[:2]) / 2 * 0.003), 2)
 
@@ -371,8 +379,7 @@ def draw_mesh(
 
     if mode in ('full', 'partial'):
         edges = FACEMESH_TESSELATION_FULL if mode == 'full' else FACEMESH_TESSELATION_PARTIAL
-        for start_idx, end_idx in edges:
-            cv2.line(image, points[start_idx], points[end_idx], color, 1, cv2.LINE_AA)
+        cv2.polylines(image, points[np.asarray(edges, dtype=np.intp)], False, color, 1, cv2.LINE_AA)
 
     if mode in ('partial', 'points'):
         for x, y in mesh:
@@ -635,6 +642,9 @@ def draw_head_pose(
         corner_bbox: Use corner-style bounding box. Defaults to True.
         draw_angles: Whether to display angle values as text. Defaults to True.
 
+    Raises:
+        ValueError: If `draw_type` is not `'cube'` or `'axis'`.
+
     Example:
         >>> from uniface.headpose import HeadPose
         >>> from uniface.draw import draw_head_pose
@@ -642,6 +652,9 @@ def draw_head_pose(
         >>> result = estimator.estimate(face_crop)
         >>> draw_head_pose(image, bbox, result.pitch, result.yaw, result.roll)
     """
+    if draw_type not in ('cube', 'axis'):
+        raise ValueError(f"draw_type must be 'cube' or 'axis', got {draw_type!r}")
+
     x_min, y_min, x_max, y_max = map(int, bbox[:4])
 
     line_thickness = max(round(sum(image.shape[:2]) / 2 * 0.003), 2)
@@ -817,6 +830,9 @@ def vis_parsing_maps(
     Returns:
         Blended image with segmentation overlay in BGR format.
 
+    Raises:
+        ValueError: If `image` is empty, not 3-channel BGR, or not `uint8`.
+
     Example:
         >>> import cv2
         >>> from uniface.parsing import BiSeNet
@@ -827,20 +843,21 @@ def vis_parsing_maps(
         >>> result = vis_parsing_maps(face_image, mask)
         >>> cv2.imwrite('parsed_face.jpg', result)
     """
-    image = np.array(image).copy().astype(np.uint8)
-    segmentation_mask = segmentation_mask.copy().astype(np.uint8)
+    validate_image(image)
+    segmentation_mask = np.asarray(segmentation_mask, dtype=np.uint8)
 
-    # Create a color mask in BGR; the palette is padded to max_class + 1 so class ids
-    # beyond the color table map to black instead of raising
-    max_class = int(segmentation_mask.max())
-    palette = np.zeros((max(max_class + 1, len(FACE_PARSING_COLORS)), 3), dtype=np.uint8)
-    palette[: len(FACE_PARSING_COLORS)] = FACE_PARSING_COLORS
-    segmentation_mask_color = palette[segmentation_mask]
+    # Map class IDs to BGR colors through a 256-entry LUT; IDs beyond the color table stay black.
+    lut = np.zeros((256, 1, 3), dtype=np.uint8)
+    lut[: len(FACE_PARSING_COLORS), 0] = FACE_PARSING_COLORS
+    segmentation_mask_color = cv2.LUT(cv2.cvtColor(segmentation_mask, cv2.COLOR_GRAY2BGR), lut)
 
     # Blend image and color mask directly (both in BGR format)
     blended_image = cv2.addWeighted(image, 0.6, segmentation_mask_color, 0.4, 0)
 
     if save_image:
-        cv2.imwrite(save_path, blended_image, [int(cv2.IMWRITE_JPEG_QUALITY), 100])
+        if save_path.lower().endswith(('.jpg', '.jpeg')):
+            cv2.imwrite(save_path, blended_image, [int(cv2.IMWRITE_JPEG_QUALITY), 100])
+        else:
+            cv2.imwrite(save_path, blended_image)
 
     return blended_image

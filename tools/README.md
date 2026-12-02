@@ -25,7 +25,6 @@ CLI utilities for testing and running UniFace features.
 | `quality.py` | Face image quality assessment (eDifFIQA) |
 | `parse.py` | Face semantic segmentation (BiSeNet) |
 | `xseg.py` | Face segmentation (XSeg) |
-| `batch_process.py` | Batch process folder of images |
 | `teaser.py` | Teaser videos (before/after wipe, 9:16 + 1:1 + 16:9), output-only overlay videos and showcases |
 | `demo/build_demos.py` | Rebuild the component figures in `assets/demo/` from the photographs in `assets/source/` |
 | `demo/hero.py` | Render the README hero grid (animated AVIF, WebP and MP4) from `teaser.py` overlay clips |
@@ -124,9 +123,6 @@ python tools/recognize.py --image1 face1.jpg --image2 face2.jpg
 # Face search (match against reference)
 python tools/search.py --reference person.jpg --source 0
 python tools/search.py --reference person.jpg --source video.mp4
-
-# Batch processing
-python tools/batch_process.py --input images/ --output results/
 
 # Teaser videos (any feature: detection, mesh, tracking, emotion, states, matting, ...)
 python tools/teaser.py detection --source clip.mp4                  # 9:16 + 1:1 + 16:9 teasers
