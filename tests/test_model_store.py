@@ -5,8 +5,12 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from enum import Enum
+import hashlib
 import os
+from pathlib import Path
+import time
 
 import pytest
 
@@ -91,3 +95,27 @@ class TestFallback:
 
         with pytest.raises(ValueError, match='Unknown model identifier'):
             verify_model_weights(Bogus.X, root=str(tmp_path))
+
+
+def test_concurrent_callers_download_corrupted_weights_once(model, tmp_path, monkeypatch):
+    """Threads asking for the same corrupted weights used to race on deleting and replacing the file."""
+    good_bytes = b'verified-weights'
+    info = const.ModelInfo(url='https://gh.invalid/a.onnx', sha256=hashlib.sha256(good_bytes).hexdigest())
+    monkeypatch.setitem(const.MODEL_REGISTRY, model, info)
+
+    cached = tmp_path / f'{model.value}.onnx'
+    cached.write_bytes(b'corrupted-bytes')
+    downloads = []
+
+    def fake_download(url, dest_path, **kwargs):
+        downloads.append(url)
+        time.sleep(0.05)
+        Path(dest_path).write_bytes(good_bytes)
+
+    monkeypatch.setattr(model_store, 'download_file', fake_download)
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(lambda _: verify_model_weights(model, root=str(tmp_path)), range(4)))
+
+    assert results == [str(cached)] * 4
+    assert len(downloads) == 1

@@ -147,9 +147,11 @@ class FAISS(BaseStore):
         """Persist the FAISS index and metadata to disk."""
         faiss = _import_faiss()
 
+        # Serialise first, so metadata that cannot be saved fails before any file is touched
+        metadata_json = json.dumps(self.metadata, ensure_ascii=False, indent=2)
         faiss.write_index(self.index, self._index_file)
         with open(self._meta_file, 'w', encoding='utf-8') as fh:
-            json.dump(self.metadata, fh, ensure_ascii=False, indent=2)
+            fh.write(metadata_json)
         Logger.info('Saved FAISS index with %d vectors to %s', self.index.ntotal, self.db_path)
 
     def load(self) -> bool:
@@ -195,10 +197,12 @@ class FAISS(BaseStore):
         """Number of vectors currently in the index."""
         return self.index.ntotal
 
-    @staticmethod
-    def _prepare(vec: np.ndarray) -> np.ndarray:
-        """Cast to contiguous float32 for FAISS compatibility."""
-        return np.ascontiguousarray(vec.ravel(), dtype=np.float32)
+    def _prepare(self, vec: np.ndarray) -> np.ndarray:
+        """Cast to contiguous float32 for FAISS compatibility and check the size."""
+        vec = np.ascontiguousarray(vec.ravel(), dtype=np.float32)
+        if vec.size != self.embedding_size:
+            raise ValueError(f'Expected an embedding of size {self.embedding_size}, got {vec.size}')
+        return vec
 
     def __len__(self) -> int:
         return self.index.ntotal
