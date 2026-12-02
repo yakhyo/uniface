@@ -349,8 +349,7 @@ def draw_mesh(
         The annotated image (the same array that was passed in).
 
     Raises:
-        ValueError: If `mode` is not one of the three supported values, or `landmarks`
-            does not have shape `(468, 2|3)` or `(478, 2|3)`.
+        ValueError: If `mode` is not one of the three supported values.
 
     Example:
         >>> results = FaceMesh().predict(image, faces)
@@ -370,15 +369,7 @@ def draw_mesh(
         NUM_MESH_LANDMARKS,
     )
 
-    raw_landmarks = np.asarray(landmarks)
-    if (
-        raw_landmarks.ndim != 2
-        or raw_landmarks.shape[0] not in (NUM_MESH_LANDMARKS, IRIS_RIGHT.stop)
-        or raw_landmarks.shape[1] not in (2, 3)
-    ):
-        raise ValueError(f'landmarks must have shape (468, 2|3) or (478, 2|3), got {raw_landmarks.shape}')
-
-    points = np.rint(raw_landmarks[:, :2]).astype(np.int32)
+    points = np.rint(np.asarray(landmarks)[:, :2]).astype(np.int32)
     # The tessellation only indexes the mesh and the irises are drawn separately, so
     # keep the two sets apart from here on.
     mesh = points[:NUM_MESH_LANDMARKS]
@@ -840,8 +831,7 @@ def vis_parsing_maps(
         Blended image with segmentation overlay in BGR format.
 
     Raises:
-        ValueError: If `image` is not a valid BGR `uint8` array, or `segmentation_mask`
-            does not have 2D shape `(H, W)` matching `image`.
+        ValueError: If `image` is empty, not 3-channel BGR, or not `uint8`.
 
     Example:
         >>> import cv2
@@ -854,16 +844,14 @@ def vis_parsing_maps(
         >>> cv2.imwrite('parsed_face.jpg', result)
     """
     validate_image(image)
-    mask = np.asarray(segmentation_mask)
-    if mask.ndim != 2 or mask.shape != image.shape[:2]:
-        raise ValueError(f'Expected segmentation_mask of shape {image.shape[:2]}, got {mask.shape}')
+    segmentation_mask = np.asarray(segmentation_mask, dtype=np.uint8)
 
     # Map class IDs to BGR colors through a 256-entry LUT; IDs beyond the color table stay black.
     lut = np.zeros((256, 1, 3), dtype=np.uint8)
     lut[: len(FACE_PARSING_COLORS), 0] = FACE_PARSING_COLORS
-    mask_u8 = np.asarray(mask, dtype=np.uint8)
-    segmentation_mask_color = cv2.LUT(cv2.cvtColor(mask_u8, cv2.COLOR_GRAY2BGR), lut)
+    segmentation_mask_color = cv2.LUT(cv2.cvtColor(segmentation_mask, cv2.COLOR_GRAY2BGR), lut)
 
+    # Blend image and color mask directly (both in BGR format)
     blended_image = cv2.addWeighted(image, 0.6, segmentation_mask_color, 0.4, 0)
 
     if save_image:

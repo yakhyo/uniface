@@ -90,7 +90,7 @@ def process_video(
 
         frame_count += 1
 
-        # Detect faces; BYTETracker splits high vs low scores internally
+        # Detect faces
         faces = detector.detect(frame)
         dets = np.array([[*f.bbox, f.confidence] for f in faces]) if faces else np.empty((0, 5))
 
@@ -141,7 +141,7 @@ def run_camera(
             break
         frame = cv2.flip(frame, 1)
 
-        # Detect faces; BYTETracker splits high vs low scores internally
+        # Detect faces
         faces = detector.detect(frame)
         dets = np.array([[*f.bbox, f.confidence] for f in faces]) if faces else np.empty((0, 5))
 
