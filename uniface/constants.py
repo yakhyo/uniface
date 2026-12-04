@@ -327,6 +327,16 @@ class PPMattingWeights(str, Enum):
     V1 = "ppmatting_v1"
 
 
+class RobustVideoMattingWeights(str, Enum):
+    """RobustVideoMatting (RVM): Temporal portrait matting for video and images.
+
+    Upstream weights are licensed under GPL-3.0.
+    https://github.com/PeterL1n/RobustVideoMatting
+    """
+    MOBILENETV3 = "rvm_mobilenetv3"
+    RESNET50    = "rvm_resnet50"
+
+
 class MiniFASNetWeights(str, Enum):
     """MiniFASNet: Lightweight Face Anti-Spoofing models.
 
@@ -667,6 +677,16 @@ MODEL_REGISTRY: dict[Enum, ModelInfo] = {
     PPMattingWeights.V1: ModelInfo(
         url='https://github.com/yakhyo/ppmatting/releases/download/weights/ppmatting_v1.onnx',
         sha256='24639937f579f1cc06d3b1206c5305f8bb93db6951de30da475f880d72e0a4f4'
+    ),
+
+    # RobustVideoMatting (Portrait Matting, GPL-3.0 weights)
+    RobustVideoMattingWeights.MOBILENETV3: ModelInfo(
+        url='https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx',
+        sha256='88d4531297118f595bf2fd60f6f566aec2e559393802d1f436c380f0cbbd2828'
+    ),
+    RobustVideoMattingWeights.RESNET50: ModelInfo(
+        url='https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_resnet50_fp32.onnx',
+        sha256='25db300fcb6ee27f941a1b52c97856e8d1f13c7f35817f81a612f89af0e8a85c'
     ),
 
     # eDifFIQA (Face Image Quality Assessment)
