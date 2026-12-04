@@ -467,8 +467,8 @@ BiSeNet (Bilateral Segmentation Network) models for semantic face parsing. Segme
 
 | Model Name     | Params | Size    | Classes |
 | -------------- | ------ | ------- | ------- |
-| `RESNET18` :material-check-circle: | 13.3M  | 50.7 MB | 19      |
-| `RESNET34`   | 24.1M  | 89.2 MB | 19      |
+| `RESNET18` :material-check-circle: | 13.3M  | 50.9 MB | 19      |
+| `RESNET34`   | 24.1M  | 89.5 MB | 19      |
 
 !!! info "Training Data"
     **Dataset**: Trained on [CelebAMask-HQ](datasets.md#celebamask-hq)
