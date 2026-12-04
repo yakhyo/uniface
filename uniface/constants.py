@@ -625,12 +625,12 @@ MODEL_REGISTRY: dict[Enum, ModelInfo] = {
 
     # Parsing
     ParsingWeights.RESNET18: ModelInfo(
-        url='https://github.com/yakhyo/face-parsing/releases/download/weights/resnet18.onnx',
-        sha256='0d9bd318e46987c3bdbfacae9e2c0f461cae1c6ac6ea6d43bbe541a91727e33f'
+        url='https://github.com/yakhyo/face-parsing/releases/download/weights/resnet18_v2.onnx',
+        sha256='e2be78c67f667d59d2ab4a21071b00954824c4c3b329dd92593afd319dd70a16'
     ),
     ParsingWeights.RESNET34: ModelInfo(
-        url='https://github.com/yakhyo/face-parsing/releases/download/weights/resnet34.onnx',
-        sha256='5b805bba7b5660ab7070b5a381dcf75e5b3e04199f1e9387232a77a00095102e'
+        url='https://github.com/yakhyo/face-parsing/releases/download/weights/resnet34_v2.onnx',
+        sha256='7db1099d5ef1a76ae9a43d123c7f1e1c41532df386e1e222220274245751ea4e'
     ),
 
     # Anti-Spoofing (MiniFASNet)
