@@ -17,6 +17,8 @@ Portrait matting produces a soft alpha matte separating the foreground (person) 
 | MODNet Webcam | WEBCAM | 25 MB | Real-time webcam feeds |
 | **PP-MattingV2** :material-check-circle: | V2 | 34.2 MB | Default `PPMatting` variant, faster |
 | PP-Matting | V1 | 93.8 MB | More accurate, slower |
+| **RobustVideoMatting** :material-check-circle: | MOBILENETV3 | 15 MB | Temporal video matting (real-time) |
+| RobustVideoMatting | RESNET50 | 107 MB | Temporal video matting (higher capacity) |
 
 ---
 
@@ -88,6 +90,38 @@ Both sides are floored to a multiple of 32 before inference, and the matte is re
 On macOS, the auto-selected CoreML execution provider can make the HRNet-W18 matte differ from the CPU provider.
 The mean difference is small, but a few thousand pixels can differ by any amount up to the full `[0, 1]` range, so
 pass `providers=['CPUExecutionProvider']` for stable results. PP-MattingV2 agrees between the two to within 0.01.
+
+### RobustVideoMatting
+
+`RobustVideoMatting` carries four recurrent ConvGRU states across consecutive video frames so hair and soft foreground edges remain temporally consistent instead of flickering between frames. Calling `predict(image)` runs statelessly on single images, whereas `predict_frame(frame)` and `predict_frames(frames)` recycle temporal memory across a clip.
+
+```python
+from uniface.constants import RobustVideoMattingWeights
+from uniface.matting import RobustVideoMatting
+
+# MobileNetV3 (default, lightweight)
+rvm = RobustVideoMatting()
+
+# ResNet50 with explicit working-resolution ratio
+rvm_r50 = RobustVideoMatting(
+    model_name=RobustVideoMattingWeights.RESNET50,
+    downsample_ratio=0.25,
+)
+
+# Stateful video processing
+rvm.reset()
+for frame in video_frames:
+    matte = rvm.predict_frame(frame)
+```
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `model_name` | `MOBILENETV3` | Model variant to load (`MOBILENETV3` or `RESNET50`) |
+| `downsample_ratio` | `None` | Internal working resolution ratio in `(0, 1]`; `None` selects `min(512 / max(H, W), 1.0)` |
+| `providers` | `None` | ONNX Runtime execution providers |
+
+!!! warning "GPL-3.0 Weights"
+    Upstream RobustVideoMatting weights are licensed under GPL-3.0. Review [Licenses & Attribution](../license-attribution.md) before commercial use.
 
 ---
 
@@ -176,8 +210,8 @@ cv2.destroyAllWindows()
 ## Available Matting Models
 
 ```python
-from uniface.constants import MODNetWeights, PPMattingWeights
-from uniface.matting import MODNet, PPMatting
+from uniface.constants import MODNetWeights, PPMattingWeights, RobustVideoMattingWeights
+from uniface.matting import MODNet, PPMatting, RobustVideoMatting
 
 # Default (Photographic)
 matting = MODNet()
@@ -190,6 +224,12 @@ matting = PPMatting()
 
 # PP-Matting with HRNet-W18
 matting = PPMatting(model_name=PPMattingWeights.V1)
+
+# RobustVideoMatting with MobileNetV3 (temporal video)
+matting = RobustVideoMatting()
+
+# RobustVideoMatting with ResNet50
+matting = RobustVideoMatting(model_name=RobustVideoMattingWeights.RESNET50)
 ```
 
 ---

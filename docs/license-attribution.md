@@ -34,6 +34,7 @@ their upstream terms. Several of them prohibit commercial use — check the
 | XSeg | [yakhyo/face-segmentation](https://github.com/yakhyo/face-segmentation), model from [iperov/DeepFaceLab](https://github.com/iperov/DeepFaceLab) | GPL-3.0 | GPL-3.0 |
 | MODNet | [yakhyo/modnet](https://github.com/yakhyo/modnet) | Apache-2.0 | Apache-2.0 |
 | PP-Matting | [yakhyo/ppmatting](https://github.com/yakhyo/ppmatting) | Apache-2.0 | Apache-2.0, training data undocumented upstream |
+| RobustVideoMatting | [PeterL1n/RobustVideoMatting](https://github.com/PeterL1n/RobustVideoMatting) | GPL-3.0 | GPL-3.0 |
 | MiniFASNet | [yakhyo/face-anti-spoofing](https://github.com/yakhyo/face-anti-spoofing) | Apache-2.0 | Apache-2.0 |
 | FairFace | [yakhyo/fairface-onnx](https://github.com/yakhyo/fairface-onnx) | MIT | CC BY 4.0 |
 | Emotion | [SainingZhang/DDAMFN](https://github.com/SainingZhang/DDAMFN) | None stated | **No licence stated upstream**[^emotion] |
