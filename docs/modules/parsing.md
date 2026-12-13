@@ -104,6 +104,8 @@ parser = SegFormer(model_name=SegFormerWeights.B2)
 
 LaPa F1 is the mean F1 over brows, eyes, nose, lips and mouth on the 2,000 LaPa test images, which none of the models was trained on ([evaluation](https://github.com/yakhyo/face-parsing#lapa-evaluation)).
 
+SegFormer is smaller but not faster. On CPU, B0 is about 2.5x slower than BiSeNet ResNet18 per face, and B2 about 6x. On a GPU, B0 and ResNet18 run at about the same speed.
+
 !!! warning "Non-commercial weights"
     The BiSeNet and SegFormer weights are for non-commercial use only. See [Licenses & Attribution](../license-attribution.md#face-parsing).
 

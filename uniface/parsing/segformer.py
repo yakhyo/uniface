@@ -28,6 +28,7 @@ class SegFormer(BaseFaceParser):
 
     SegFormer-B0 is smaller than both BiSeNet models and more accurate on LaPa
     (mean F1 75.9 vs 74.7 and 75.0); SegFormer-B2 is the most accurate (77.8).
+    It is slower on CPU: B0 is about 2.5x slower than BiSeNet ResNet18 per face.
     The weights are for non-commercial use only: the encoder starts from NVIDIA's
     MiT weights and the models were trained on CelebAMask-HQ.
 

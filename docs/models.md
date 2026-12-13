@@ -461,6 +461,9 @@ Head pose estimation models using 6D rotation representation. Trained on [300W-L
 
 ## Face Parsing Models
 
+!!! warning "Non-commercial weights"
+    The BiSeNet and SegFormer weights are trained on CelebAMask-HQ and are for non-commercial use only. See [Licenses & Attribution](license-attribution.md#face-parsing).
+
 ### BiSeNet Family
 
 BiSeNet (Bilateral Segmentation Network) models for semantic face parsing. Segments face images into 19 facial component classes.
@@ -517,9 +520,6 @@ SegFormer models for semantic face parsing. They take the same face crop as BiSe
     **Architecture**: SegFormer with a Mix Transformer (MiT) encoder pretrained on ImageNet
 
     **Input Size**: 512×512 (automatically resized)
-
-!!! warning "Non-commercial weights"
-    See [Licenses & Attribution](license-attribution.md#face-parsing).
 
 ---
 
