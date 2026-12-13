@@ -40,16 +40,14 @@
   <a href="https://yakhyo.github.io/uniface/"><img src="https://img.shields.io/badge/To%CA%BBliq%20hujjatlar-30363d?style=for-the-badge&logoColor=white" alt="Toʻliq hujjatlar"></a>
 </p>
 
-<div align="center">
+<p align="center">
   <picture>
     <source srcset="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" type="image/avif">
     <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.webp" width="100%" alt="UniFace videoda yuzni aniqlash, nuqtalar, yuz to'ri, kuzatish, tanish, atributlar, bosh holati, yuzni qismlarga ajratish va anonimlashtirishni bajarmoqda">
   </picture>
   <br>
   <sub>O'n beshta vazifadan to'qqiztasi, bitta kutubxonada. Videodagi barcha belgilar UniFace tomonidan kadrma-kadr chizilgan.</sub>
-</div>
-
-<br>
+</p>
 
 ```bash
 pip install "uniface[cpu]"          # CPU va Apple Silicon
@@ -105,91 +103,110 @@ CPU, Apple Silicon va CUDA da ishlaydi. Model vaznlari birinchi foydalanishda yu
 
 ### Yuzlarni topish va xususiyatlarini oʻlchash
 
-**Yuzni aniqlash** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/detection/)
-
+<p>
+<b>Yuzni aniqlash</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/detection/">hujjatlar</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/detection.jpg" width="100%">
+</p>
 
-**Yuz tayanch nuqtalari** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/landmarks/)
-
+<p>
+<b>Yuz tayanch nuqtalari</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/landmarks/">hujjatlar</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/landmarks.jpg" width="100%">
+</p>
 
-**Yuz toʻri** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/landmarks/#face-mesh-468-or-478-points-3d)
-
+<p>
+<b>Yuz toʻri</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/landmarks/#face-mesh-468-or-478-points-3d">hujjatlar</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_mesh.jpg" width="100%">
+</p>
 
-**Yuz tasviri sifati** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/quality/)
-
+<p>
+<b>Yuz tasviri sifati</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/quality/">hujjatlar</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/quality.jpg" width="100%">
+</p>
 
 ### Yuz va odam tasvirini ajratib olish
 
-**Yuz qismlarini segmentlash** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/parsing/)
-
+<p>
+<b>Yuz qismlarini segmentlash</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/parsing/">hujjatlar</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/parsing.jpg" width="100%">
+</p>
 
-**Yuzni segmentlash** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/parsing/#xseg)
-
-<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/segmentation.jpg" width="100%">
-
+<p>
+<b>Yuzni segmentlash</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/parsing/#xseg">hujjatlar</a><br>
+<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/segmentation.jpg" width="100%"><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/segmentation_occluded.jpg" width="100%">
+</p>
 
-**Odam tasvirini fondan ajratish** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/matting/)
-
-<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/matting.jpg" width="100%">
-
+<p>
+<b>Odam tasvirini fondan ajratish</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/matting/">hujjatlar</a><br>
+<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/matting.jpg" width="100%"><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/matting_alt.jpg" width="100%">
+</p>
 
 ### Bosh va nigoh yoʻnalishini baholash
 
-**Bosh holati** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/headpose/)
-
+<p>
+<b>Bosh holati</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/headpose/">hujjatlar</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/headpose.jpg" width="100%">
+</p>
 
-**Nigoh yoʻnalishini baholash** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/gaze/)
-
+<p>
+<b>Nigoh yoʻnalishini baholash</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/gaze/">hujjatlar</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/gaze.jpg" width="100%">
+</p>
 
 ### Yuz atributlarini tahlil qilish
 
-**Yosh va jins** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/attributes/)
-
+<p>
+<b>Yosh va jins</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/attributes/">hujjatlar</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/demography.jpg" width="100%">
+</p>
 
-**Hissiyot** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/attributes/#emotion)
-
+<p>
+<b>Hissiyot</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/attributes/#emotion">hujjatlar</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/emotion.jpg" width="100%">
+</p>
 
-**Yuz holatlari** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/attributes/#faceattribnet)
-
-<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states.jpg" width="100%">
-
+<p>
+<b>Yuz holatlari</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/attributes/#faceattribnet">hujjatlar</a><br>
+<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states.jpg" width="100%"><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states_alt.jpg" width="100%">
+</p>
 
 ### Haqiqiy yuzni qayta namoyish etilgan tasvirdan farqlash
 
-**Soxta yuzlardan himoya** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/spoofing/)
-
+<p>
+<b>Soxta yuzlardan himoya</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/spoofing/">hujjatlar</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/spoofing.jpg" width="100%">
+</p>
 
 ### Yuzlarni solishtirish yoki anonimlashtirish
 
-**Yuzni tanib olish** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/recognition/)
-
+<p>
+<b>Yuzni tanib olish</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/recognition/">hujjatlar</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/verification.jpg" width="100%">
+</p>
 
-**Yuzni anonimlashtirish** &nbsp;·&nbsp; [hujjatlar](https://yakhyo.github.io/uniface/modules/privacy/)
-
+<p>
+<b>Yuzni anonimlashtirish</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/privacy/">hujjatlar</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/anonymization.jpg" width="100%">
+</p>
 
 <br>
 
+---
+
 <div align="center">
 
-[Hissa qoʻshish](CONTRIBUTING.md) &nbsp;·&nbsp;
+[Hujjatlar](https://yakhyo.github.io/uniface/) &nbsp;·&nbsp;
+[Modellar toʻplami](https://yakhyo.github.io/uniface/models/) &nbsp;·&nbsp;
+[Oʻzgarishlar](https://github.com/yakhyo/uniface/blob/main/CHANGELOG.md) &nbsp;·&nbsp;
+[Hissa qoʻshish](https://github.com/yakhyo/uniface/blob/main/CONTRIBUTING.md) &nbsp;·&nbsp;
 [Muammolar](https://github.com/yakhyo/uniface/issues)
 
-UniFace [MIT](LICENSE) litsenziyasi asosida tarqatiladi; ayrim oldindan oʻqitilgan model vaznlari boshqa litsenziyalarga ega. Tijoriy tarqatishdan oldin
-[litsenziyalarni](https://yakhyo.github.io/uniface/license-attribution/) tekshiring.<br>
-Loyiha Rocket Software kompaniyasining [Uniface](https://uniface.com/) mahsulotiga aloqador emas.
+<sub>
+UniFace <a href="https://github.com/yakhyo/uniface/blob/main/LICENSE">MIT</a> litsenziyasi asosida tarqatiladi; ayrim oldindan oʻqitilgan model vaznlari boshqa litsenziyalarga ega. Tijoriy tarqatishdan oldin
+<a href="https://yakhyo.github.io/uniface/license-attribution/">litsenziyalarni</a> tekshiring.<br>
+Loyiha Rocket Software kompaniyasining <a href="https://uniface.com/">Uniface</a> mahsulotiga aloqador emas.
+</sub>
 
 </div>

@@ -38,16 +38,14 @@
   <a href="https://yakhyo.github.io/uniface/"><img src="https://img.shields.io/badge/Full%20Docs-30363d?style=for-the-badge&logoColor=white" alt="Full Docs"></a>
 </p>
 
-<div align="center">
+<p align="center">
   <picture>
     <source srcset="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" type="image/avif">
     <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.webp" width="100%" alt="UniFace running face detection, landmarks, face mesh, tracking, recognition, attributes, head pose, face parsing and anonymization on video">
   </picture>
   <br>
   <sub>Nine of the fifteen tasks, one library. Every overlay is UniFace output, rendered frame by frame.</sub>
-</div>
-
-<br>
+</p>
 
 ```bash
 pip install "uniface[cpu]"          # CPU and Apple Silicon
@@ -104,91 +102,110 @@ Runs on CPU, Apple Silicon and CUDA. Weights download on first use.
 
 ### Find and measure faces
 
-**Face Detection** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/detection/)
-
+<p>
+<b>Face Detection</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/detection/">docs</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/detection.jpg" width="100%">
+</p>
 
-**Facial Landmarks** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/landmarks/)
-
+<p>
+<b>Facial Landmarks</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/landmarks/">docs</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/landmarks.jpg" width="100%">
+</p>
 
-**Face Mesh** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/landmarks/#face-mesh-468-or-478-points-3d)
-
+<p>
+<b>Face Mesh</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/landmarks/#face-mesh-468-or-478-points-3d">docs</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_mesh.jpg" width="100%">
+</p>
 
-**Face Quality** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/quality/)
-
+<p>
+<b>Face Quality</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/quality/">docs</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/quality.jpg" width="100%">
+</p>
 
 ### Cut faces out
 
-**Face Parsing** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/parsing/)
-
+<p>
+<b>Face Parsing</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/parsing/">docs</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/parsing.jpg" width="100%">
+</p>
 
-**Face Segmentation** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/parsing/#xseg)
-
-<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/segmentation.jpg" width="100%">
-
+<p>
+<b>Face Segmentation</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/parsing/#xseg">docs</a><br>
+<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/segmentation.jpg" width="100%"><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/segmentation_occluded.jpg" width="100%">
+</p>
 
-**Portrait Matting** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/matting/)
-
-<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/matting.jpg" width="100%">
-
+<p>
+<b>Portrait Matting</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/matting/">docs</a><br>
+<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/matting.jpg" width="100%"><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/matting_alt.jpg" width="100%">
+</p>
 
 ### Read where a head is pointing
 
-**Head Pose** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/headpose/)
-
+<p>
+<b>Head Pose</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/headpose/">docs</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/headpose.jpg" width="100%">
+</p>
 
-**Gaze Estimation** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/gaze/)
-
+<p>
+<b>Gaze Estimation</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/gaze/">docs</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/gaze.jpg" width="100%">
+</p>
 
 ### Read a face
 
-**Age and Sex** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/attributes/)
-
+<p>
+<b>Age and Sex</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/attributes/">docs</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/demography.jpg" width="100%">
+</p>
 
-**Emotion** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/attributes/#emotion)
-
+<p>
+<b>Emotion</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/attributes/#emotion">docs</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/emotion.jpg" width="100%">
+</p>
 
-**Face States** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/attributes/#faceattribnet)
-
-<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states.jpg" width="100%">
-
+<p>
+<b>Face States</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/attributes/#faceattribnet">docs</a><br>
+<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states.jpg" width="100%"><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states_alt.jpg" width="100%">
+</p>
 
 ### Tell a real face from a replay
 
-**Anti-Spoofing** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/spoofing/)
-
+<p>
+<b>Anti-Spoofing</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/spoofing/">docs</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/spoofing.jpg" width="100%">
+</p>
 
 ### Match a face, or hide one
 
-**Face Recognition** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/recognition/)
-
+<p>
+<b>Face Recognition</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/recognition/">docs</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/verification.jpg" width="100%">
+</p>
 
-**Face Anonymization** &nbsp;·&nbsp; [docs](https://yakhyo.github.io/uniface/modules/privacy/)
-
+<p>
+<b>Face Anonymization</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/privacy/">docs</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/anonymization.jpg" width="100%">
+</p>
 
 <br>
 
+---
+
 <div align="center">
 
-[Contributing](CONTRIBUTING.md) &nbsp;·&nbsp;
+[Docs](https://yakhyo.github.io/uniface/) &nbsp;·&nbsp;
+[Model Zoo](https://yakhyo.github.io/uniface/models/) &nbsp;·&nbsp;
+[Changelog](https://github.com/yakhyo/uniface/blob/main/CHANGELOG.md) &nbsp;·&nbsp;
+[Contributing](https://github.com/yakhyo/uniface/blob/main/CONTRIBUTING.md) &nbsp;·&nbsp;
 [Issues](https://github.com/yakhyo/uniface/issues)
 
-UniFace is [MIT](LICENSE); some pretrained weights are not, so check
-[licences](https://yakhyo.github.io/uniface/license-attribution/) before shipping commercially.<br>
-Not affiliated with [Uniface](https://uniface.com/) by Rocket Software.
+<sub>
+UniFace is <a href="https://github.com/yakhyo/uniface/blob/main/LICENSE">MIT</a>. Some pretrained weights are not, so check their
+<a href="https://yakhyo.github.io/uniface/license-attribution/">licences</a> before shipping commercially.<br>
+Not affiliated with <a href="https://uniface.com/">Uniface</a> by Rocket Software.
+</sub>
 
 </div>
