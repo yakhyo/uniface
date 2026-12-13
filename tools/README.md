@@ -23,7 +23,7 @@ CLI utilities for testing and running UniFace features.
 | `facestate.py` | Face states (eye openness, glasses, mask, sunglasses) with FaceAttribNet |
 | `spoofing.py` | Face anti-spoofing detection |
 | `quality.py` | Face image quality assessment (eDifFIQA) |
-| `parse.py` | Face semantic segmentation (BiSeNet) |
+| `parse.py` | Face semantic segmentation (BiSeNet, SegFormer) |
 | `xseg.py` | Face segmentation (XSeg) |
 | `teaser.py` | Teaser videos (before/after wipe, 9:16 + 1:1 + 16:9), output-only overlay videos and showcases |
 | `demo/build_demos.py` | Rebuild the component figures in `assets/demo/` from the photographs in `assets/source/` |
@@ -93,8 +93,9 @@ python tools/facemesh.py --source 0 --model v2_478 --mode points        # with i
 python tools/fairface.py --source assets/source/age_adult.jpg
 python tools/fairface.py --source 0
 
-# Face parsing (BiSeNet)
+# Face parsing (BiSeNet, SegFormer)
 python tools/parse.py --source assets/source/parse_face.jpg
+python tools/parse.py --source assets/source/parse_face.jpg --model parsing_segformer_b2
 python tools/parse.py --source 0
 
 # Face segmentation (XSeg)

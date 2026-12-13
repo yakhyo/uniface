@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from .base import BaseFaceParser
 from .bisenet import BiSeNet
+from .segformer import SegFormer
 from .xseg import XSeg
 
-__all__ = ['BaseFaceParser', 'BiSeNet', 'XSeg']
+__all__ = ['BaseFaceParser', 'BiSeNet', 'SegFormer', 'XSeg']

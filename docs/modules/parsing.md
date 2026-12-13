@@ -20,6 +20,8 @@ Face parsing segments faces into semantic components or face regions.
 |-------|----------|------|--------|
 | **BiSeNet ResNet18** :material-check-circle: | ResNet18 | 51 MB | 19 classes |
 | BiSeNet ResNet34 | ResNet34 | 89 MB | 19 classes |
+| SegFormer-B0 | MiT-B0 | 15 MB | 19 classes |
+| SegFormer-B2 | MiT-B2 | 106 MB | 19 classes |
 | XSeg | - | 67 MB | Mask |
 
 ---
@@ -80,10 +82,30 @@ parser = BiSeNet()
 parser = BiSeNet(model_name=ParsingWeights.RESNET34)
 ```
 
-| Variant | Params | Size |
-|---------|--------|------|
-| **RESNET18** :material-check-circle: | 13.3M | 51 MB |
-| RESNET34 | 24.1M | 89 MB |
+SegFormer takes the same face crop and returns the same 19 classes:
+
+```python
+from uniface.parsing import SegFormer
+from uniface.constants import SegFormerWeights
+
+# Default (B0): smaller than BiSeNet ResNet18 and more accurate
+parser = SegFormer()
+
+# Most accurate (B2)
+parser = SegFormer(model_name=SegFormerWeights.B2)
+```
+
+| Model | Variant | Params | Size | LaPa F1 |
+|-------|---------|--------|------|---------|
+| BiSeNet | **RESNET18** :material-check-circle: | 13.3M | 51 MB | 74.7 |
+| BiSeNet | RESNET34 | 24.1M | 89 MB | 75.0 |
+| SegFormer | **B0** :material-check-circle: | 3.7M | 15 MB | 75.9 |
+| SegFormer | B2 | 27.4M | 106 MB | 77.8 |
+
+LaPa F1 is the mean F1 over brows, eyes, nose, lips and mouth on the 2,000 LaPa test images, which none of the models was trained on ([evaluation](https://github.com/yakhyo/face-parsing#lapa-evaluation)).
+
+!!! warning "Non-commercial weights"
+    The BiSeNet and SegFormer weights are for non-commercial use only. See [Licenses & Attribution](../license-attribution.md#face-parsing).
 
 ---
 
@@ -325,11 +347,14 @@ mask, face_crop, inverse_matrix = parser.parse_with_inverse(image, landmarks)
 ## Available Parsers
 
 ```python
-from uniface.constants import ParsingWeights, XSegWeights
-from uniface.parsing import BiSeNet, XSeg
+from uniface.constants import ParsingWeights, SegFormerWeights, XSegWeights
+from uniface.parsing import BiSeNet, SegFormer, XSeg
 
 # BiSeNet (default)
 parser = BiSeNet(model_name=ParsingWeights.RESNET18)
+
+# SegFormer
+parser = SegFormer(model_name=SegFormerWeights.B0)
 
 # XSeg
 parser = XSeg(model_name=XSegWeights.DEFAULT)

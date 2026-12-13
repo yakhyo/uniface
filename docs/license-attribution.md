@@ -28,7 +28,8 @@ their upstream terms. Several of them prohibit commercial use — check the
 | HyperFace | [yakhyo/hyperface-onnx](https://github.com/yakhyo/hyperface-onnx), architecture & weights from [Idiap/HyperFace-50k-StyleGAN](https://huggingface.co/Idiap/HyperFace-50k-StyleGAN) | MIT | MIT |
 | MobileFace | [yakhyo/face-recognition](https://github.com/yakhyo/face-recognition) | MIT | Follows source |
 | SphereFace | [yakhyo/face-recognition](https://github.com/yakhyo/face-recognition) | MIT | Follows source |
-| BiSeNet | [yakhyo/face-parsing](https://github.com/yakhyo/face-parsing) | MIT | Follows source |
+| BiSeNet | [yakhyo/face-parsing](https://github.com/yakhyo/face-parsing) | MIT | **Non-commercial**[^celebamask] |
+| SegFormer | [yakhyo/face-parsing](https://github.com/yakhyo/face-parsing) | MIT | **Non-commercial**[^segformer] |
 | MobileGaze | [yakhyo/gaze-estimation](https://github.com/yakhyo/gaze-estimation) | MIT | Follows source |
 | HeadPose | [yakhyo/head-pose-estimation](https://github.com/yakhyo/head-pose-estimation) | MIT | Follows source |
 | XSeg | [yakhyo/face-segmentation](https://github.com/yakhyo/face-segmentation), model from [iperov/DeepFaceLab](https://github.com/iperov/DeepFaceLab) | GPL-3.0 | GPL-3.0 |
@@ -77,6 +78,17 @@ though UniFace itself is MIT and the upstream **code** is permissive.
 ArcFace's `w600k_r50` is the `buffalo_l` recognition model. InsightFace directs
 commercial licensing enquiries for it to `recognition-oss-pack@insightface.ai`.
 
+### Face parsing — BiSeNet, SegFormer { #face-parsing }
+
+Both are trained on [CelebAMask-HQ](https://github.com/switchablenorms/CelebAMask-HQ),
+which its authors release for non-commercial research only, and
+[yakhyo/face-parsing](https://github.com/yakhyo/face-parsing) releases the weights on
+those terms. Its training code is MIT.
+
+SegFormer's encoder also starts from NVIDIA's ImageNet-pretrained MiT weights, released
+under the [NVIDIA Source Code License](https://github.com/NVlabs/SegFormer/blob/master/LICENSE),
+which permits non-commercial use only.
+
 ---
 
 ## Unclear terms: EdgeFace and Emotion { #unclear-terms }
@@ -93,9 +105,15 @@ unless you have confirmed otherwise with the authors.
   is granted by default. The model is trained on AffectNet, which is distributed
   for research use.
 
+[^celebamask]: Trained on CelebAMask-HQ, which is for non-commercial research only.
+    See [Non-commercial weights](#face-parsing).
+
 [^edgeface]: See [Unclear terms](#unclear-terms).
 
 [^emotion]: See [Unclear terms](#unclear-terms).
 
 [^insightface]: InsightFace's code is MIT, but models trained on their data are
     for non-commercial research only. See [Non-commercial weights](#insightface).
+
+[^segformer]: Trained on CelebAMask-HQ and started from NVIDIA's MiT weights, both
+    non-commercial. See [Non-commercial weights](#face-parsing).

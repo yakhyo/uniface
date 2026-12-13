@@ -58,7 +58,7 @@ Age, gender, race (FairFace), emotion, and face states (FaceAttribNet) from face
 
 <div class="feature-card" markdown>
 ### :material-face-man-shimmer: Face Parsing
-BiSeNet semantic segmentation with 19 facial component classes, plus XSeg face masking.
+BiSeNet and SegFormer semantic segmentation with 19 facial component classes, plus XSeg face masking.
 <a class="feature-card-link" href="modules/parsing/" aria-label="Face Parsing"></a>
 </div>
 

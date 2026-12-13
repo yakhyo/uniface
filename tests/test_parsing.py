@@ -5,11 +5,18 @@
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
+import cv2
 import numpy as np
 import pytest
 
-from uniface.constants import ParsingWeights
-from uniface.parsing import BiSeNet, XSeg
+from uniface.constants import ParsingWeights, SegFormerWeights
+from uniface.detection import RetinaFace
+from uniface.parsing import BiSeNet, SegFormer, XSeg
+
+FACE_PARTS = [2, 3, 4, 5, 10, 12, 13]  # brows, eyes, nose, lips: where label mistakes show
 
 
 def test_bisenet_initialization():
@@ -99,6 +106,53 @@ def test_bisenet_different_input_sizes():
 
         assert mask.shape == (h, w), f'Failed for size {h}x{w}'
         assert mask.dtype == np.uint8
+
+
+# SegFormer Tests
+
+
+def _face_crop(path: str) -> np.ndarray:
+    """First detected face, expanded like tools/parse.py: 20% left, right and below, 40% above."""
+    image = cv2.imread(str(Path(__file__).parents[1] / path))
+    x1, y1, x2, y2 = RetinaFace().detect(image)[0].bbox[:4]
+    w, h = x2 - x1, y2 - y1
+    x1, y1 = max(0, int(x1 - 0.2 * w)), max(0, int(y1 - 0.4 * h))
+    x2, y2 = min(image.shape[1], int(x2 + 0.2 * w)), min(image.shape[0], int(y2 + 0.2 * h))
+    return image[y1:y2, x1:x2]
+
+
+def test_segformer_initialization():
+    parser = SegFormer()
+    assert parser.input_size == (512, 512)
+    assert parser.mask_type == 'class_ids'
+    assert os.path.basename(parser.model_path) == 'parsing_segformer_b0.onnx'
+
+
+@pytest.mark.parametrize('model_name', [SegFormerWeights.B0, SegFormerWeights.B2])
+@pytest.mark.parametrize('size', [(20, 600), (128, 128), (640, 480)])
+def test_segformer_parse_sizes(model_name, size):
+    h, w = size
+    mask = SegFormer(model_name=model_name).parse(np.random.randint(0, 255, (h, w, 3), dtype=np.uint8))
+    assert mask.shape == (h, w)
+    assert mask.dtype == np.uint8
+    assert mask.max() < 19
+
+
+@pytest.mark.parametrize('model_name', [SegFormerWeights.B0, SegFormerWeights.B2])
+def test_segformer_matches_bisenet_on_real_face(model_name):
+    """Measured per-part IoU vs BiSeNet ResNet34 is 0.86-0.93; a left/right label swap gives 0.0."""
+    crop = _face_crop('assets/source/parse_face.jpg')
+    reference = BiSeNet(model_name=ParsingWeights.RESNET34).parse(crop)
+    mask = SegFormer(model_name=model_name).parse(crop)
+    for part in FACE_PARTS:
+        iou = ((mask == part) & (reference == part)).sum() / ((mask == part) | (reference == part)).sum()
+        assert iou >= 0.75, f'class {part}: IoU {iou:.3f}'
+
+
+def test_segformer_exported_at_top_level():
+    import uniface
+
+    assert uniface.SegFormer is SegFormer
 
 
 # XSeg Tests
@@ -259,6 +313,8 @@ def test_parsers_reject_invalid_images(bad_image):
 
     with pytest.raises(ValueError):
         BiSeNet().parse(bad_image)
+    with pytest.raises(ValueError):
+        SegFormer().parse(bad_image)
 
     xseg = XSeg()
     with pytest.raises(ValueError):

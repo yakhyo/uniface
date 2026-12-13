@@ -39,7 +39,7 @@ from .gaze import MobileGaze
 from .headpose import HeadPose
 from .landmark import FaceMesh, Landmark106, PIPNet
 from .matting import MODNet, PPMatting
-from .parsing import BiSeNet, XSeg
+from .parsing import BiSeNet, SegFormer, XSeg
 from .privacy import BlurFace
 from .quality import EDifFIQA
 from .recognition import AdaFace, ArcFace, AuraFace, EdgeFace, HyperFace, MobileFace, SphereFace
@@ -100,6 +100,7 @@ __all__ = [
     'PPMatting',
     # Parsing models
     'BiSeNet',
+    'SegFormer',
     'XSeg',
     # Attribute models
     'AgeGender',
