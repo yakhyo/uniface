@@ -52,19 +52,19 @@ blurrer = BlurFace(method='pixelate', pixel_blocks=15)
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `pixel_blocks` | 15 | Block size in pixels (higher = more pixelated) |
+| `pixel_blocks` | 15 | Smallest block size in pixels (higher = more pixelated). Larger faces get larger blocks, so that at most 8 span the face |
 
 ### Gaussian
 
 Smooth, natural-looking blur:
 
 ```python
-blurrer = BlurFace(method='gaussian', blur_strength=3.0)
+blurrer = BlurFace(method='gaussian', blur_strength=5.0)
 ```
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `blur_strength` | 3.0 | Blur intensity (higher = more blur) |
+| `blur_strength` | 5.0 | Blur intensity (higher = more blur) |
 
 ### Blackout
 
@@ -83,12 +83,12 @@ blurrer = BlurFace(method='blackout', color=(0, 0, 0))
 Oval-shaped blur matching natural face shape:
 
 ```python
-blurrer = BlurFace(method='elliptical', blur_strength=3.0, margin=20)
+blurrer = BlurFace(method='elliptical', blur_strength=5.0, margin=20)
 ```
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `blur_strength` | 3.0 | Blur intensity |
+| `blur_strength` | 5.0 | Blur intensity |
 | `margin` | 20 | Margin around face |
 
 The elliptical blur is also available as a standalone class for direct use on bounding boxes:
@@ -96,7 +96,7 @@ The elliptical blur is also available as a standalone class for direct use on bo
 ```python
 from uniface.privacy import EllipticalBlur
 
-blur = EllipticalBlur(blur_strength=3.0, margin=20)
+blur = EllipticalBlur(blur_strength=5.0, margin=20)
 result = blur(image, bboxes=[face.bbox for face in faces])
 ```
 
@@ -105,12 +105,12 @@ result = blur(image, bboxes=[face.bbox for face in faces])
 Edge-preserving blur with artistic effect:
 
 ```python
-blurrer = BlurFace(method='median', blur_strength=3.0)
+blurrer = BlurFace(method='median', blur_strength=5.0)
 ```
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `blur_strength` | 3.0 | Blur intensity |
+| `blur_strength` | 5.0 | Blur intensity |
 
 ---
 
