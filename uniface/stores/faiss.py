@@ -4,8 +4,10 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import os
+import threading
 from typing import Any
 
 import numpy as np
@@ -34,6 +36,17 @@ def _import_faiss():
     return faiss
 
 
+def _locked(method):
+    """Run a store method under the store's lock: faiss indexes are not safe for concurrent writes."""
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
+
+
 class FAISS(BaseStore):
     """FAISS vector store using IndexFlatIP (inner product).
 
@@ -43,6 +56,8 @@ class FAISS(BaseStore):
 
     Each vector is paired with a metadata dict that can carry any
     JSON-serialisable payload (person ID, name, source image, etc.).
+
+    One store can be shared between threads: its methods run one at a time.
 
     Args:
         embedding_size: Dimension of embedding vectors.
@@ -74,7 +89,9 @@ class FAISS(BaseStore):
 
         self.index = faiss.IndexFlatIP(embedding_size)
         self.metadata: list[Metadata] = []
+        self._lock = threading.Lock()
 
+    @_locked
     def add(self, embedding: np.ndarray, metadata: Metadata) -> None:
         """Add a single embedding with associated metadata.
 
@@ -86,6 +103,7 @@ class FAISS(BaseStore):
         self.index.add(vec)
         self.metadata.append(metadata)
 
+    @_locked
     def search(
         self,
         embedding: np.ndarray,
@@ -115,6 +133,7 @@ class FAISS(BaseStore):
             return self.metadata[idx], similarity
         return None, similarity
 
+    @_locked
     def remove(self, key: str, value: Any) -> int:
         """Remove all entries where `metadata[key] == value`.
 
@@ -143,17 +162,24 @@ class FAISS(BaseStore):
         Logger.info('Removed %d entries where %s=%s (%d remaining)', removed, key, value, self.index.ntotal)
         return removed
 
+    @_locked
     def save(self) -> None:
         """Persist the FAISS index and metadata to disk."""
         faiss = _import_faiss()
 
         # Serialise first, so metadata that cannot be saved fails before any file is touched
         metadata_json = json.dumps(self.metadata, ensure_ascii=False, indent=2)
-        faiss.write_index(self.index, self._index_file)
-        with open(self._meta_file, 'w', encoding='utf-8') as fh:
+
+        # Write both files before replacing either, so a failed write leaves the saved pair loadable
+        index_tmp, meta_tmp = f'{self._index_file}.tmp', f'{self._meta_file}.tmp'
+        faiss.write_index(self.index, index_tmp)
+        with open(meta_tmp, 'w', encoding='utf-8') as fh:
             fh.write(metadata_json)
+        os.replace(index_tmp, self._index_file)
+        os.replace(meta_tmp, self._meta_file)
         Logger.info('Saved FAISS index with %d vectors to %s', self.index.ntotal, self.db_path)
 
+    @_locked
     def load(self) -> bool:
         """Load a previously saved index and metadata from disk.
 
@@ -203,6 +229,16 @@ class FAISS(BaseStore):
         if vec.size != self.embedding_size:
             raise ValueError(f'Expected an embedding of size {self.embedding_size}, got {vec.size}')
         return vec
+
+    def __getstate__(self) -> dict[str, Any]:
+        # A lock cannot be pickled or copied, so leave it out
+        state = self.__dict__.copy()
+        del state['_lock']
+        return state
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        self.__dict__.update(state)
+        self._lock = threading.Lock()
 
     def __len__(self) -> int:
         return self.index.ntotal
