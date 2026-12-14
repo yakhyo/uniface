@@ -13,8 +13,8 @@ import cv2
 import numpy as np
 import pytest
 
-from uniface.constants import MODNetWeights, PPMattingWeights
-from uniface.matting import MODNet, PPMatting
+from uniface.constants import MODNetWeights, PPMattingWeights, RobustVideoMattingWeights
+from uniface.matting import MODNet, PPMatting, RobustVideoMatting
 from uniface.model_store import verify_model_weights
 
 PPMATTING_REPO = Path(os.environ.get('PPMATTING_REPO', '~/Workspace/ppmatting')).expanduser()
@@ -302,3 +302,117 @@ def test_matting_models_reject_invalid_images(ppmatting, bad_image):
 
     with pytest.raises(ValueError):
         ppmatting.predict(bad_image)
+
+    with pytest.raises(ValueError):
+        RobustVideoMatting().predict(bad_image)
+
+
+@pytest.fixture(scope='module')
+def rvm():
+    """Shared MobileNetV3 RVM session across tests in this module."""
+    return RobustVideoMatting()
+
+
+def test_rvm_initialization(rvm):
+    """Test RobustVideoMatting initialization with default MobileNetV3 weights."""
+    assert rvm is not None
+    assert rvm.downsample_ratio is None
+
+
+def test_rvm_resnet50_variant():
+    """Test RobustVideoMatting initialization and inference with ResNet50 weights."""
+    matting = RobustVideoMatting(model_name=RobustVideoMattingWeights.RESNET50, downsample_ratio=0.5)
+    assert matting.downsample_ratio == 0.5
+    image = np.random.randint(0, 255, (128, 160, 3), dtype=np.uint8)
+    matte = matting.predict(image)
+    assert matte.shape == (128, 160)
+    assert matte.dtype == np.float32
+    assert float(matte.min()) >= 0.0 and float(matte.max()) <= 1.0
+
+
+@pytest.mark.parametrize('bad_ratio', [0.0, -0.25, 1.5, True, False])
+def test_rvm_rejects_invalid_downsample_ratio(bad_ratio):
+    """Ratios outside (0, 1] and booleans must raise ValueError at construction."""
+    with pytest.raises(ValueError, match='downsample_ratio'):
+        RobustVideoMatting(downsample_ratio=bad_ratio)
+
+
+def test_rvm_preprocess_and_postprocess(rvm):
+    """Test RVM preprocessing and postprocessing shapes and value ranges."""
+    image = np.random.randint(0, 255, (240, 320, 3), dtype=np.uint8)
+    tensor, orig_h, orig_w = rvm.preprocess(image)
+
+    assert tensor.shape == (1, 3, 240, 320)
+    assert tensor.dtype == np.float32
+    assert float(tensor.min()) >= 0.0 and float(tensor.max()) <= 1.0
+    assert (orig_h, orig_w) == (240, 320)
+
+    dummy_pha = np.random.rand(1, 1, 240, 320).astype(np.float32)
+    matte = rvm.postprocess(dummy_pha, (320, 240))
+    assert matte.shape == (240, 320)
+    assert matte.dtype == np.float32
+
+
+def test_rvm_predict_is_stateless(rvm):
+    """Stateless predict() must neither depend on nor mutate recurrent video state."""
+    portrait = cv2.resize(cv2.imread(str(ASSETS_DIR / 'matte_face.jpg')), (256, 256))
+    dimmed = (portrait * 0.25).astype(np.uint8)
+
+    matte_before = rvm.predict(dimmed)
+    rvm.reset()
+    _ = rvm.predict_frame(portrait)
+    matte_after = rvm.predict(dimmed)
+
+    np.testing.assert_allclose(matte_before, matte_after, atol=1e-5)
+
+
+def test_rvm_stateful_video_and_reset(rvm):
+    """Recurrent state changes second-frame output and reset() restores initial behavior."""
+    frame_1 = cv2.resize(cv2.imread(str(ASSETS_DIR / 'matte_face.jpg')), (256, 256))
+    frame_2 = (frame_1 * 0.25).astype(np.uint8)
+
+    rvm.reset()
+    first_pass_1 = rvm.predict_frame(frame_1)
+    with_history_2 = rvm.predict_frame(frame_2)
+    stateless_2 = rvm.predict(frame_2)
+
+    assert float(np.abs(with_history_2 - stateless_2).max()) > 0.05
+
+    rvm.reset()
+    second_pass_1 = rvm.predict_frame(frame_1)
+    np.testing.assert_allclose(first_pass_1, second_pass_1, atol=1e-5)
+
+
+def test_rvm_geometry_change_auto_resets_state(rvm):
+    """Changing frame resolution mid-sequence resets recurrent states automatically."""
+    rvm.reset()
+    m1 = rvm.predict_frame(np.zeros((160, 200, 3), dtype=np.uint8))
+    m2 = rvm.predict_frame(np.zeros((240, 320, 3), dtype=np.uint8))
+
+    assert m1.shape == (160, 200)
+    assert m2.shape == (240, 320)
+
+
+def test_rvm_predict_frames_and_empty_rejection(rvm):
+    """predict_frames stacks temporal mattes along axis 0 and rejects empty input."""
+    frames = [np.random.randint(0, 255, (128, 160, 3), dtype=np.uint8) for _ in range(3)]
+    rvm.reset()
+    mattes = rvm.predict_frames(frames)
+
+    assert mattes.shape == (3, 128, 160)
+    assert mattes.dtype == np.float32
+
+    with pytest.raises(ValueError, match='at least one'):
+        rvm.predict_frames([])
+
+
+def test_rvm_real_portrait_photo(rvm):
+    """On a real portrait photo RVM separates foreground subject from background."""
+    image = cv2.imread(str(ASSETS_DIR / 'matte_face.jpg'))
+    assert image is not None
+
+    matte = rvm(image)
+    h, w = image.shape[:2]
+    assert matte.shape == (h, w)
+    assert float(matte[h // 2, w // 2]) > 0.9
+    assert float(matte[5, 5]) < 0.1

@@ -587,6 +587,27 @@ HRNet-W18 backbone.
 
 ---
 
+### RobustVideoMatting
+
+RobustVideoMatting (RVM) produces alpha mattes from full images and videos using a recurrent ConvGRU architecture that preserves temporal continuity across consecutive frames.
+
+| Model Name | Backbone | Size | Use Case |
+| ---------- | -------- | ---- | -------- |
+| `MOBILENETV3` :material-check-circle: | MobileNetV3-Large | 15 MB | Real-time video and webcam streams |
+| `RESNET50` | ResNet50 | 107 MB | Higher-capacity offline video matting |
+
+!!! info "Model Details"
+    **Paper**: [Robust High-Resolution Video Matting with Temporal Guidance](https://arxiv.org/abs/2108.11515) (WACV 2022)
+
+    **Source**: [PeterL1n/RobustVideoMatting](https://github.com/PeterL1n/RobustVideoMatting) official v1.0.0 FP32 ONNX weights (GPL-3.0)
+
+    **Output**: Alpha matte `(H, W)` in `[0, 1]` via `predict(image)` (stateless) or `predict_frame(frame)` / `predict_frames(frames)` (temporal)
+
+!!! note "Input Requirements"
+    Operates on full RGB frames without a trimap. By default `downsample_ratio=None` scales internal feature extraction by `min(512 / max(H, W), 1.0)` while emitting the full-resolution alpha matte directly.
+
+---
+
 ## Anti-Spoofing Models
 
 ### MiniFASNet Family
