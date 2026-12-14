@@ -48,3 +48,11 @@ def test_rejects_bbox_outside_image(spoofer, mock_image):
 def test_rejects_non_uint8_image(spoofer):
     with pytest.raises(ValueError, match='uint8'):
         spoofer.predict(np.random.rand(480, 640, 3).astype(np.float32), [100, 100, 300, 300])
+
+
+def test_fake_probability_split_over_both_fake_classes_is_not_real(spoofer):
+    """Real must outweigh the two fake classes together, not just each one alone."""
+    result = spoofer.postprocess(np.array([[0.0, 0.25, 0.0]], dtype=np.float32))  # P(real) = 0.39
+
+    assert result.is_real is False
+    assert result.confidence == pytest.approx(0.609, abs=1e-3)

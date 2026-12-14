@@ -82,7 +82,7 @@ spoofer = MiniFASNet(model_name=MiniFASNetWeights.V1SE)
 
 ## Confidence Thresholds
 
-`result.is_real` is based on the model's top predicted class (argmax). If you want stricter behavior,
+`result.is_real` is `True` when the model's probability of a real face is above 0.5. If you want stricter behavior,
 apply your own confidence threshold:
 
 ```python
@@ -95,7 +95,7 @@ if result.is_real and result.confidence > HIGH_THRESHOLD:
 else:
     print("Suspicious")
 
-# Balanced (argmax decision)
+# Balanced (default decision)
 if result.is_real:
     print("Real")
 else:
