@@ -222,7 +222,7 @@ class RetinaFace(BaseDetector):
     def postprocess(
         self,
         outputs: list[np.ndarray],
-        resize_factor: float,
+        resize_factor: float | tuple[float, float],
         shape: tuple[int, int],
     ) -> tuple[np.ndarray, np.ndarray]:
         """Process the model outputs into final detection results.
@@ -232,7 +232,8 @@ class RetinaFace(BaseDetector):
                 - outputs[0]: Location predictions (bounding box coordinates).
                 - outputs[1]: Class confidence scores.
                 - outputs[2]: Landmark predictions.
-            resize_factor: Factor used to resize the input image during preprocessing.
+            resize_factor: Factor used to resize the input image during preprocessing,
+                either one value or (scale_x, scale_y).
             shape: Original shape of the image as (width, height).
 
         Returns:
@@ -284,14 +285,10 @@ class RetinaFace(BaseDetector):
         self,
         boxes: np.ndarray,
         landmarks: np.ndarray,
-        resize_factor: float,
+        resize_factor: float | tuple[float, float],
         shape: tuple[int, int],
     ) -> tuple[np.ndarray, np.ndarray]:
         """Scale bounding boxes and landmarks to the original image size."""
-        bbox_scale = np.array([shape[0], shape[1]] * 2)
-        boxes = boxes * bbox_scale / resize_factor
+        scale = np.array(shape) / resize_factor  # per axis: (x, y)
 
-        landmark_scale = np.array([shape[0], shape[1]] * 5)
-        landmarks = landmarks * landmark_scale / resize_factor
-
-        return boxes, landmarks
+        return boxes * np.tile(scale, 2), landmarks * np.tile(scale, 5)

@@ -4,6 +4,9 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import cv2
 import numpy as np
 import pytest
 
@@ -61,3 +64,17 @@ def test_builtin_detectors_declare_alignment(detector_cls):
 def test_blazeface_declares_landmarks_without_alignment():
     assert BlazeFace.supports_landmarks is True
     assert BlazeFace.supports_alignment is False
+
+
+@pytest.mark.parametrize('detector_cls', [SCRFD, RetinaFace], ids=lambda c: c.__name__)
+def test_wide_image_does_not_shift_faces_sideways(detector_cls):
+    """The same photo pasted at both ends of a 6000x1000 image must give the same landmarks relative to each paste."""
+    photo = cv2.imread(str(Path(__file__).parents[1] / 'assets/source/parse_face.jpg'))
+    photo = cv2.resize(photo, (667, 1000))
+    canvas = np.full((1000, 6000, 3), 127, dtype=np.uint8)
+    canvas[:, :667] = photo
+    canvas[:, -667:] = photo
+
+    left, right = sorted(detector_cls().detect(canvas), key=lambda face: face.bbox[0])
+
+    np.testing.assert_allclose(right.landmarks[:, 0] - (6000 - 667), left.landmarks[:, 0], atol=10)
