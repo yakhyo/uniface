@@ -286,6 +286,14 @@ def test_modnet_handles_thin_side_below_stride(shape):
     assert matte.dtype == np.float32
 
 
+@pytest.mark.parametrize('shape', [(2, 500, 3), (500, 2, 3)])
+def test_modnet_does_not_blow_up_small_thin_images(shape):
+    """Upscaling a 2x500 image by its short side would build a 512x128000 tensor."""
+    tensor, _, _ = MODNet().preprocess(np.zeros(shape, dtype=np.uint8))
+
+    assert max(tensor.shape[2:]) <= 4 * 512
+
+
 @pytest.mark.parametrize(
     'bad_image',
     [
