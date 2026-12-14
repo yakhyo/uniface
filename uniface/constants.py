@@ -307,6 +307,7 @@ class SegFormerWeights(str, Enum):
     https://github.com/yakhyo/face-parsing
     """
     B0 = "parsing_segformer_b0"
+    B1 = "parsing_segformer_b1"
     B2 = "parsing_segformer_b2"
 
 
@@ -645,6 +646,10 @@ MODEL_REGISTRY: dict[Enum, ModelInfo] = {
     SegFormerWeights.B0: ModelInfo(
         url='https://github.com/yakhyo/face-parsing/releases/download/weights/segformer_b0.onnx',
         sha256='4054872cbc2e7a3c3c7249ecc5339ea3ee0781df20bf6a9210ba2cd26d42c04a'
+    ),
+    SegFormerWeights.B1: ModelInfo(
+        url='https://github.com/yakhyo/face-parsing/releases/download/weights/segformer_b1.onnx',
+        sha256='aa065c4d67b15159cb76c43599af392a7497b2665365d3945875950292c14a03'
     ),
     SegFormerWeights.B2: ModelInfo(
         url='https://github.com/yakhyo/face-parsing/releases/download/weights/segformer_b2.onnx',

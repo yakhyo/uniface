@@ -21,6 +21,7 @@ Face parsing segments faces into semantic components or face regions.
 | **BiSeNet ResNet18** :material-check-circle: | ResNet18 | 51 MB | 19 classes |
 | BiSeNet ResNet34 | ResNet34 | 89 MB | 19 classes |
 | SegFormer-B0 | MiT-B0 | 15 MB | 19 classes |
+| SegFormer-B1 | MiT-B1 | 53 MB | 19 classes |
 | SegFormer-B2 | MiT-B2 | 106 MB | 19 classes |
 | XSeg | - | 67 MB | Mask |
 
@@ -100,11 +101,12 @@ parser = SegFormer(model_name=SegFormerWeights.B2)
 | BiSeNet | **RESNET18** :material-check-circle: | 13.3M | 51 MB | 74.7 |
 | BiSeNet | RESNET34 | 24.1M | 89 MB | 75.0 |
 | SegFormer | **B0** :material-check-circle: | 3.7M | 15 MB | 75.9 |
+| SegFormer | B1 | 13.7M | 53 MB | 77.1 |
 | SegFormer | B2 | 27.4M | 106 MB | 77.8 |
 
 LaPa F1 is the mean F1 over brows, eyes, nose, lips and mouth on the 2,000 LaPa test images, which none of the models was trained on ([evaluation](https://github.com/yakhyo/face-parsing#lapa-evaluation)).
 
-SegFormer is smaller but not faster. On CPU, B0 is about 2.5x slower than BiSeNet ResNet18 per face, and B2 about 6x. On a GPU, B0 and ResNet18 run at about the same speed.
+SegFormer is smaller but not faster. On CPU, B0 is about 2.5x slower than BiSeNet ResNet18 per face, B1 about 3x and B2 about 6x. On a GPU, B0 and ResNet18 run at about the same speed.
 
 !!! warning "Non-commercial weights"
     The BiSeNet and SegFormer weights are for non-commercial use only. See [Licenses & Attribution](../license-attribution.md#face-parsing).

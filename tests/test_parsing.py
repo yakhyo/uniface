@@ -128,7 +128,7 @@ def test_segformer_initialization():
     assert os.path.basename(parser.model_path) == 'parsing_segformer_b0.onnx'
 
 
-@pytest.mark.parametrize('model_name', [SegFormerWeights.B0, SegFormerWeights.B2])
+@pytest.mark.parametrize('model_name', [SegFormerWeights.B0, SegFormerWeights.B1, SegFormerWeights.B2])
 @pytest.mark.parametrize('size', [(20, 600), (128, 128), (640, 480)])
 def test_segformer_parse_sizes(model_name, size):
     h, w = size
@@ -138,9 +138,9 @@ def test_segformer_parse_sizes(model_name, size):
     assert mask.max() < 19
 
 
-@pytest.mark.parametrize('model_name', [SegFormerWeights.B0, SegFormerWeights.B2])
+@pytest.mark.parametrize('model_name', [SegFormerWeights.B0, SegFormerWeights.B1, SegFormerWeights.B2])
 def test_segformer_matches_bisenet_on_real_face(model_name):
-    """Measured per-part IoU vs BiSeNet ResNet34 is 0.86-0.93; a left/right label swap gives 0.0."""
+    """Measured per-part IoU vs BiSeNet ResNet34 is 0.86-0.94; a left/right label swap gives 0.0."""
     crop = _face_crop('assets/source/parse_face.jpg')
     reference = BiSeNet(model_name=ParsingWeights.RESNET34).parse(crop)
     mask = SegFormer(model_name=model_name).parse(crop)

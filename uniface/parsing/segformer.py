@@ -27,7 +27,8 @@ class SegFormer(BaseFaceParser):
     Transformer (MiT) pretrained on ImageNet; the decoder is a light MLP head.
 
     SegFormer-B0 is smaller than both BiSeNet models and more accurate on LaPa
-    (mean F1 75.9 vs 74.7 and 75.0); SegFormer-B2 is the most accurate (77.8).
+    (mean F1 75.9 vs 74.7 and 75.0); SegFormer-B1 reaches 77.1 and SegFormer-B2
+    is the most accurate (77.8).
     It is slower on CPU: B0 is about 2.5x slower than BiSeNet ResNet18 per face.
     The weights are for non-commercial use only: the encoder starts from NVIDIA's
     MiT weights and the models were trained on CelebAMask-HQ.
@@ -42,7 +43,7 @@ class SegFormer(BaseFaceParser):
 
     Args:
         model_name (SegFormerWeights): The enum specifying the parsing model to load.
-            Options: B0, B2.
+            Options: B0, B1, B2.
             Defaults to `SegFormerWeights.B0`.
         providers (list[str] | None): ONNX Runtime execution providers. If None, auto-detects
             the best available provider. Example: ['CPUExecutionProvider'] to force CPU.

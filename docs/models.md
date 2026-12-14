@@ -512,6 +512,7 @@ SegFormer models for semantic face parsing. They take the same face crop as BiSe
 | Model Name | Params | Size     | Classes |
 | ---------- | ------ | -------- | ------- |
 | `B0` :material-check-circle: | 3.7M   | 15.0 MB  | 19      |
+| `B1`       | 13.7M  | 53.0 MB  | 19      |
 | `B2`       | 27.4M  | 105.9 MB | 19      |
 
 !!! info "Training Data"
