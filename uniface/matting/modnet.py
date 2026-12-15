@@ -136,6 +136,12 @@ class MODNet(BaseMatting):
         else:
             new_h, new_w = orig_h, orig_w
 
+        # A small thin image (2x500) would otherwise be upscaled by its short side into a huge tensor
+        long_side = max(new_h, new_w)
+        limit = max(orig_h, orig_w, 4 * self.input_size)
+        if long_side > limit:
+            new_h, new_w = new_h * limit // long_side, new_w * limit // long_side
+
         new_h = max(STRIDE, new_h - (new_h % STRIDE))
         new_w = max(STRIDE, new_w - (new_w % STRIDE))
         rgb = cv2.resize(rgb, (new_w, new_h), interpolation=cv2.INTER_AREA)

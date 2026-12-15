@@ -52,7 +52,7 @@ def validate_image(image: np.ndarray) -> None:
 def resize_image(
     frame: np.ndarray,
     target_shape: tuple[int, int] = (640, 640),
-) -> tuple[np.ndarray, float]:
+) -> tuple[np.ndarray, tuple[float, float]]:
     """Resize an image to fit within a target shape while keeping its aspect ratio.
 
     The image is resized to fit within the target dimensions and placed on a
@@ -65,7 +65,8 @@ def resize_image(
     Returns:
         A tuple containing:
             - Resized image on a blank canvas with shape (height, width, 3).
-            - The resize factor as a float.
+            - The resize factors as (scale_x, scale_y). They differ slightly because
+              the resized width and height are each rounded to whole pixels.
 
     Raises:
         ValueError: If the image is empty, not 3-channel BGR, or not uint8.
@@ -83,14 +84,14 @@ def resize_image(
         new_width = width
         new_height = max(1, int(new_width * im_ratio))
 
-    resize_factor = float(new_height) / frame.shape[0]
+    resize_factors = (new_width / frame.shape[1], new_height / frame.shape[0])
     resized_frame = cv2.resize(frame, (new_width, new_height))
 
     # Create blank image and place resized image on it
     image = np.zeros((height, width, 3), dtype=np.uint8)
     image[:new_height, :new_width, :] = resized_frame
 
-    return image, resize_factor
+    return image, resize_factors
 
 
 def softmax(x: np.ndarray, axis: int = -1) -> np.ndarray:

@@ -57,7 +57,7 @@ uniface/            # Main package
   recognition/      # Face recognition/verification (AdaFace, ArcFace, AuraFace, EdgeFace, HyperFace, MobileFace, SphereFace)
   landmark/         # Facial landmark models
   tracking/         # Object tracking (ByteTrack)
-  parsing/          # Face parsing/segmentation (BiSeNet, XSeg)
+  parsing/          # Face parsing/segmentation (BiSeNet, SegFormer, XSeg)
   gaze/             # Gaze estimation
   headpose/         # Head pose estimation
   attribute/        # Age, gender, emotion, race, face states

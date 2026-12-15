@@ -300,6 +300,17 @@ class ParsingWeights(str, Enum):
     RESNET34 = "parsing_resnet34"
 
 
+class SegFormerWeights(str, Enum):
+    """SegFormer Face Parsing: Semantic Segmentation of Facial Components.
+
+    Same 19 CelebAMask-HQ classes as BiSeNet, with an ImageNet-pretrained MiT encoder.
+    https://github.com/yakhyo/face-parsing
+    """
+    B0 = "parsing_segformer_b0"
+    B1 = "parsing_segformer_b1"
+    B2 = "parsing_segformer_b2"
+
+
 class XSegWeights(str, Enum):
     """XSeg face segmentation model from DeepFaceLab.
 
@@ -631,6 +642,18 @@ MODEL_REGISTRY: dict[Enum, ModelInfo] = {
     ParsingWeights.RESNET34: ModelInfo(
         url='https://github.com/yakhyo/face-parsing/releases/download/weights/resnet34_v2.onnx',
         sha256='7db1099d5ef1a76ae9a43d123c7f1e1c41532df386e1e222220274245751ea4e'
+    ),
+    SegFormerWeights.B0: ModelInfo(
+        url='https://github.com/yakhyo/face-parsing/releases/download/weights/segformer_b0.onnx',
+        sha256='4054872cbc2e7a3c3c7249ecc5339ea3ee0781df20bf6a9210ba2cd26d42c04a'
+    ),
+    SegFormerWeights.B1: ModelInfo(
+        url='https://github.com/yakhyo/face-parsing/releases/download/weights/segformer_b1.onnx',
+        sha256='aa065c4d67b15159cb76c43599af392a7497b2665365d3945875950292c14a03'
+    ),
+    SegFormerWeights.B2: ModelInfo(
+        url='https://github.com/yakhyo/face-parsing/releases/download/weights/segformer_b2.onnx',
+        sha256='4df095146219eea64b344ac0fe1820dcaf8cc80a544d2b0e74ba09d3bd31af44'
     ),
 
     # Anti-Spoofing (MiniFASNet)

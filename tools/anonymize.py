@@ -185,14 +185,14 @@ Examples:
     parser.add_argument(
         '--blur-strength',
         type=float,
-        default=3.0,
-        help='Blur strength for gaussian/elliptical/median (default: 3.0)',
+        default=5.0,
+        help='Blur strength for gaussian/elliptical/median (default: 5.0)',
     )
     parser.add_argument(
         '--pixel-blocks',
         type=int,
         default=20,
-        help='Block size in pixels for pixelate (default: 20, higher=more pixelated)',
+        help='Smallest block size in pixels for pixelate (default: 20, higher=more pixelated)',
     )
     parser.add_argument(
         '--color',

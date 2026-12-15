@@ -571,7 +571,7 @@ For detailed model comparisons and benchmarks, see the [Model Zoo](models.md).
 | Tracking | `BYTETracker` |
 | Gaze | `MobileGaze` (ResNet18/34/50, MobileNetV2, MobileOneS0) |
 | Head Pose | `HeadPose` (ResNet18/34/50, MobileNetV2/V3) |
-| Parsing | `BiSeNet` (ResNet18/34), `XSeg` |
+| Parsing | `BiSeNet` (ResNet18/34), `SegFormer` (B0/B1/B2), `XSeg` |
 | Matting | `MODNet`, `PPMatting` |
 | Attributes | `AgeGender`, `FairFace`, `Emotion`, `FaceAttribNet` (face states) |
 | Anti-Spoofing | `MiniFASNet` (V1SE, V2) |

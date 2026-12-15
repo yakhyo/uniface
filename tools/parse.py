@@ -8,6 +8,7 @@ Usage:
     python tools/parse.py --source path/to/image.jpg
     python tools/parse.py --source path/to/video.mp4
     python tools/parse.py --source 0  # webcam
+    python tools/parse.py --source path/to/image.jpg --model parsing_segformer_b2
 """
 
 from __future__ import annotations
@@ -21,9 +22,16 @@ from _draw import draw_face_parsing
 import cv2
 import numpy as np
 
-from uniface.constants import ParsingWeights
+from uniface.constants import ParsingWeights, SegFormerWeights
 from uniface.detection import RetinaFace
-from uniface.parsing import BiSeNet
+from uniface.parsing import BaseFaceParser, BiSeNet, SegFormer
+
+
+def build_parser(model: str) -> BaseFaceParser:
+    """SegFormer for a `SegFormerWeights` value, BiSeNet for a `ParsingWeights` one."""
+    if model in {w.value for w in SegFormerWeights}:
+        return SegFormer(model_name=SegFormerWeights(model))
+    return BiSeNet(model_name=ParsingWeights(model))
 
 
 def expand_bbox(
@@ -188,9 +196,9 @@ def main():
     parser_arg.add_argument('--save-dir', type=str, default='outputs', help='Output directory')
     parser_arg.add_argument(
         '--model',
-        type=ParsingWeights,
-        default=ParsingWeights.RESNET18,
-        choices=list(ParsingWeights),
+        type=str,
+        default=ParsingWeights.RESNET18.value,
+        choices=[w.value for w in (*ParsingWeights, *SegFormerWeights)],
     )
     parser_arg.add_argument(
         '--expand-ratio',
@@ -201,7 +209,7 @@ def main():
     args = parser_arg.parse_args()
 
     detector = RetinaFace()
-    parser = BiSeNet(model_name=args.model)
+    parser = build_parser(args.model)
 
     source_type = get_source_type(args.source)
 

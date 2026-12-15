@@ -244,7 +244,7 @@ class SCRFD(BaseDetector):
 
         original_height, original_width = image.shape[:2]
 
-        image, resize_factor = resize_image(image, target_shape=self.input_size)
+        image, resize_factors = resize_image(image, target_shape=self.input_size)
 
         image_tensor = self.preprocess(image)
 
@@ -261,8 +261,8 @@ class SCRFD(BaseDetector):
         scores_ravel = scores.ravel()
         order = scores_ravel.argsort()[::-1]
 
-        bboxes = np.vstack(bboxes_list) / resize_factor
-        landmarks = np.vstack(kpss_list) / resize_factor
+        bboxes = np.vstack(bboxes_list) / np.tile(resize_factors, 2)
+        landmarks = np.vstack(kpss_list) / resize_factors
 
         pre_det = np.hstack((bboxes, scores)).astype(np.float32, copy=False)
         pre_det = pre_det[order, :]

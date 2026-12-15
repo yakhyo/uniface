@@ -461,6 +461,9 @@ Head pose estimation models using 6D rotation representation. Trained on [300W-L
 
 ## Face Parsing Models
 
+!!! warning "Non-commercial weights"
+    The BiSeNet and SegFormer weights are trained on CelebAMask-HQ and are for non-commercial use only. See [Licenses & Attribution](license-attribution.md#face-parsing).
+
 ### BiSeNet Family
 
 BiSeNet (Bilateral Segmentation Network) models for semantic face parsing. Segments face images into 19 facial component classes.
@@ -499,6 +502,25 @@ BiSeNet (Bilateral Segmentation Network) models for semantic face parsing. Segme
 
 !!! note "Input Requirements"
     Input should be a cropped face image. For full pipeline, use face detection first to obtain face crops.
+
+---
+
+### SegFormer Family
+
+SegFormer models for semantic face parsing. They take the same face crop as BiSeNet and output the same 19 classes (see the [class table](#bisenet-family) above).
+
+| Model Name | Params | Size     | Classes |
+| ---------- | ------ | -------- | ------- |
+| `B0` :material-check-circle: | 3.7M   | 15.0 MB  | 19      |
+| `B1`       | 13.7M  | 53.0 MB  | 19      |
+| `B2`       | 27.4M  | 105.9 MB | 19      |
+
+!!! info "Training Data"
+    **Dataset**: Trained on [CelebAMask-HQ](datasets.md#celebamask-hq)
+
+    **Architecture**: SegFormer with a Mix Transformer (MiT) encoder pretrained on ImageNet
+
+    **Input Size**: 512×512 (automatically resized)
 
 ---
 
@@ -658,7 +680,7 @@ See [Model Cache & Offline Use](concepts/model-cache-offline.md) for full detail
 - **Face Recognition Training**: [yakhyo/face-recognition](https://github.com/yakhyo/face-recognition) - ArcFace, MobileFace, SphereFace training code
 - **Gaze Estimation Training**: [yakhyo/gaze-estimation](https://github.com/yakhyo/gaze-estimation) - MobileGaze training code and pretrained weights
 - **Head Pose Estimation**: [yakhyo/head-pose-estimation](https://github.com/yakhyo/head-pose-estimation) - 6D rotation head pose estimation training and ONNX models
-- **Face Parsing Training**: [yakhyo/face-parsing](https://github.com/yakhyo/face-parsing) - BiSeNet training code and pretrained weights
+- **Face Parsing Training**: [yakhyo/face-parsing](https://github.com/yakhyo/face-parsing) - BiSeNet and SegFormer training code and pretrained weights
 - **Face Segmentation**: [yakhyo/face-segmentation](https://github.com/yakhyo/face-segmentation) - XSeg ONNX Inference
 - **Portrait Matting**: [yakhyo/modnet](https://github.com/yakhyo/modnet) - MODNet ported weights and inference (from [ZHKKKe/MODNet](https://github.com/ZHKKKe/MODNet))
 - **PP-Matting**: [yakhyo/ppmatting](https://github.com/yakhyo/ppmatting) - PP-Matting ported weights and inference (from [PaddleSeg Matting](https://github.com/PaddlePaddle/PaddleSeg/tree/release/2.10/Matting))
@@ -680,4 +702,5 @@ See [Model Cache & Offline Use](concepts/model-cache-offline.md) for full detail
 - **MODNet**: [Real-Time Trimap-Free Portrait Matting via Objective Decomposition](https://arxiv.org/abs/2011.11961)
 - **PP-Matting**: [PP-Matting: High-Accuracy Natural Image Matting](https://arxiv.org/abs/2204.09433)
 - **BiSeNet**: [Bilateral Segmentation Network for Real-time Semantic Segmentation](https://arxiv.org/abs/1808.00897)
+- **SegFormer**: [SegFormer: Simple and Efficient Design for Semantic Segmentation with Transformers](https://arxiv.org/abs/2105.15203)
 - **PIPNet**: [Towards Efficient Facial Landmark Detection in the Wild](https://arxiv.org/abs/2003.03771)

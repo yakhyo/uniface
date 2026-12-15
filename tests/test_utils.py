@@ -275,13 +275,21 @@ def test_resize_helpers_handle_extreme_aspect_ratios(shape):
     """A side that would round down to 0 pixels is kept at 1 pixel instead of crashing cv2.resize."""
     thin = np.zeros(shape, dtype=np.uint8)
 
-    canvas, factor = resize_image(thin, target_shape=(640, 640))
+    canvas, factors = resize_image(thin, target_shape=(640, 640))
     assert canvas.shape == (640, 640, 3)
-    assert factor > 0
+    assert min(factors) > 0
 
     blob, scale, _ = letterbox_resize(thin, target_size=640)
     assert blob.shape == (1, 3, 640, 640)
     assert scale > 0
+
+
+def test_resize_image_reports_the_scale_of_each_axis():
+    """Width and height are rounded separately, so a wide image is not scaled equally on both axes."""
+    _, (scale_x, scale_y) = resize_image(np.zeros((1000, 6000, 3), dtype=np.uint8), target_shape=(640, 640))
+
+    assert scale_x == 640 / 6000
+    assert scale_y == 106 / 1000
 
 
 def test_estimate_norm_rejects_degenerate_landmarks():
