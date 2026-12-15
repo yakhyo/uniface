@@ -24,7 +24,7 @@ name is what tells you which.
 | Source                                       | Feeds                 | Notes                                                                                                  |
 | -------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------ |
 | `detect_group.jpg`                         | detection, quality    | 7 faces                                                                                                |
-| `detect_crowd.jpg`                         | detection_alt         | 29 faces, 37–46px each                                                                                |
+| `detect_crowd.jpg`                         | detection_alt         | 29 faces, 36–46px each                                                                                |
 | `anon_group.jpg`                           | anonymization         | 5 faces                                                                                                |
 | `landmarks_face.jpg`                       | landmarks             |                                                                                                        |
 | `mesh_face.jpg`                            | face_mesh             |                                                                                                        |
@@ -52,7 +52,7 @@ Missing names are skipped with a warning rather than failing the run, so a parti
 | File                      | Model                | Measured                                                                  |
 | ------------------------- | -------------------- | ------------------------------------------------------------------------- |
 | detection.jpg             | SCRFD-10G            | 7 faces                                                                   |
-| detection_alt.jpg         | SCRFD-10G            | 29 faces, 37–46px wide, weakest score 0.73                               |
+| detection_alt.jpg         | SCRFD-10G            | 29 faces, 36–46px wide, weakest score 0.74                               |
 | landmarks.jpg             | 2d106det, PIPNet     | 106 / 98 / 68 points                                                      |
 | face_mesh.jpg             | MediaPipe            | 468 and 478 points; landmarks above, 2556-edge tessellation below         |
 | parsing.jpg               | BiSeNet ResNet-34    | 13 of 19 classes present                                                  |

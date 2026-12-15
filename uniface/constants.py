@@ -115,10 +115,11 @@ class RetinaFaceWeights(str, Enum):
 class SCRFDWeights(str, Enum):
     """Trained on WIDER FACE dataset.
 
-    https://github.com/deepinsight/insightface
+    https://github.com/yakhyo/scrfd-pytorch
     """
-    SCRFD_10G_KPS  = "scrfd_10g"
-    SCRFD_500M_KPS = "scrfd_500m"
+    SCRFD_10G_KPS  = "scrfd_10g_kps"
+    SCRFD_2_5G_KPS = "scrfd_2.5g_kps"
+    SCRFD_500M_KPS = "scrfd_500m_kps"
 
 
 class CenterFaceWeights(str, Enum):
@@ -488,12 +489,16 @@ MODEL_REGISTRY: dict[Enum, ModelInfo] = {
 
     # SCRFD
     SCRFDWeights.SCRFD_10G_KPS: ModelInfo(
-        url='https://github.com/yakhyo/uniface/releases/download/weights/scrfd_10g_kps.onnx',
-        sha256='5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91'
+        url='https://github.com/yakhyo/scrfd-pytorch/releases/download/weights/scrfd_10g_kps.onnx',
+        sha256='479027021e80ac9d99ec8dd55ad0acf474d019a5550a9aef40d433e22a269e9b'
+    ),
+    SCRFDWeights.SCRFD_2_5G_KPS: ModelInfo(
+        url='https://github.com/yakhyo/scrfd-pytorch/releases/download/weights/scrfd_2.5g_kps.onnx',
+        sha256='f1a55fb4f7406ddcfdf8e781eae232a518d449329f60ae5e4f169fbadbf6e333'
     ),
     SCRFDWeights.SCRFD_500M_KPS: ModelInfo(
-        url='https://github.com/yakhyo/uniface/releases/download/weights/scrfd_500m_kps.onnx',
-        sha256='5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a'
+        url='https://github.com/yakhyo/scrfd-pytorch/releases/download/weights/scrfd_500m_kps.onnx',
+        sha256='ab65b098c3cf4f41d77b64ee8b4364166f981392820011137bd53b5e5e091925'
     ),
 
     # CenterFace

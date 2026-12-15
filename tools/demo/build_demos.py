@@ -109,9 +109,7 @@ def detection(src='detect_group.jpg', out='detection'):
     from uniface.detection import SCRFD
 
     img = strip.load(f'{SRC}/{src}', long=1500)
-    det = SCRFD(
-        model_name=SCRFDWeights.SCRFD_10G_KPS, confidence_threshold=0.35, input_size=(1280, 1280), providers=CPU
-    )
+    det = SCRFD(model_name=SCRFDWeights.SCRFD_10G_KPS, confidence_threshold=0.5, input_size=(1280, 1280), providers=CPU)
     faces = det.detect(img)
     c = Canvas(img.copy())
     for f in faces:

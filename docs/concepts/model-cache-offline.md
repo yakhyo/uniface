@@ -185,6 +185,7 @@ A selection of common models. The [Model Zoo](../models.md) lists every model wi
 | RetinaFace MNET_V2 | 12 MB | ✅ |
 | RetinaFace RESNET34 | 84 MB | ✅ |
 | SCRFD 500M | 2.5 MB | ✅ |
+| SCRFD 2.5G | 3.3 MB | ✅ |
 | SCRFD 10G | 17 MB | ✅ |
 | YOLOv5n-Face | 11 MB | ✅ |
 | YOLOv5s-Face | 28 MB | ✅ |

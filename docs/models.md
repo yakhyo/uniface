@@ -37,11 +37,12 @@ SCRFD (Sample and Computation Redistribution for Efficient Face Detection) model
 
 | Model Name       | Params | Size  | Easy   | Medium | Hard   |
 | ---------------- | ------ | ----- | ------ | ------ | ------ |
-| `SCRFD_500M_KPS`   | 0.6M   | 2.5MB | 90.97% | 88.44% | 69.49% |
-| `SCRFD_10G_KPS` :material-check-circle: | 4.2M   | 17MB  | 95.40% | 94.01% | 82.80% |
+| `SCRFD_500M_KPS`   | 0.6M   | 2.5MB | 90.51% | 88.26% | 69.01% |
+| `SCRFD_2_5G_KPS`   | 0.8M   | 3.3MB | 93.75% | 92.14% | 78.12% |
+| `SCRFD_10G_KPS` :material-check-circle: | 4.2M   | 17MB  | 95.28% | 94.19% | 83.24% |
 
 !!! info "Accuracy & Benchmarks"
-    **Accuracy**: WIDER FACE validation set - from the [InsightFace SCRFD model zoo](https://github.com/deepinsight/insightface/tree/master/detection/scrfd), `_KPS` rows
+    **Accuracy**: WIDER FACE validation set, single scale at 640 - from [yakhyo/scrfd-pytorch](https://github.com/yakhyo/scrfd-pytorch)
 
     **Speed**: Benchmark on your own hardware using `python tools/detect.py --source <image>`
 
