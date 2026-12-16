@@ -14,7 +14,7 @@ Face detection is the first step in any face analysis pipeline. UniFace provides
 | Model | Backbone | Size | Easy | Medium | Hard | Landmarks |
 |-------|----------|------|------|--------|------|:---------:|
 | **RetinaFace** | MobileNet V2 | 12 MB | 91.7% | 91.0% | 86.6% | :material-check: |
-| **SCRFD** | SCRFD-10G | 17 MB | 95.4% | 94.0% | 82.8% | :material-check: |
+| **SCRFD** | SCRFD-10G | 17 MB | 95.3% | 94.2% | 83.2% | :material-check: |
 | **CenterFace** | MobileNet V2 | 7.0 MB | 92.2% | 91.1% | 78.2% | :material-check: |
 | **YOLOv5-Face** | YOLOv5s | 28 MB | 94.3% | 92.6% | 83.2% | :material-check: |
 | **YOLOv8-Face** | YOLOv8n | 12 MB | 94.6% | 92.3% | 79.6% | :material-check: |
@@ -131,23 +131,28 @@ from uniface.constants import SCRFDWeights
 # Real-time (lightweight)
 detector = SCRFD(model_name=SCRFDWeights.SCRFD_500M_KPS)
 
+# Balanced
+detector = SCRFD(model_name=SCRFDWeights.SCRFD_2_5G_KPS)
+
 # High accuracy (default)
 detector = SCRFD(model_name=SCRFDWeights.SCRFD_10G_KPS)
 ```
 
 | Variant | Params | Size | Easy | Medium | Hard |
 |---------|--------|------|------|--------|------|
-| SCRFD_500M_KPS | 0.6M | 2.5 MB | 91.0% | 88.4% | 69.5% |
-| **SCRFD_10G_KPS** :material-check-circle: | 4.2M | 17 MB | 95.4% | 94.0% | 82.8% |
+| SCRFD_500M_KPS | 0.6M | 2.5 MB | 90.5% | 88.3% | 69.0% |
+| SCRFD_2_5G_KPS | 0.8M | 3.3 MB | 93.8% | 92.1% | 78.1% |
+| **SCRFD_10G_KPS** :material-check-circle: | 4.2M | 17 MB | 95.3% | 94.2% | 83.2% |
 
 <figure markdown="span">
   ![SCRFD on a crowd](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/detection_alt.jpg){ width="100%" }
-  <figcaption>SCRFD_10G_KPS on a 1500×1086 frame: 29 faces, each 37–46px wide (median 41px)</figcaption>
+  <figcaption>SCRFD_10G_KPS on a 1500×1086 frame: 29 faces, each 36–46px wide (median 41px)</figcaption>
 </figure>
 
 Every face in the photograph above is found, and the same 29 come back at the default
 640×640 `input_size`, where the letterboxed faces are only about 18px across.
-`confidence_threshold=0.35` was used here, but the weakest of the 29 still scores 0.73.
+At 1280×1280 the weakest of the 29 scores 0.74. At that size and `confidence_threshold=0.35`
+a hat held on a lap also comes back, at 0.40, so the default 0.5 is the better setting.
 
 ### Configuration
 

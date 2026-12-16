@@ -107,8 +107,8 @@ python -c "import platform; print(platform.machine())"
 ```
 
 !!! tip "Performance"
-    Apple Silicon Macs use CoreML automatically. The gain depends on the model: on an M-series Mac, SCRFD ran about
-    three times faster with CoreML than on the CPU, while the default RetinaFace was faster with
+    Apple Silicon Macs use CoreML automatically, except for SCRFD, which runs on the CPU. The gain
+    depends on the model: the default RetinaFace was faster with
     `providers=['CPUExecutionProvider']`. Time both on your own machine.
 
 ---

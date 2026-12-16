@@ -16,7 +16,7 @@ their upstream terms. Several of them prohibit commercial use — check the
 | Model | Source | Code | Weights |
 |-------|--------|------|---------|
 | RetinaFace | [yakhyo/retinaface-pytorch](https://github.com/yakhyo/retinaface-pytorch); `RESNET50` weights from [HivisionIDPhotos](https://huggingface.co/TheEeeeLin/HivisionIDPhotos_matting) | MIT | Follows source; `RESNET50` Apache-2.0 |
-| SCRFD | [InsightFace](https://github.com/deepinsight/insightface) | MIT | **Non-commercial**[^insightface] |
+| SCRFD | [yakhyo/scrfd-pytorch](https://github.com/yakhyo/scrfd-pytorch) | MIT | **Non-commercial**[^widerface] |
 | CenterFace | [Star-Clouds/CenterFace](https://github.com/Star-Clouds/CenterFace) | MIT | Follows source |
 | BlazeFace | [yakhyo/mediapipe-face-mesh-onnx](https://github.com/yakhyo/mediapipe-face-mesh-onnx) — architecture & weights from Google [MediaPipe](https://github.com/google-ai-edge/mediapipe) | Apache-2.0 | Apache-2.0 |
 | YOLOv5-Face | [yakhyo/yolov5-face-onnx-inference](https://github.com/yakhyo/yolov5-face-onnx-inference), original implementation [deepcam-cn/yolov5-face](https://github.com/deepcam-cn/yolov5-face) | GPL-3.0 | Follows source |
@@ -65,7 +65,7 @@ their upstream terms. Several of them prohibit commercial use — check the
 These weights cannot be used commercially under their upstream terms, even
 though UniFace itself is MIT and the upstream **code** is permissive.
 
-### InsightFace — SCRFD, ArcFace, AgeGender, Landmark106 { #insightface }
+### InsightFace — ArcFace, AgeGender, Landmark106 { #insightface }
 
 > The code of InsightFace is released under the MIT License. There is no
 > limitation for both academic and commercial usage.
@@ -77,6 +77,12 @@ though UniFace itself is MIT and the upstream **code** is permissive.
 
 ArcFace's `w600k_r50` is the `buffalo_l` recognition model. InsightFace directs
 commercial licensing enquiries for it to `recognition-oss-pack@insightface.ai`.
+
+### SCRFD { #scrfd }
+
+Trained on [WIDER FACE](datasets.md#wider-face), which is for non-commercial research
+only, and [yakhyo/scrfd-pytorch](https://github.com/yakhyo/scrfd-pytorch) releases the
+weights on those terms. Its training code is MIT.
 
 ### Face parsing — BiSeNet, SegFormer { #face-parsing }
 
@@ -117,3 +123,6 @@ unless you have confirmed otherwise with the authors.
 
 [^segformer]: Trained on CelebAMask-HQ and started from NVIDIA's MiT weights, both
     non-commercial. See [Non-commercial weights](#face-parsing).
+
+[^widerface]: Trained on WIDER FACE, which is for non-commercial research only.
+    See [Non-commercial weights](#scrfd).

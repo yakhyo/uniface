@@ -144,7 +144,7 @@ def test_constructor_is_keyword_only():
 
 
 def test_defaults_use_permissively_licensed_weights():
-    """InsightFace weights (SCRFD, ArcFace) are non-commercial, so they must stay opt-in."""
+    """SCRFD and ArcFace weights are non-commercial, so they must stay opt-in."""
     from uniface.detection import RetinaFace
     from uniface.recognition import EdgeFace
 

@@ -49,6 +49,13 @@ repos:
     hooks:
       - id: uv-lock
 
+  # Lint GitHub Actions workflows (shellcheck pinned so local and CI agree)
+  - repo: https://github.com/Mateusz-Grzelinski/actionlint-py
+    rev: v1.7.12.25
+    hooks:
+      - id: actionlint
+        additional_dependencies: ['shellcheck-py==0.12.0.1']
+
 # Configuration
 ci:
   autofix_commit_msg: 'style: auto-fix by pre-commit hooks'
