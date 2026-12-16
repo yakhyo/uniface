@@ -2,25 +2,34 @@
 # Author: Yakhyokhuja Valikhujaev
 # GitHub: https://github.com/yakhyo
 
-"""106-point facial landmark detection.
+"""Sparse facial landmark detection (106, 98, or 68 points).
 
 Usage:
     python tools/landmarks.py --source path/to/image.jpg
-    python tools/landmarks.py --source path/to/video.mp4
+    python tools/landmarks.py --source path/to/image.jpg --model pipnet_98
+    python tools/landmarks.py --source path/to/video.mp4 --model pipnet_68
     python tools/landmarks.py --source 0  # webcam
 """
 
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 import os
 from pathlib import Path
 
 from _common import get_source_type
 import cv2
 
+from uniface.constants import PIPNetWeights
 from uniface.detection import SCRFD, RetinaFace
-from uniface.landmark import Landmark106
+from uniface.landmark import BaseLandmarker, Landmark106, PIPNet
+
+MODELS: dict[str, Callable[[], BaseLandmarker]] = {
+    '106': Landmark106,
+    'pipnet_98': lambda: PIPNet(model_name=PIPNetWeights.WFLW_98),
+    'pipnet_68': lambda: PIPNet(model_name=PIPNetWeights.DW300_CELEBA_68),
+}
 
 
 def process_image(detector, landmarker, image_path: str, save_dir: str = 'outputs'):
@@ -130,7 +139,7 @@ def run_camera(detector, landmarker, camera_id: int = 0):
                 cv2.circle(frame, (x, y), 1, (0, 255, 0), -1)
 
         cv2.putText(frame, f'Faces: {len(faces)}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-        cv2.imshow('106-Point Landmarks', frame)
+        cv2.imshow('Facial Landmarks', frame)
 
         if cv2.waitKey(1) & 0xFF == ord('q'):
             break
@@ -143,11 +152,18 @@ def main():
     parser = argparse.ArgumentParser(description='Run facial landmark detection')
     parser.add_argument('--source', type=str, required=True, help='Image/video path or camera ID (0, 1, ...)')
     parser.add_argument('--detector', type=str, default='retinaface', choices=['retinaface', 'scrfd'])
+    parser.add_argument(
+        '--model',
+        type=str,
+        default='106',
+        choices=list(MODELS),
+        help='Landmark model variant: 106 (2d106det), pipnet_98, or pipnet_68',
+    )
     parser.add_argument('--save-dir', type=str, default='outputs', help='Output directory')
     args = parser.parse_args()
 
     detector = RetinaFace() if args.detector == 'retinaface' else SCRFD()
-    landmarker = Landmark106()
+    landmarker = MODELS[args.model]()
 
     source_type = get_source_type(args.source)
 
