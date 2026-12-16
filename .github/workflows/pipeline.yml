@@ -3,9 +3,16 @@ name: Release Pipeline
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Version (e.g. 3.6.0, 3.6.0b1, 3.6.0rc1)'
+      bump:
+        description: 'Release type (from last stable)'
+        type: choice
+        options: [patch, minor, major]
+        default: minor
         required: true
+      rc:
+        description: 'Release candidate (X.Y.ZrcN)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -19,43 +26,60 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      is_prerelease: ${{ steps.prerelease.outputs.is_prerelease }}
+      version: ${{ steps.resolve.outputs.version }}
+      is_prerelease: ${{ steps.resolve.outputs.is_prerelease }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
-      - name: Validate version (PEP 440)
+      - name: Resolve version
+        id: resolve
+        env:
+          BUMP: ${{ inputs.bump }}
+          RC: ${{ inputs.rc }}
         run: |
           python - <<'EOF'
-          import re, sys
-          v = "${{ inputs.version }}"
-          if not re.fullmatch(r'\d+\.\d+\.\d+((a|b|rc)\d+|\.dev\d+)?', v):
-              print(f"Invalid version: {v}")
-              print("Expected forms: 3.6.0, 3.6.0a1, 3.6.0b1, 3.6.0rc1, 3.6.0.dev1")
-              sys.exit(1)
+          import os, pathlib, re, subprocess, sys
+
+          if os.environ['GITHUB_REF'] != 'refs/heads/main':
+              sys.exit('Releases run from main only.')
+
+          tags = subprocess.run(
+              ['git', 'tag', '--list', 'v*'], capture_output=True, text=True, check=True
+          ).stdout.split()
+
+          stable = [tuple(map(int, t[1:].split('.'))) for t in tags if re.fullmatch(r'v\d+\.\d+\.\d+', t)]
+          major, minor, patch = max(stable)
+          version = {
+              'major': f'{major + 1}.0.0',
+              'minor': f'{major}.{minor + 1}.0',
+              'patch': f'{major}.{minor}.{patch + 1}',
+          }[os.environ['BUMP']]
+
+          prerelease = os.environ['RC'] == 'true'
+          if prerelease:
+              taken = [int(t.rsplit('rc', 1)[1]) for t in tags if re.fullmatch(rf'v{re.escape(version)}rc\d+', t)]
+              version += f'rc{max(taken, default=0) + 1}'
+
+          if f'v{version}' in tags:
+              sys.exit(f'Tag v{version} already exists.')
+
+          changelog = pathlib.Path('CHANGELOG.md').read_text()
+          if not prerelease and not re.search(r'^## Unreleased\n+(?!## )\S', changelog, flags=re.M):
+              sys.exit('CHANGELOG.md has nothing under "## Unreleased". Add the release notes first.')
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+              f.write(f'version={version}\nis_prerelease={str(prerelease).lower()}\n')
+          print(f'Releasing {version}')
           EOF
-
-      - name: Check tag does not exist
-        run: |
-          if git rev-parse "v${{ inputs.version }}" >/dev/null 2>&1; then
-            echo "Tag v${{ inputs.version }} already exists."
-            exit 1
-          fi
-
-      - name: Detect pre-release
-        id: prerelease
-        run: |
-          if [[ "${{ inputs.version }}" =~ (a|b|rc|\.dev)[0-9]+ ]]; then
-            echo "is_prerelease=true" >> $GITHUB_OUTPUT
-          else
-            echo "is_prerelease=false" >> $GITHUB_OUTPUT
-          fi
 
   test:
     runs-on: ubuntu-latest
@@ -86,9 +110,11 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: test
+    needs: [validate, test]
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.validate.outputs.version }}
 
     steps:
       - name: Checkout code
@@ -105,10 +131,11 @@ jobs:
       - name: Update pyproject.toml
         run: |
           python - <<'EOF'
-          import re, pathlib
+          import os, re, pathlib
+          version = os.environ['VERSION']
           p = pathlib.Path('pyproject.toml')
           text = p.read_text()
-          new = re.sub(r'^version\s*=\s*".*"', f'version = "${{ inputs.version }}"', text, count=1, flags=re.M)
+          new = re.sub(r'^version\s*=\s*".*"', f'version = "{version}"', text, count=1, flags=re.M)
           if new == text:
               raise SystemExit("Failed to update version in pyproject.toml")
           p.write_text(new)
@@ -117,12 +144,26 @@ jobs:
       - name: Update uniface/__init__.py
         run: |
           python - <<'EOF'
-          import re, pathlib
+          import os, re, pathlib
+          version = os.environ['VERSION']
           p = pathlib.Path('uniface/__init__.py')
           text = p.read_text()
-          new = re.sub(r"^__version__\s*=\s*'.*'", f"__version__ = '${{ inputs.version }}'", text, count=1, flags=re.M)
+          new = re.sub(r"^__version__\s*=\s*'.*'", f"__version__ = '{version}'", text, count=1, flags=re.M)
           if new == text:
               raise SystemExit("Failed to update __version__ in uniface/__init__.py")
+          p.write_text(new)
+          EOF
+
+      - name: Cut CHANGELOG.md
+        if: needs.validate.outputs.is_prerelease == 'false'
+        run: |
+          python - <<'EOF'
+          import datetime, os, pathlib, re
+          p = pathlib.Path('CHANGELOG.md')
+          heading = f"## {os.environ['VERSION']} - {datetime.date.today().isoformat()}"
+          new, count = re.subn(r'^## Unreleased$', f'## Unreleased\n\n{heading}', p.read_text(), count=1, flags=re.M)
+          if count != 1:
+              raise SystemExit('Failed to find "## Unreleased" in CHANGELOG.md')
           p.write_text(new)
           EOF
 
@@ -139,11 +180,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pyproject.toml uniface/__init__.py uv.lock
-          git commit -m "chore: Release v${{ inputs.version }}"
-          git tag "v${{ inputs.version }}"
-          git push origin HEAD:${{ github.ref_name }}
-          git push origin "v${{ inputs.version }}"
+          git add pyproject.toml uniface/__init__.py uv.lock CHANGELOG.md
+          git commit -m "chore: Release v$VERSION"
+          git tag "v$VERSION"
+          git push origin HEAD:main
+          git push origin "v$VERSION"
 
   publish:
     runs-on: ubuntu-latest
@@ -160,7 +201,7 @@ jobs:
       - name: Checkout tag
         uses: actions/checkout@v7
         with:
-          ref: v${{ inputs.version }}
+          ref: v${{ needs.validate.outputs.version }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -182,11 +223,29 @@ jobs:
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
 
+      - name: Extract release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          IS_PRERELEASE: ${{ needs.validate.outputs.is_prerelease }}
+        run: |
+          python - <<'EOF'
+          import os, pathlib, re
+          if os.environ['IS_PRERELEASE'] == 'true':
+              heading = 'Unreleased'
+          else:
+              heading = re.escape(os.environ['VERSION']) + r' - [^\n]*'
+          changelog = pathlib.Path('CHANGELOG.md').read_text()
+          match = re.search(rf'^## {heading}\n(.*?)(?=^## |\Z)', changelog, flags=re.M | re.S)
+          notes = match.group(1).strip() if match else ''
+          pathlib.Path(os.environ['RUNNER_TEMP'], 'release_notes.md').write_text(notes + '\n')
+          EOF
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v${{ inputs.version }}
+          tag_name: v${{ needs.validate.outputs.version }}
           files: dist/*
+          body_path: ${{ runner.temp }}/release_notes.md
           generate_release_notes: true
           prerelease: ${{ needs.validate.outputs.is_prerelease }}
 
@@ -210,7 +269,7 @@ jobs:
       - name: Checkout tag
         uses: actions/checkout@v7
         with:
-          ref: v${{ inputs.version }}
+          ref: v${{ needs.validate.outputs.version }}
           fetch-depth: 0
 
       - name: Install uv

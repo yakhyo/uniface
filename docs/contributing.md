@@ -106,7 +106,7 @@ docs: Update installation instructions
 
 ## Releases
 
-Releases are automated via GitHub Actions. Maintainers trigger **Actions → Release Pipeline → Run workflow** with a [PEP 440](https://peps.python.org/pep-0440/) version (e.g. `0.7.0`, `0.7.0rc1`). The pipeline runs tests, bumps `pyproject.toml` + `uniface/__init__.py` and refreshes `uv.lock`, tags the commit, publishes to PyPI, and creates a GitHub Release. Docs redeploy only for stable releases.
+Releases are automated via GitHub Actions. Maintainers trigger **Actions → Release Pipeline → Run workflow** on `main` and pick a release type (`patch`, `minor` or `major`). Ticking **Release candidate** publishes a numbered test version first (e.g. `4.6.0rc1`, then `4.6.0rc2`). The pipeline runs tests, bumps `pyproject.toml` + `uniface/__init__.py`, refreshes `uv.lock`, moves the `Unreleased` section of `CHANGELOG.md` under the new version, tags the commit, publishes to PyPI, and creates a GitHub Release. Docs redeploy only for stable releases.
 
 See [CONTRIBUTING.md](https://github.com/yakhyo/uniface/blob/main/CONTRIBUTING.md#release-process) for the full process.
 
