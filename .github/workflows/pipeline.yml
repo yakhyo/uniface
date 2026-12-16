@@ -249,6 +249,18 @@ jobs:
           generate_release_notes: true
           prerelease: ${{ needs.validate.outputs.is_prerelease }}
 
+      - name: Write summary
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          {
+            echo "## Released UniFace $VERSION"
+            echo
+            echo "- PyPI: https://pypi.org/project/uniface/$VERSION/"
+            echo "- GitHub release: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
+            echo "- Install: \`pip install uniface==$VERSION\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   docs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
