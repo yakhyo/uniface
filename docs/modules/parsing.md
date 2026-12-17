@@ -133,6 +133,8 @@ for i, face in enumerate(faces):
     # Crop face
     x1, y1, x2, y2 = map(int, face.bbox)
     face_crop = image[y1:y2, x1:x2]
+    if face_crop.size == 0:
+        continue
 
     # Parse
     mask = parser.parse(face_crop)

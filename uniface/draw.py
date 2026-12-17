@@ -169,7 +169,7 @@ def draw_corner_bbox(
         proportion: Corner length as a fraction of the shorter side.
             Defaults to 0.2.
     """
-    x1, y1, x2, y2 = map(int, bbox)
+    x1, y1, x2, y2 = map(int, bbox[:4])
     corner_length = int(proportion * min(x2 - x1, y2 - y1))
 
     # Thin full rectangle

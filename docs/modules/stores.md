@@ -143,7 +143,7 @@ recognizer = ArcFace()
 store = FAISS(db_path="./my_index")
 
 image = cv2.imread("alice.jpg")
-faces = detector.detect(image)
+faces = detector.detect(image, max_num=1)  # largest face only
 embedding = recognizer.get_normalized_embedding(image, faces[0].landmarks)
 store.add(embedding, {"person_id": "alice"})
 store.save()
@@ -153,7 +153,7 @@ store2 = FAISS(db_path="./my_index")
 store2.load()
 
 query = cv2.imread("unknown.jpg")
-faces = detector.detect(query)
+faces = detector.detect(query, max_num=1)  # largest face only
 emb = recognizer.get_normalized_embedding(query, faces[0].landmarks)
 
 result, sim = store2.search(emb)

@@ -139,7 +139,6 @@ UniFace has minimal core dependencies:
 |---------|---------|
 | `numpy` | Array operations |
 | `opencv-python` | Image processing |
-| `scikit-image` | Geometric transforms |
 | `scipy` | Signal processing |
 | `requests` | Model download |
 | `tqdm` | Progress bars |

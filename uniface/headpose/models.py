@@ -28,7 +28,6 @@ class HeadPose(BaseHeadPoseEstimator):
     and MobileNetV3 (small/large).
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Reference:
@@ -58,6 +57,8 @@ class HeadPose(BaseHeadPoseEstimator):
         ...     bbox = face.bbox
         ...     x1, y1, x2, y2 = map(int, bbox[:4])
         ...     face_crop = image[y1:y2, x1:x2]
+        ...     if face_crop.size == 0:
+        ...         continue
         ...     result = head_pose.estimate(face_crop)
         ...     print(f'Pose: pitch={result.pitch:.1f}°, yaw={result.yaw:.1f}°, roll={result.roll:.1f}°')
     """
@@ -168,9 +169,6 @@ class HeadPose(BaseHeadPoseEstimator):
 
     def estimate(self, face_image: np.ndarray) -> HeadPoseResult:
         """Perform end-to-end head pose estimation on a face image.
-
-        This method orchestrates the full pipeline: preprocessing the input,
-        running inference, and postprocessing to return the head orientation.
 
         Args:
             face_image (np.ndarray): A cropped face image in BGR format with shape (H, W, 3).

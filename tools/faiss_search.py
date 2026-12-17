@@ -19,7 +19,7 @@ import argparse
 import os
 from pathlib import Path
 
-from _common import IMAGE_EXTENSIONS, get_source_type
+from _common import IMAGE_EXTENSIONS, get_source_type, process_video, run_camera
 import cv2
 
 from uniface import ArcFace, RetinaFace
@@ -51,66 +51,6 @@ def process_frame(frame, detector, recognizer, store: FAISS, threshold: float = 
     return frame
 
 
-def process_video(detector, recognizer, store: FAISS, video_path: str, save_dir: str, threshold: float = 0.4):
-    cap = cv2.VideoCapture(video_path)
-    if not cap.isOpened():
-        print(f"Error: Cannot open video file '{video_path}'")
-        return
-
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-
-    os.makedirs(save_dir, exist_ok=True)
-    output_path = os.path.join(save_dir, f'{Path(video_path).stem}_faiss_search.mp4')
-    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-    out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
-
-    print(f'Processing video: {video_path} ({total_frames} frames)')
-    frame_count = 0
-
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-
-        frame_count += 1
-        frame = process_frame(frame, detector, recognizer, store, threshold)
-        out.write(frame)
-
-        if frame_count % 100 == 0:
-            print(f'  Processed {frame_count}/{total_frames} frames...')
-
-    cap.release()
-    out.release()
-    print(f'Done! Output saved: {output_path}')
-
-
-def run_camera(detector, recognizer, store: FAISS, camera_id: int = 0, threshold: float = 0.4):
-    cap = cv2.VideoCapture(camera_id)
-    if not cap.isOpened():
-        print(f'Cannot open camera {camera_id}')
-        return
-
-    print("Press 'q' to quit")
-
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-        frame = cv2.flip(frame, 1)
-
-        frame = process_frame(frame, detector, recognizer, store, threshold)
-
-        cv2.imshow('Vector Search', frame)
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break
-
-    cap.release()
-    cv2.destroyAllWindows()
-
-
 def build(args: argparse.Namespace) -> None:
     faces_dir = Path(args.faces_dir)
     if not faces_dir.is_dir():
@@ -140,7 +80,8 @@ def build(args: argparse.Namespace) -> None:
                 print(f'  Warning: Failed to read {img_path}, skipping')
                 continue
 
-            faces = detector.detect(image)
+            # Keep the largest face: it is the person the photo is of
+            faces = detector.detect(image, max_num=1)
             if not faces:
                 print(f'  Warning: No face detected in {img_path}, skipping')
                 continue
@@ -172,12 +113,14 @@ def run(args: argparse.Namespace) -> None:
     source_type = get_source_type(args.source)
 
     if source_type == 'camera':
-        run_camera(detector, recognizer, store, int(args.source), args.threshold)
+        run_camera(int(args.source), 'Vector Search', process_frame, detector, recognizer, store, args.threshold)
     elif source_type == 'video':
         if not os.path.exists(args.source):
             print(f'Error: Video not found: {args.source}')
             return
-        process_video(detector, recognizer, store, args.source, args.save_dir, args.threshold)
+        process_video(
+            args.source, args.save_dir, 'faiss_search', process_frame, detector, recognizer, store, args.threshold
+        )
     else:
         print(f"Error: Source must be a video file or camera ID, not '{args.source}'")
 

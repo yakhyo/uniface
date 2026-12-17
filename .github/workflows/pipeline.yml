@@ -104,6 +104,12 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --extra cpu --extra dev
 
+      - name: Cache model weights
+        uses: actions/cache@v6
+        with:
+          path: ~/.uniface/models
+          key: models-${{ runner.os }}-${{ hashFiles('uniface/constants.py') }}
+
       - name: Run tests
         run: uv run pytest -v --tb=short
 

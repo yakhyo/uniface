@@ -2,10 +2,12 @@
 # Author: Yakhyokhuja Valikhujaev
 # GitHub: https://github.com/yakhyo
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 import cv2
 import numpy as np
-import torch
 
 from uniface.attribute.base import BaseAttribute
 from uniface.common import validate_image
@@ -15,18 +17,19 @@ from uniface.log import Logger
 from uniface.model_store import verify_model_weights
 from uniface.types import EmotionResult, Face
 
+if TYPE_CHECKING:
+    import torch
+
 __all__ = ['Emotion']
 
 
 class Emotion(BaseAttribute):
     """Emotion recognition model using a TorchScript model.
 
-    This class inherits from the `BaseAttribute` base class and implements the
-    functionality for predicting one of several emotion categories from a face
-    image. It requires 5-point facial landmarks for alignment.
+    Predicts one of several emotion categories from a face image. It requires
+    5-point facial landmarks for alignment.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the TorchScript model fails to load or initialize.
     """
 
@@ -42,6 +45,12 @@ class Emotion(BaseAttribute):
             model_name (EmotionWeights): The enum for the model weights to load.
             input_size (tuple[int, int]): The expected input size for the model.
         """
+        # torch is imported only here and in the methods below, so `import uniface` stays fast
+        try:
+            import torch
+        except ImportError as exc:
+            raise ImportError("Emotion requires optional dependency 'torch'. Install with: pip install torch") from exc
+
         Logger.info(f'Initializing Emotion with model={model_name.name}')
 
         if torch.backends.mps.is_available():
@@ -71,6 +80,8 @@ class Emotion(BaseAttribute):
 
     def _initialize_model(self) -> None:
         """Loads and initializes the TorchScript model for inference."""
+        import torch
+
         try:
             self.model = torch.jit.load(self.model_path, map_location=self.device)
             self.model.eval()
@@ -96,6 +107,8 @@ class Emotion(BaseAttribute):
         Raises:
             ValueError: If `image` is empty, not 3-channel BGR, or not `uint8`.
         """
+        import torch
+
         validate_image(image)
         landmarks = np.asarray(landmarks)
 
@@ -113,6 +126,8 @@ class Emotion(BaseAttribute):
 
     def postprocess(self, prediction: torch.Tensor) -> EmotionResult:
         """Processes the raw model output to get the emotion label and confidence score."""
+        import torch
+
         probabilities = torch.nn.functional.softmax(prediction, dim=1).squeeze().cpu().numpy()
         pred_index = np.argmax(probabilities)
         emotion_label = self.emotion_labels[pred_index]
@@ -129,6 +144,8 @@ class Emotion(BaseAttribute):
         Returns:
             `EmotionResult` with emotion label and confidence score.
         """
+        import torch
+
         input_tensor = self.preprocess(image, face.landmarks)
         with torch.no_grad():
             output = self.model(input_tensor)

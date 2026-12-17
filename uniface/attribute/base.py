@@ -29,7 +29,6 @@ class BaseAttribute(ABC):
     @abstractmethod
     def _initialize_model(self) -> None:
         """Load model weights and create the inference session."""
-        raise NotImplementedError('Subclasses must implement the _initialize_model method.')
 
     @abstractmethod
     def preprocess(self, image: np.ndarray, *args: Any) -> Any:
@@ -42,7 +41,6 @@ class BaseAttribute(ABC):
         Returns:
             Preprocessed data ready for model inference.
         """
-        raise NotImplementedError('Subclasses must implement the preprocess method.')
 
     @abstractmethod
     def postprocess(self, prediction: Any) -> Any:
@@ -54,7 +52,6 @@ class BaseAttribute(ABC):
         Returns:
             An `DemographyResult`, `EmotionResult`, or `FaceStateResult`.
         """
-        raise NotImplementedError('Subclasses must implement the postprocess method.')
 
     @abstractmethod
     def predict(self, image: np.ndarray, face: Face) -> DemographyResult | EmotionResult | FaceStateResult:
@@ -72,7 +69,6 @@ class BaseAttribute(ABC):
         Returns:
             The prediction result (`DemographyResult`, `EmotionResult`, or `FaceStateResult`).
         """
-        raise NotImplementedError('Subclasses must implement the predict method.')
 
     def __call__(self, image: np.ndarray, face: Face) -> DemographyResult | EmotionResult | FaceStateResult:
         """Callable shortcut for `predict`."""

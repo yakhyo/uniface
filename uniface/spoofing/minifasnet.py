@@ -35,7 +35,6 @@ class MiniFASNet(BaseSpoofer):
     and predicts whether it's a real or spoofed face.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Reference:

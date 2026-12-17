@@ -150,7 +150,6 @@ class BlazeFace(BaseDetector):
         _model_path (str): Absolute path to the downloaded/verified model weights.
 
     Raises:
-        ValueError: If the generated anchor count does not match the exported head.
         RuntimeError: If the ONNX model fails to load or initialize.
     """
 

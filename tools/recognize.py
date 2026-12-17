@@ -42,12 +42,13 @@ def run_inference(detector, recognizer, image_path: str):
         print(f"Error: Failed to load image from '{image_path}'")
         return
 
-    faces = detector.detect(image)
+    # Keep the largest face only
+    faces = detector.detect(image, max_num=1)
     if not faces:
         print('No faces detected.')
         return
 
-    print(f'Detected {len(faces)} face(s). Extracting embedding for the first face...')
+    print('Extracting embedding for the largest face...')
 
     landmarks = faces[0].landmarks
     embedding = recognizer.get_embedding(image, landmarks)
@@ -67,8 +68,9 @@ def compare_faces(detector, recognizer, image1_path: str, image2_path: str, thre
         print('Error: Failed to load one or both images')
         return
 
-    faces1 = detector.detect(img1)
-    faces2 = detector.detect(img2)
+    # Compare the largest face of each image
+    faces1 = detector.detect(img1, max_num=1)
+    faces2 = detector.detect(img2, max_num=1)
 
     if not faces1 or not faces2:
         print('Error: No faces detected in one or both images')

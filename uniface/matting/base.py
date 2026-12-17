@@ -22,40 +22,15 @@ class BaseMatting(ABC):
 
     @abstractmethod
     def _initialize_model(self) -> None:
-        """Initialize the underlying model for inference.
-
-        This method should handle loading model weights, creating the
-        inference session (e.g., ONNX Runtime), and any necessary
-        setup procedures to prepare the model for prediction. Implementations
-        raise RuntimeError if the model fails to load or initialize.
-        """
-        raise NotImplementedError('Subclasses must implement the _initialize_model method.')
+        """Load model weights and create the inference session."""
 
     @abstractmethod
     def preprocess(self, image: np.ndarray) -> tuple[np.ndarray, int, int]:
-        """Preprocess the input image for model inference.
-
-        Args:
-            image: An image in BGR format with shape `(H, W, 3)`.
-
-        Returns:
-            A tuple of `(tensor, orig_h, orig_w)` where *tensor* is the
-            preprocessed image ready for inference.
-        """
-        raise NotImplementedError('Subclasses must implement the preprocess method.')
+        """Convert a BGR image `(H, W, 3)` into `(tensor, orig_h, orig_w)` for inference."""
 
     @abstractmethod
     def postprocess(self, outputs: np.ndarray, original_size: tuple[int, int]) -> np.ndarray:
-        """Postprocess raw model outputs into an alpha matte.
-
-        Args:
-            outputs: Raw outputs from the model inference.
-            original_size: Original image size as `(width, height)`.
-
-        Returns:
-            Alpha matte with shape `(H, W)` and values in `[0, 1]`.
-        """
-        raise NotImplementedError('Subclasses must implement the postprocess method.')
+        """Convert raw model outputs into an alpha matte at `original_size`, given as `(width, height)`."""
 
     @abstractmethod
     def predict(self, image: np.ndarray) -> np.ndarray:
@@ -72,15 +47,7 @@ class BaseMatting(ABC):
             >>> matte = matting.predict(image)
             >>> print(f'Matte shape: {matte.shape}, dtype: {matte.dtype}')
         """
-        raise NotImplementedError('Subclasses must implement the predict method.')
 
     def __call__(self, image: np.ndarray) -> np.ndarray:
-        """Callable shortcut for `predict`.
-
-        Args:
-            image: An image in BGR format with shape `(H, W, 3)`.
-
-        Returns:
-            Alpha matte with shape `(H, W)`, float32 in `[0, 1]`.
-        """
+        """Callable shortcut for `predict`."""
         return self.predict(image)

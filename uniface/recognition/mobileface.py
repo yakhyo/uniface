@@ -28,7 +28,6 @@ class MobileFace(BaseRecognizer):
             the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Example:

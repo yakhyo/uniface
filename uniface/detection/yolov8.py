@@ -15,15 +15,6 @@ from uniface.types import Face
 
 from .base import BaseDetector
 
-# Optional torchvision import for faster NMS
-try:
-    import torch
-    import torchvision
-
-    TORCHVISION_AVAILABLE = True
-except ImportError:
-    TORCHVISION_AVAILABLE = False
-
 __all__ = ['YOLOv8Face']
 
 
@@ -41,7 +32,7 @@ class YOLOv8Face(BaseDetector):
         confidence_threshold (float): Confidence threshold for filtering detections. Defaults to 0.5.
         nms_threshold (float): Non-Maximum Suppression threshold. Defaults to 0.45.
         input_size (int): Input image size. Defaults to 640.
-            Note: ONNX model is fixed at 640. Changing this will cause inference errors.
+            Note: ONNX model is fixed at 640. Any other value raises `ValueError`.
         nms_mode (str): NMS calculation method. Options: 'torchvision' (faster, requires torch)
             or 'numpy' (no dependencies). Defaults to 'numpy'.
         providers (list[str] | None): ONNX Runtime execution providers. If None, auto-detects
@@ -58,7 +49,7 @@ class YOLOv8Face(BaseDetector):
         _model_path (str): Absolute path to the downloaded/verified model weights.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
+        ValueError: If `input_size` is not 640.
         RuntimeError: If the ONNX model fails to load or initialize.
     """
 
@@ -98,12 +89,14 @@ class YOLOv8Face(BaseDetector):
         self.input_size = input_size
         self.providers = providers
 
-        # Set NMS mode with automatic fallback
-        if nms_mode == 'torchvision' and not TORCHVISION_AVAILABLE:
-            Logger.warning('torchvision not available, falling back to numpy NMS')
-            self.nms_mode = 'numpy'
-        else:
-            self.nms_mode = nms_mode
+        # Set NMS mode with automatic fallback. torchvision is imported only when it is asked for
+        self.nms_mode = nms_mode
+        if nms_mode == 'torchvision':
+            try:
+                import torchvision  # noqa: F401
+            except ImportError:
+                Logger.warning('torchvision not available, falling back to numpy NMS')
+                self.nms_mode = 'numpy'
 
         # Advanced options
         self.max_det = max_det
@@ -251,6 +244,9 @@ class YOLOv8Face(BaseDetector):
 
         # Apply NMS based on selected mode
         if self.nms_mode == 'torchvision':
+            import torch
+            import torchvision
+
             keep = torchvision.ops.nms(
                 torch.tensor(boxes, dtype=torch.float32),
                 torch.tensor(scores, dtype=torch.float32),
@@ -298,30 +294,6 @@ class YOLOv8Face(BaseDetector):
         metric: Literal['default', 'max'] = 'max',
         center_weight: float = 2.0,
     ) -> list[Face]:
-        """Perform face detection on an input image and return bounding boxes and facial landmarks.
-
-        Args:
-            image (np.ndarray): Input image as a NumPy array of shape (H, W, C) in BGR format.
-            max_num (int): Maximum number of detections to return. Use 0 to return all detections. Defaults to 0.
-            metric (Literal["default", "max"]): Metric for ranking detections when `max_num` is limited.
-                - "default": Prioritize detections closer to the image center.
-                - "max": Prioritize detections with larger bounding box areas.
-            center_weight (float): Weight for penalizing detections farther from the image center
-                when using the "default" metric. Defaults to 2.0.
-
-        Returns:
-            list[Face]: List of Face objects, each containing:
-                - bbox (np.ndarray): Bounding box coordinates with shape (4,) as [x1, y1, x2, y2]
-                - confidence (float): Detection confidence score (0.0 to 1.0)
-                - landmarks (np.ndarray): 5-point facial landmarks with shape (5, 2)
-
-        Example:
-            >>> faces = detector.detect(image)
-            >>> for face in faces:
-            ...     bbox = face.bbox  # np.ndarray with shape (4,)
-            ...     confidence = face.confidence  # float
-            ...     landmarks = face.landmarks  # np.ndarray with shape (5, 2)
-        """
         original_height, original_width = image.shape[:2]
 
         image_tensor, scale, padding = self.preprocess(image)

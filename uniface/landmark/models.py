@@ -34,7 +34,6 @@ class Landmark106(BaseLandmarker):
             the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Example:
@@ -151,9 +150,6 @@ class Landmark106(BaseLandmarker):
 
     def get_landmarks(self, image: np.ndarray, bbox: np.ndarray) -> np.ndarray:
         """Predicts facial landmarks for the given image and face bounding box.
-
-        This is the main public method that orchestrates the full pipeline of
-        preprocessing, inference, and post-processing.
 
         Args:
             image (np.ndarray): The full source image in BGR format.
