@@ -120,7 +120,6 @@ class FaceMesh(BaseLandmarker):
             the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Example:
@@ -312,7 +311,7 @@ class FaceMesh(BaseLandmarker):
         than one face at a time.
 
         Args:
-            image: Full BGR image in BGR format.
+            image: Full image in BGR format.
             bbox: Face bounding box [x1, y1, x2, y2].
             keypoints: Optional landmarks whose first two rows are the eyes,
                 used to roll-normalize the crop.

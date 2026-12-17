@@ -175,7 +175,7 @@ class BlurFace:
 
         Args:
             image (np.ndarray): Input image (BGR format).
-            faces (list[Face]): Face detections with 'bbox' key containing [x1, y1, x2, y2].
+            faces (list[Face]): Detected faces. Each face's `bbox` [x1, y1, x2, y2] is anonymized.
             inplace (bool): Modify image in-place if True. Defaults to False.
 
         Returns:

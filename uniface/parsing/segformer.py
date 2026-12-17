@@ -34,7 +34,6 @@ class SegFormer(BaseFaceParser):
     MiT weights and the models were trained on CelebAMask-HQ.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     References:
@@ -66,6 +65,8 @@ class SegFormer(BaseFaceParser):
         >>> for face in faces:
         ...     x1, y1, x2, y2 = map(int, face.bbox[:4])
         ...     face_crop = image[y1:y2, x1:x2]
+        ...     if face_crop.size == 0:
+        ...         continue
         ...     mask = parser.parse(face_crop)
         ...     print(f'Mask shape: {mask.shape}, unique classes: {np.unique(mask)}')
     """

@@ -25,6 +25,7 @@ The Kalman filter predicts where each track will be in the next frame, which hel
 ```python
 import cv2
 import numpy as np
+from scipy.optimize import linear_sum_assignment
 from uniface.common import xyxy_to_cxcywh
 from uniface.detection import SCRFD
 from uniface.tracking import BYTETracker
@@ -58,9 +59,10 @@ while cap.isOpened():
         face_centers = xyxy_to_cxcywh(face_bboxes)[:, :2]
         track_centers = xyxy_to_cxcywh(tracks[:, :4])[:, :2]
 
-        for ti in range(len(tracks)):
-            dists = (track_centers[ti, 0] - face_centers[:, 0]) ** 2 + (track_centers[ti, 1] - face_centers[:, 1]) ** 2
-            faces[int(np.argmin(dists))].track_id = track_ids[ti]
+        # One-to-one matching, so two tracks never take the same face
+        dists = ((track_centers[:, None] - face_centers[None]) ** 2).sum(axis=2)
+        for ti, fi in zip(*linear_sum_assignment(dists)):
+            faces[fi].track_id = track_ids[ti]
 
     # 5. Draw
     tracked_faces = [f for f in faces if f.track_id is not None]
@@ -82,6 +84,7 @@ Each track ID gets a deterministic color via golden-ratio hue stepping, so the s
 ```python
 import cv2
 import numpy as np
+from scipy.optimize import linear_sum_assignment
 from uniface.common import xyxy_to_cxcywh
 from uniface.detection import SCRFD
 from uniface.tracking import BYTETracker
@@ -109,9 +112,10 @@ while True:
         face_centers = xyxy_to_cxcywh(face_bboxes)[:, :2]
         track_centers = xyxy_to_cxcywh(tracks[:, :4])[:, :2]
 
-        for ti in range(len(tracks)):
-            dists = (track_centers[ti, 0] - face_centers[:, 0]) ** 2 + (track_centers[ti, 1] - face_centers[:, 1]) ** 2
-            faces[int(np.argmin(dists))].track_id = track_ids[ti]
+        # One-to-one matching, so two tracks never take the same face
+        dists = ((track_centers[:, None] - face_centers[None]) ** 2).sum(axis=2)
+        for ti, fi in zip(*linear_sum_assignment(dists)):
+            faces[fi].track_id = track_ids[ti]
 
     draw_tracks(image=frame, faces=[f for f in faces if f.track_id is not None])
     cv2.imshow("Face Tracking - Press 'q' to quit", frame)

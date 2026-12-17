@@ -8,8 +8,8 @@ This module centralizes all result dataclasses used across the library,
 providing consistent and immutable return types for model predictions.
 
 Note on mutability:
-- Result dataclasses (GazeResult, SpoofingResult, EmotionResult, DemographyResult)
-  are frozen (immutable) since they represent computation outputs that shouldn't change.
+- Result dataclasses are frozen (immutable) since they represent computation
+  outputs that shouldn't change.
 - Face dataclass is mutable because FaceAnalyzer enriches it with additional
   attributes (embedding, age, gender, etc.) after initial detection.
 """

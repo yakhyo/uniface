@@ -19,10 +19,9 @@ __all__ = ['FaceAttribNet']
 class FaceAttribNet(BaseAttribute):
     """FaceAttribNet face state prediction model using ONNX Runtime.
 
-    This class inherits from the `BaseAttribute` base class and implements the
-    functionality for predicting five independent binary face attributes from
-    a face crop: left/right eye openness, eyeglasses, face mask, and
-    sunglasses. It requires a bounding box to locate the face.
+    Predicts five independent binary face attributes from a face crop:
+    left/right eye openness, eyeglasses, face mask, and sunglasses. It requires
+    a bounding box to locate the face.
 
     Each attribute comes from its own binary classifier head, so the five
     probabilities do not sum to 1 and several can be high at once (a face can
@@ -37,15 +36,15 @@ class FaceAttribNet(BaseAttribute):
     Args:
         model_name (FaceAttribNetWeights): The enum specifying the model weights to load.
             Defaults to `FaceAttribNetWeights.DEFAULT`.
-        input_size (tuple[int, int] | None): Input size (height, width).
-            If None, defaults to (128, 128). Defaults to None.
+        input_size (tuple[int, int] | None): Input size (height, width). Must be square:
+            preprocessing letterboxes into a square canvas. If None, defaults to (128, 128).
         margin (float): Fraction of box size to expand the face crop by on each
             side before inference. Defaults to 0.0.
         providers (list[str] | None): ONNX Runtime execution providers. If None, auto-detects
             the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
 
     Raises:
-        ValueError: If the model weights are invalid or not found, or `input_size` is not square.
+        ValueError: If `input_size` is not square.
         RuntimeError: If the ONNX model fails to load or initialize.
     """
 
@@ -57,19 +56,6 @@ class FaceAttribNet(BaseAttribute):
         margin: float = 0.0,
         providers: list[str] | None = None,
     ) -> None:
-        """Initializes the FaceAttribNet prediction model.
-
-        Args:
-            model_name (FaceAttribNetWeights): The enum specifying the model weights to load.
-            input_size (tuple[int, int] | None): Input size (height, width). Must be square:
-                preprocessing letterboxes into a square canvas. If None, defaults to (128, 128).
-            margin (float): Fraction of box size to expand the face crop by on each side.
-            providers (list[str] | None): ONNX Runtime execution providers. If None, auto-detects
-                the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
-
-        Raises:
-            ValueError: If `input_size` is not square.
-        """
         Logger.info(f'Initializing FaceAttribNet with model={model_name.name}')
         self.model_path = verify_model_weights(model_name)
         # Normalized to a tuple so a [128, 128] list still compares equal to the ONNX metadata.

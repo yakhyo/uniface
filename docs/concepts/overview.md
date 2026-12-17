@@ -81,7 +81,6 @@ Core dependencies are kept minimal:
 ```
 numpy         # Array operations
 opencv-python # Image processing
-scikit-image  # Geometric transforms (face alignment)
 scipy         # Scientific computing
 requests      # Model download
 tqdm          # Progress bars

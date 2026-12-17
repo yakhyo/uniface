@@ -65,6 +65,12 @@ jobs:
       - name: Check ONNX Runtime providers
         run: uv run python -c "import onnxruntime as ort; print('Available providers:', ort.get_available_providers())"
 
+      - name: Cache model weights
+        uses: actions/cache@v6
+        with:
+          path: ~/.uniface/models
+          key: models-${{ runner.os }}-${{ hashFiles('uniface/constants.py') }}
+
       - name: Run tests
         run: uv run pytest -v --tb=short
 

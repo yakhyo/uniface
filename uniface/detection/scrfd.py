@@ -52,7 +52,7 @@ class SCRFD(BaseDetector):
         _model_path (str): Absolute path to the downloaded/verified model weights.
 
     Raises:
-        ValueError: If the model weights are invalid or not found, or `input_size` is not a multiple of 8.
+        ValueError: If `input_size` is not a positive multiple of 8.
         RuntimeError: If the ONNX model fails to load or initialize.
     """
 
@@ -217,33 +217,6 @@ class SCRFD(BaseDetector):
         metric: Literal['default', 'max'] = 'max',
         center_weight: float = 2.0,
     ) -> list[Face]:
-        """Perform face detection on an input image and return bounding boxes and facial landmarks.
-
-        Args:
-            image (np.ndarray): Input image as a NumPy array of shape (H, W, C).
-            max_num (int): Maximum number of detections to return. Use 0 to return all detections. Defaults to 0.
-            metric (Literal["default", "max"]): Metric for ranking detections when `max_num` is limited.
-                - "default": Prioritize detections closer to the image center.
-                - "max": Prioritize detections with larger bounding box areas.
-            center_weight (float): Weight for penalizing detections farther from the image center
-                when using the "default" metric. Defaults to 2.0.
-
-        Returns:
-            list[Face]: List of Face objects, each containing:
-                - bbox (np.ndarray): Bounding box coordinates with shape (4,) as [x1, y1, x2, y2]
-                - confidence (float): Detection confidence score (0.0 to 1.0)
-                - landmarks (np.ndarray): 5-point facial landmarks with shape (5, 2)
-
-        Example:
-            >>> faces = detector.detect(image)
-            >>> for face in faces:
-            ...     bbox = face.bbox  # np.ndarray with shape (4,)
-            ...     confidence = face.confidence  # float
-            ...     landmarks = face.landmarks  # np.ndarray with shape (5, 2)
-            ...     # Can pass landmarks directly to recognition
-            ...     embedding = recognizer.get_normalized_embedding(image, face.landmarks)
-        """
-
         original_height, original_width = image.shape[:2]
 
         image, resize_factors = resize_image(image, target_shape=self.input_size)

@@ -16,7 +16,7 @@ import argparse
 import os
 from pathlib import Path
 
-from _common import get_source_type
+from _common import get_source_type, process_video, run_camera
 from _draw import Card, draw_attribute_cards
 import cv2
 import numpy as np
@@ -103,86 +103,20 @@ def process_image(analyzer, image_path: str, save_dir: str = 'outputs', show_sim
     print(f'Output saved: {output_path}')
 
 
-def process_video(analyzer, video_path: str, save_dir: str = 'outputs'):
-    """Process a video file."""
-    cap = cv2.VideoCapture(video_path)
-    if not cap.isOpened():
-        print(f"Error: Cannot open video file '{video_path}'")
-        return
+def process_frame(frame, analyzer):
+    """Process a single video or webcam frame."""
+    faces = analyzer.analyze(frame)
 
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    cards = []
 
-    os.makedirs(save_dir, exist_ok=True)
-    output_path = os.path.join(save_dir, f'{Path(video_path).stem}_analysis.mp4')
-    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-    out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
+    for face in faces:
+        card = face_card(face)
+        if card is not None:
+            cards.append((face.bbox, card))
+    draw_attribute_cards(frame, cards)
 
-    print(f'Processing video: {video_path} ({total_frames} frames)')
-    frame_count = 0
-
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-
-        frame_count += 1
-        faces = analyzer.analyze(frame)
-
-        cards = []
-
-        for face in faces:
-            card = face_card(face)
-            if card is not None:
-                cards.append((face.bbox, card))
-        draw_attribute_cards(frame, cards)
-
-        cv2.putText(frame, f'Faces: {len(faces)}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-        out.write(frame)
-
-        if frame_count % 100 == 0:
-            print(f'  Processed {frame_count}/{total_frames} frames...')
-
-    cap.release()
-    out.release()
-    print(f'Done! Output saved: {output_path}')
-
-
-def run_camera(analyzer, camera_id: int = 0):
-    """Run real-time analysis on webcam."""
-    cap = cv2.VideoCapture(camera_id)
-    if not cap.isOpened():
-        print(f'Cannot open camera {camera_id}')
-        return
-
-    print("Press 'q' to quit")
-
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-        frame = cv2.flip(frame, 1)
-
-        faces = analyzer.analyze(frame)
-
-        cards = []
-
-        for face in faces:
-            card = face_card(face)
-            if card is not None:
-                cards.append((face.bbox, card))
-        draw_attribute_cards(frame, cards)
-
-        cv2.putText(frame, f'Faces: {len(faces)}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-        cv2.imshow('Face Analyzer', frame)
-
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break
-
-    cap.release()
-    cv2.destroyAllWindows()
+    cv2.putText(frame, f'Faces: {len(faces)}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+    return frame
 
 
 def main():
@@ -200,7 +134,7 @@ def main():
     source_type = get_source_type(args.source)
 
     if source_type == 'camera':
-        run_camera(analyzer, int(args.source))
+        run_camera(int(args.source), 'Face Analyzer', process_frame, analyzer)
     elif source_type == 'image':
         if not os.path.exists(args.source):
             print(f'Error: Image not found: {args.source}')
@@ -210,7 +144,7 @@ def main():
         if not os.path.exists(args.source):
             print(f'Error: Video not found: {args.source}')
             return
-        process_video(analyzer, args.source, args.save_dir)
+        process_video(args.source, args.save_dir, 'analysis', process_frame, analyzer)
     else:
         print(f"Error: Unknown source type for '{args.source}'")
         print('Supported formats: images (.jpg, .png, ...), videos (.mp4, .avi, ...), or camera ID (0, 1, ...)')

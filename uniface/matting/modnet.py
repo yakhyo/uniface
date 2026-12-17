@@ -33,7 +33,7 @@ class MODNet(BaseMatting):
     - `WEBCAM`: optimized for real-time webcam feeds.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
+        ValueError: If `input_size` is below 32.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Reference:

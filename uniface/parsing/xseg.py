@@ -27,7 +27,6 @@ class XSeg(BaseFaceParser):
     uses NHWC input format and outputs values in [0, 1] range.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Reference:
@@ -179,22 +178,7 @@ class XSeg(BaseFaceParser):
         Raises:
             ValueError: If landmarks is None or has incorrect shape.
         """
-        if landmarks is None:
-            raise ValueError(
-                'XSeg requires 5-point facial landmarks for face alignment. Pass landmarks=... with shape (5, 2).'
-            )
-        if landmarks.shape != (5, 2):
-            raise ValueError(f'Landmarks must have shape (5, 2), got {landmarks.shape}')
-
-        # Align face using landmarks
-        face_crop, inverse_matrix = face_alignment(image, landmarks, image_size=self.align_size)
-
-        # Run inference
-        crop_size = (face_crop.shape[1], face_crop.shape[0])
-        input_tensor = self.preprocess(face_crop)
-        outputs = self.session.run(self.output_names, {self.input_name: input_tensor})
-
-        mask = self.postprocess(outputs[0], crop_size)
+        mask, _, inverse_matrix = self.parse_with_inverse(image, landmarks)
 
         # Warp mask back to original image space
         h, w = image.shape[:2]

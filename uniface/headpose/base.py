@@ -28,62 +28,26 @@ class BaseHeadPoseEstimator(ABC):
 
     @abstractmethod
     def _initialize_model(self) -> None:
-        """Initialize the underlying model for inference.
-
-        This method should handle loading model weights, creating the
-        inference session (e.g., ONNX Runtime), and any necessary
-        setup procedures to prepare the model for prediction. Implementations
-        raise RuntimeError if the model fails to load or initialize.
-        """
-        raise NotImplementedError('Subclasses must implement the _initialize_model method.')
+        """Load model weights and create the inference session."""
 
     @abstractmethod
     def preprocess(self, face_image: np.ndarray) -> np.ndarray:
-        """Preprocess the input face image for model inference.
-
-        This method should take a raw face crop and convert it into the format
-        expected by the model's inference engine (e.g., normalized tensor).
-
-        Args:
-            face_image (np.ndarray): A cropped face image in BGR format with
-                                     shape (H, W, C).
-
-        Returns:
-            np.ndarray: The preprocessed image tensor ready for inference,
-                        typically with shape (1, C, H, W).
-        """
-        raise NotImplementedError('Subclasses must implement the preprocess method.')
+        """Convert a BGR face crop (H, W, C) into the model input, typically (1, C, H, W)."""
 
     @abstractmethod
     def postprocess(self, rotation_matrix: np.ndarray) -> HeadPoseResult:
-        """Postprocess a rotation matrix into Euler angles.
-
-        This method takes the raw rotation matrix output from the model's
-        inference and converts it into pitch, yaw, and roll angles in degrees.
-
-        Args:
-            rotation_matrix: Rotation matrix with shape (B, 3, 3) from the
-                             model inference.
-
-        Returns:
-            HeadPoseResult: Result containing pitch, yaw, and roll in degrees.
-        """
-        raise NotImplementedError('Subclasses must implement the postprocess method.')
+        """Convert a (B, 3, 3) rotation matrix into pitch, yaw, and roll in degrees."""
 
     @abstractmethod
     def estimate(self, face_image: np.ndarray) -> HeadPoseResult:
         """Perform end-to-end head pose estimation on a face image.
 
-        This method orchestrates the full pipeline: preprocessing the input,
-        running inference, and postprocessing to return the head orientation.
-
         Args:
-            face_image (np.ndarray): A cropped face image in BGR format.
-                                     The face should be roughly centered and
-                                     well-framed within the image.
+            face_image: A cropped face image in BGR format. The face should be
+                roughly centered and well-framed within the image.
 
         Returns:
-            HeadPoseResult: Result containing Euler angles in degrees:
+            Result containing Euler angles in degrees:
                 - pitch: Rotation around X-axis (positive = up)
                 - yaw: Rotation around Y-axis (positive = subject's own right, image left)
                 - roll: Rotation around Z-axis (positive = clockwise)
@@ -93,15 +57,7 @@ class BaseHeadPoseEstimator(ABC):
             >>> result = estimator.estimate(face_crop)
             >>> print(f'Pose: pitch={result.pitch:.1f}°, yaw={result.yaw:.1f}°, roll={result.roll:.1f}°')
         """
-        raise NotImplementedError('Subclasses must implement the estimate method.')
 
     def __call__(self, face_image: np.ndarray) -> HeadPoseResult:
-        """Provides a convenient, callable shortcut for the `estimate` method.
-
-        Args:
-            face_image (np.ndarray): A cropped face image in BGR format.
-
-        Returns:
-            HeadPoseResult: Result containing pitch, yaw, and roll in degrees.
-        """
+        """Callable shortcut for `estimate`."""
         return self.estimate(face_image)

@@ -18,7 +18,7 @@ import argparse
 import os
 from pathlib import Path
 
-from _common import get_source_type
+from _common import get_source_type, process_video, run_camera
 import cv2
 
 from uniface.constants import FaceMeshWeights
@@ -65,70 +65,11 @@ def process_image(detector, mesher, image_path: str, mode: str, save_dir: str = 
     print(f'Output saved: {output_path}')
 
 
-def process_video(detector, mesher, video_path: str, mode: str, save_dir: str = 'outputs'):
-    """Process a video file."""
-    cap = cv2.VideoCapture(video_path)
-    if not cap.isOpened():
-        print(f"Error: Cannot open video file '{video_path}'")
-        return
-
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-
-    os.makedirs(save_dir, exist_ok=True)
-    output_path = os.path.join(save_dir, f'{Path(video_path).stem}_facemesh.mp4')
-    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-    out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
-
-    print(f'Processing video: {video_path} ({total_frames} frames)')
-    frame_count = 0
-
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-
-        frame_count += 1
-        num_faces = annotate(frame, detector, mesher, mode)
-
-        cv2.putText(frame, f'Faces: {num_faces}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-        out.write(frame)
-
-        if frame_count % 100 == 0:
-            print(f'  Processed {frame_count}/{total_frames} frames...')
-
-    cap.release()
-    out.release()
-    print(f'Done! Output saved: {output_path}')
-
-
-def run_camera(detector, mesher, mode: str, camera_id: int = 0):
-    """Run real-time face mesh on webcam."""
-    cap = cv2.VideoCapture(camera_id)
-    if not cap.isOpened():
-        print(f'Cannot open camera {camera_id}')
-        return
-
-    print("Press 'q' to quit")
-
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-        frame = cv2.flip(frame, 1)
-
-        num_faces = annotate(frame, detector, mesher, mode)
-
-        cv2.putText(frame, f'Faces: {num_faces}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-        cv2.imshow(f'Face Mesh ({mesher.num_landmarks} points)', frame)
-
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break
-
-    cap.release()
-    cv2.destroyAllWindows()
+def process_frame(frame, detector, mesher, mode: str):
+    """Process a single video or webcam frame."""
+    num_faces = annotate(frame, detector, mesher, mode)
+    cv2.putText(frame, f'Faces: {num_faces}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+    return frame
 
 
 def main():
@@ -164,7 +105,9 @@ def main():
     source_type = get_source_type(args.source)
 
     if source_type == 'camera':
-        run_camera(detector, mesher, args.mode, int(args.source))
+        run_camera(
+            int(args.source), f'Face Mesh ({mesher.num_landmarks} points)', process_frame, detector, mesher, args.mode
+        )
     elif source_type == 'image':
         if not os.path.exists(args.source):
             print(f'Error: Image not found: {args.source}')
@@ -174,7 +117,7 @@ def main():
         if not os.path.exists(args.source):
             print(f'Error: Video not found: {args.source}')
             return
-        process_video(detector, mesher, args.source, args.mode, args.save_dir)
+        process_video(args.source, args.save_dir, 'facemesh', process_frame, detector, mesher, args.mode)
     else:
         print(f"Error: Unknown source type for '{args.source}'")
         print('Supported formats: images (.jpg, .png, ...), videos (.mp4, .avi, ...), or camera ID (0, 1, ...)')

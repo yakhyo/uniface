@@ -32,9 +32,8 @@ AGE_LABELS = ['0-2', '3-9', '10-19', '20-29', '30-39', '40-49', '50-59', '60-69'
 class FairFace(BaseAttribute):
     """FairFace attribute prediction model using ONNX Runtime.
 
-    This class inherits from the `BaseAttribute` base class and implements the
-    functionality for predicting race (7 categories), gender (2 categories),
-    and age (9 groups) from a face image. It requires a bounding box to locate the face.
+    Predicts race (7 categories), gender (2 categories), and age (9 groups) from
+    a face image. It requires a bounding box to locate the face.
 
     The model is trained on the FairFace dataset which provides balanced demographics
     for more equitable predictions across different racial and gender groups.
@@ -48,7 +47,6 @@ class FairFace(BaseAttribute):
             the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
     """
 
@@ -59,15 +57,6 @@ class FairFace(BaseAttribute):
         input_size: tuple[int, int] | None = None,
         providers: list[str] | None = None,
     ) -> None:
-        """Initializes the FairFace prediction model.
-
-        Args:
-            model_name (FairFaceWeights): The enum specifying the model weights to load.
-            input_size (tuple[int, int] | None): Input size (height, width).
-                If None, defaults to (224, 224).
-            providers (list[str] | None): ONNX Runtime execution providers. If None, auto-detects
-                the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
-        """
         Logger.info(f'Initializing FairFace with model={model_name.name}')
         self.model_path = verify_model_weights(model_name)
         # Normalized to a tuple so a [224, 224] list still compares equal to the ONNX metadata.

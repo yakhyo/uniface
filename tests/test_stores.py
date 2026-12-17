@@ -148,3 +148,73 @@ def test_faiss_store_can_be_pickled_and_deep_copied(tmp_path, monkeypatch, clone
 
     assert copied.metadata == [{'person_id': 'alice'}, {'person_id': 'bob'}]
     assert store.metadata == [{'person_id': 'alice'}]
+
+
+class _NumpyIndex:
+    """A stand-in for `faiss.IndexFlatIP` that really stores, searches and removes vectors."""
+
+    def __init__(self, d: int):
+        self.d = d
+        self.vectors = np.empty((0, d), dtype=np.float32)
+
+    @property
+    def ntotal(self) -> int:
+        return len(self.vectors)
+
+    def add(self, vec: np.ndarray) -> None:
+        self.vectors = np.vstack([self.vectors, vec])
+
+    def search(self, vec: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
+        scores = self.vectors @ vec[0]
+        order = np.argsort(-scores)[:k]
+        return scores[order][None], order[None]
+
+    def remove_ids(self, ids: np.ndarray) -> None:
+        self.vectors = np.delete(self.vectors, ids, axis=0)
+
+
+@pytest.fixture(params=['numpy stand-in', 'real faiss'])
+def store(request, tmp_path, monkeypatch):
+    """A store on the stand-in index, and on real faiss where it is installed."""
+    if request.param == 'real faiss':
+        pytest.importorskip('faiss')
+    else:
+        fake_faiss = SimpleNamespace(IndexFlatIP=_NumpyIndex, IDSelectorBatch=lambda ids: ids)
+        monkeypatch.setattr(faiss_mod, '_import_faiss', lambda: fake_faiss)
+    return faiss_mod.FAISS(embedding_size=8, db_path=str(tmp_path))
+
+
+def test_faiss_search_returns_the_closest_entry_above_the_threshold(store):
+    assert store.search(np.eye(8, dtype=np.float32)[0]) == (None, 0.0)
+
+    store.add(np.eye(8, dtype=np.float32)[0], {'person_id': 'alice'})
+    store.add(np.eye(8, dtype=np.float32)[1], {'person_id': 'bob'})
+
+    query = np.array([0.1, 1, 0, 0, 0, 0, 0, 0], dtype=np.float32)
+    result, similarity = store.search(query / np.linalg.norm(query))
+    assert result == {'person_id': 'bob'}
+    assert similarity == pytest.approx(0.995, abs=1e-3)
+
+    # Nothing in the store is close to this direction
+    result, similarity = store.search(np.eye(8, dtype=np.float32)[5])
+    assert result is None
+    assert similarity == pytest.approx(0.0, abs=1e-6)
+
+
+def test_faiss_remove_keeps_vectors_and_metadata_aligned(store):
+    """After a removal, every remaining vector must still return its own metadata."""
+    people = ['alice', 'bob', 'alice', 'carol', 'dave']
+    for i, person in enumerate(people):
+        store.add(np.eye(8, dtype=np.float32)[i], {'person_id': person})
+
+    assert store.remove('person_id', 'nobody') == 0
+    assert store.remove('person_id', 'alice') == 2
+
+    assert store.size == len(store.metadata) == 3
+    for i, person in enumerate(people):
+        result, similarity = store.search(np.eye(8, dtype=np.float32)[i])
+        if person == 'alice':
+            assert result is None
+        else:
+            assert result == {'person_id': person}
+            assert similarity == pytest.approx(1.0)
