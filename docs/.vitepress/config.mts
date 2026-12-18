@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import footnote from 'markdown-it-footnote'
-import { defineConfig, type MarkdownRenderer } from 'vitepress'
+import { defineConfig, type HeadConfig, type MarkdownRenderer } from 'vitepress'
 
 const siteUrl = 'https://yakhyo.github.io/uniface/'
 const description = 'A Unified Face Analysis Library for Python'
@@ -12,6 +12,20 @@ const description = 'A Unified Face Analysis Library for Python'
 const pyproject = readFileSync(new URL('../../pyproject.toml', import.meta.url), 'utf8')
 const version = pyproject.match(/^version = "(.+)"$/m)?.[1]
 if (!version) throw new Error('No version = "..." line found in pyproject.toml')
+
+// Structured data for the landing page, so search results can show it as a Python package
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name: 'UniFace',
+  description,
+  url: siteUrl,
+  codeRepository: 'https://github.com/yakhyo/uniface',
+  programmingLanguage: 'Python',
+  license: 'https://opensource.org/licenses/MIT',
+  version,
+  author: { '@type': 'Person', name: 'Yakhyokhuja Valikhujaev' },
+}
 
 // Python-Markdown's slugify, which the MkDocs site used, so existing #anchor links keep working.
 function slugify(text: string): string {
@@ -63,7 +77,6 @@ export default defineConfig({
   lastUpdated: true,
   sitemap: { hostname: siteUrl },
   vite: {
-    define: { __UNIFACE_VERSION__: JSON.stringify(version) },
     // The module pages show the figures in ../assets/demo, outside the docs root, as @figures/<name>.jpg: the build
     // bundles them and the dev server serves them, which a ../../ path would not, and README keeps its links to main.
     resolve: { alias: { '@figures': fileURLToPath(new URL('../../assets/demo', import.meta.url)) } },
@@ -87,7 +100,7 @@ export default defineConfig({
   // Link previews (Open Graph / X) for every page; the card image is public/assets/og-image.jpg.
   transformHead({ pageData }) {
     const home = pageData.frontmatter.layout === 'home'
-    const title = home ? `UniFace - ${description}` : `${pageData.title} - UniFace`
+    const title = home ? pageData.title : `${pageData.title} - UniFace`
     const desc = pageData.frontmatter.description || description
     const url = siteUrl + pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html')
     const image = `${siteUrl}assets/og-image.jpg`
@@ -106,7 +119,9 @@ export default defineConfig({
       ['meta', { name: 'twitter:title', content: title }],
       ['meta', { name: 'twitter:description', content: desc }],
       ['meta', { name: 'twitter:image', content: image }],
-    ]
+      ['link', { rel: 'canonical', href: url }],
+      ...(home ? [['script', { type: 'application/ld+json' }, JSON.stringify(softwareSchema)]] : []),
+    ] as HeadConfig[]
   },
 
   // The MkDocs site served pages at /page/ (PyPI and READMEs link there); VitePress serves /page.html.
