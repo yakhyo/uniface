@@ -48,7 +48,7 @@ def process_image(detector, gaze_estimator, image_path: str, save_dir: str = 'ou
         result = gaze_estimator.estimate(face_crop)
         print(f'  Face {i + 1}: pitch={np.degrees(result.pitch):.1f}°, yaw={np.degrees(result.yaw):.1f}°')
 
-        draw_gaze(image, bbox, result.pitch, result.yaw, draw_angles=True)
+        draw_gaze(image, bbox, result.pitch, result.yaw, landmarks=face.landmarks, draw_angles=True)
 
     os.makedirs(save_dir, exist_ok=True)
     output_path = os.path.join(save_dir, f'{Path(image_path).stem}_gaze.jpg')
@@ -71,7 +71,7 @@ def process_frame(frame, detector, gaze_estimator):
             continue
 
         result = gaze_estimator.estimate(face_crop)
-        draw_gaze(frame, bbox, result.pitch, result.yaw)
+        draw_gaze(frame, bbox, result.pitch, result.yaw, landmarks=face.landmarks)
 
     cv2.putText(frame, f'Faces: {len(faces)}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
     return frame
