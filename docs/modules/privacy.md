@@ -2,10 +2,7 @@
 
 Face anonymization protects privacy by blurring or obscuring faces in images and videos.
 
-<figure markdown="span">
-  ![Face Anonymization](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/anonymization.jpg){ width="100%" }
-  <figcaption>Four of the five anonymization methods: pixelate, gaussian, elliptical, and blackout</figcaption>
-</figure>
+<DemoVideo name="privacy" label="Faces anonymized on video" />
 
 ---
 
@@ -41,6 +38,11 @@ cv2.imwrite("anonymized.jpg", anonymized)
 ---
 
 ## Blur Methods
+
+<figure>
+  <img src="@figures/anonymization.jpg" alt="Face Anonymization">
+  <figcaption>Four of the five anonymization methods: pixelate, gaussian, elliptical, and blackout</figcaption>
+</figure>
 
 ### Pixelate
 

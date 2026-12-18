@@ -52,9 +52,10 @@ Click any **"Open in Colab"** badge above. The notebooks automatically:
 2. Clone the repository to access test images
 3. Set up the correct working directory
 
-!!! note "The notebooks run on the CPU"
-    Each notebook installs `uniface[cpu]`, so switching Colab to a GPU runtime does not speed them up.
-    To use a GPU, change the first cell to install `uniface[gpu]` instead.
+::: info The notebooks run on the CPU
+Each notebook installs `uniface[cpu]`, so switching Colab to a GPU runtime does not speed them up.
+To use a GPU, change the first cell to install `uniface[gpu]` instead.
+:::
 
 ---
 

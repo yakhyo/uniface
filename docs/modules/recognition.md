@@ -2,10 +2,7 @@
 
 Face recognition extracts embeddings for identity verification and face search.
 
-<figure markdown="span">
-  ![Face Verification](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/verification.jpg){ width="100%" }
-  <figcaption>Pairwise face verification with cosine similarity scores</figcaption>
-</figure>
+<DemoVideo name="recognition" label="Face recognition on video, matching faces against a reference photo" />
 
 ---
 
@@ -63,12 +60,13 @@ recognizer = AdaFace(providers=['CPUExecutionProvider'])
 
 | Variant | Dataset | Size | IJB-B | IJB-C |
 |---------|---------|------|-------|-------|
-| **IR_18** :material-check-circle: | WebFace4M | 92 MB | 93.03% | 94.99% |
+| IR_18 <Badge type="tip" text="default" /> | WebFace4M | 92 MB | 93.03% | 94.99% |
 | IR_50 | WebFace4M | 166 MB | 95.44% | 96.98% |
 | IR_101 | WebFace12M | 249 MB | 96.41% | 97.66% |
 
-!!! info "Benchmark Metrics"
-    IJB-B and IJB-C accuracy reported as TAR@FAR=0.01%
+::: info Benchmark Metrics
+IJB-B and IJB-C accuracy reported as TAR@FAR=0.01%
+:::
 
 ---
 
@@ -112,13 +110,14 @@ recognizer = ArcFace(providers=['CPUExecutionProvider'])
 
 | Variant | Backbone | Size | LFW | CFP-FP | AgeDB-30 | IJB-C |
 |---------|----------|------|-----|--------|----------|-------|
-| **MNET** :material-check-circle: | MobileNet | 13 MB | 99.70% | 98.00% | 96.58% | 95.02% |
+| MNET <Badge type="tip" text="default" /> | MobileNet | 13 MB | 99.70% | 98.00% | 96.58% | 95.02% |
 | RESNET | ResNet50 | 166 MB | 99.83% | 99.33% | 98.23% | 97.25% |
 
-!!! info "Training Data & Metrics"
-    **Dataset**: Trained on WebFace600K (about 600K identities)
+::: info Training Data & Metrics
+**Dataset**: Trained on WebFace600K (about 600K identities)
 
-    **Accuracy**: IJB-C reported as TAR@FAR=1e-4
+**Accuracy**: IJB-C reported as TAR@FAR=1e-4
+:::
 
 ---
 
@@ -137,13 +136,15 @@ embedding = recognizer.get_normalized_embedding(image, landmarks)
 
 | Variant | Backbone | Size | LFW | CALFW | CPLFW | CFP-FP | AgeDB-30 |
 |---------|----------|------|-----|-------|-------|--------|----------|
-| **R100** :material-check-circle: | ResNet100 | 249 MB | 99.65% | 94.70% | 90.93% | 95.19% | 96.10% |
+| R100 <Badge type="tip" text="default" /> | ResNet100 | 249 MB | 99.65% | 94.70% | 90.93% | 95.19% | 96.10% |
 
-!!! info "Reference"
-    **Source**: [huggingface.co/fal/AuraFace-v1](https://huggingface.co/fal/AuraFace-v1) | [github.com/yakhyo/auraface-onnx](https://github.com/yakhyo/auraface-onnx)
+::: info Reference
+**Source**: [huggingface.co/fal/AuraFace-v1](https://huggingface.co/fal/AuraFace-v1) | [github.com/yakhyo/auraface-onnx](https://github.com/yakhyo/auraface-onnx)
+:::
 
-!!! note "Threshold"
-    At a fixed threshold on 1,000 LFW pairs, 0.3 gave 99.0% accuracy and 0.4 gave 97.2%, so start near 0.3 instead of the 0.4 default of `FAISS.search` and the search tools.
+::: info Threshold
+At a fixed threshold on 1,000 LFW pairs, 0.3 gave 99.0% accuracy and 0.4 gave 97.2%, so start near 0.3 instead of the 0.4 default of `FAISS.search` and the search tools.
+:::
 
 ---
 
@@ -193,15 +194,16 @@ recognizer = EdgeFace(providers=['CPUExecutionProvider'])
 
 | Variant | Params | MFLOPs | Size | LFW | CALFW | CPLFW | CFP-FP | AgeDB-30 |
 |---------|--------|--------|------|-----|-------|-------|--------|----------|
-| **XXS** :material-check-circle: | 1.24M | 94 | ~5 MB | 99.57% | 94.83% | 90.27% | 93.63% | 94.92% |
+| XXS <Badge type="tip" text="default" /> | 1.24M | 94 | ~5 MB | 99.57% | 94.83% | 90.27% | 93.63% | 94.92% |
 | XS_GAMMA_06 | 1.77M | 154 | ~7 MB | 99.73% | 95.28% | 91.58% | 94.71% | 96.08% |
 | S_GAMMA_05 | 3.65M | 306 | ~14 MB | 99.78% | 95.55% | 92.48% | 95.74% | 97.03% |
 | BASE | 18.2M | 1399 | ~70 MB | 99.83% | 96.07% | 93.75% | 97.01% | 97.60% |
 
-!!! info "Reference"
-    **Paper**: [EdgeFace: Efficient Face Recognition Model for Edge Devices](https://arxiv.org/abs/2307.01838v2) (IEEE T-BIOM 2024)
+::: info Reference
+**Paper**: [EdgeFace: Efficient Face Recognition Model for Edge Devices](https://arxiv.org/abs/2307.01838v2) (IEEE T-BIOM 2024)
 
-    **Source**: [github.com/otroshi/edgeface](https://github.com/otroshi/edgeface)
+**Source**: [github.com/otroshi/edgeface](https://github.com/otroshi/edgeface)
+:::
 
 ---
 
@@ -220,15 +222,17 @@ embedding = recognizer.get_normalized_embedding(image, landmarks)
 
 | Variant | Backbone | Size | LFW | CALFW | CPLFW | CFP-FP | AgeDB-30 |
 |---------|----------|------|-----|-------|-------|--------|----------|
-| **IR_50** :material-check-circle: | IR-50 | 166 MB | 98.27% | 91.48% | 85.60% | 92.24% | 90.40% |
+| IR_50 <Badge type="tip" text="default" /> | IR-50 | 166 MB | 98.27% | 91.48% | 85.60% | 92.24% | 90.40% |
 
-!!! info "Training Data & Reference"
-    **Dataset**: HyperFace 50k, 3.2M synthetic images of 50K synthetic identities
+::: info Training Data & Reference
+**Dataset**: HyperFace 50k, 3.2M synthetic images of 50K synthetic identities
 
-    **Source**: [huggingface.co/Idiap/HyperFace-50k-StyleGAN](https://huggingface.co/Idiap/HyperFace-50k-StyleGAN) | [github.com/yakhyo/hyperface-onnx](https://github.com/yakhyo/hyperface-onnx)
+**Source**: [huggingface.co/Idiap/HyperFace-50k-StyleGAN](https://huggingface.co/Idiap/HyperFace-50k-StyleGAN) | [github.com/yakhyo/hyperface-onnx](https://github.com/yakhyo/hyperface-onnx)
+:::
 
-!!! note "Threshold"
-    At a fixed threshold on 1,000 LFW pairs, 0.3 gave 98.4% accuracy and 0.4 gave 95.2%, so start near 0.3 instead of the 0.4 default of `FAISS.search` and the search tools.
+::: info Threshold
+At a fixed threshold on 1,000 LFW pairs, 0.3 gave 98.4% accuracy and 0.4 gave 95.2%, so start near 0.3 instead of the 0.4 default of `FAISS.search` and the search tools.
+:::
 
 ---
 
@@ -264,7 +268,7 @@ recognizer = MobileFace(model_name=MobileFaceWeights.MNET_V3_LARGE)
 | Variant | Params | Size | LFW | CALFW | CPLFW | AgeDB-30 |
 |---------|--------|------|-----|-------|-------|----------|
 | MNET_025 | 0.36M | 1.4 MB | 98.76% | 92.02% | 82.37% | 90.02% |
-| **MNET_V2** :material-check-circle: | 2.29M | 8.7 MB | 99.55% | 94.87% | 86.89% | 95.16% |
+| MNET_V2 <Badge type="tip" text="default" /> | 2.29M | 8.7 MB | 99.55% | 94.87% | 86.89% | 95.16% |
 | MNET_V3_SMALL | 1.25M | 4.8 MB | 99.30% | 93.77% | 85.29% | 92.79% |
 | MNET_V3_LARGE | 3.52M | 13 MB | 99.53% | 94.56% | 86.79% | 95.13% |
 
@@ -312,6 +316,11 @@ similarity = np.dot(emb1, emb2)
 print(f"Similarity: {similarity:.4f}")
 ```
 
+<figure>
+  <img src="@figures/verification.jpg" alt="Face Verification">
+  <figcaption>Pairwise face verification with cosine similarity scores</figcaption>
+</figure>
+
 ### Threshold Guidelines
 
 | Similarity | Reading |
@@ -323,9 +332,9 @@ print(f"Similarity: {similarity:.4f}")
 `FAISS.search` and the search tools accept a match above 0.4 by default, and `tools/recognize.py` above 0.35.
 Scores depend on the model, so treat these bands as a starting point.
 
-<figure markdown="span">
-  ![Verification across long time gaps](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/verification_alt.jpg){ width="100%" }
-  <figcaption>AdaFace IR-101 on archival portraits. Genuine pairs 26 and 25 years apart score +0.583 and +0.689; impostor pairs score +0.001 and −0.031</figcaption>
+<figure>
+  <img src="@figures/verification_alt.jpg" alt="Verification across long time gaps">
+  <figcaption>AdaFace IR-101 on archival portraits. Genuine pairs 26 and 25 years apart score 0.58 and 0.68; impostor pairs score 0.02 and −0.05</figcaption>
 </figure>
 
 Those numbers show why the table above is a starting point, not a rule. A genuine pair 26 years

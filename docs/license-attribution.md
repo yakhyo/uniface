@@ -45,18 +45,20 @@ their upstream terms. Several of them prohibit commercial use — check the
 | Landmark106 | [InsightFace](https://github.com/deepinsight/insightface/tree/master/alignment/coordinate_reg) — `2d106det` | MIT | **Non-commercial**[^insightface] |
 | Face Mesh | [yakhyo/mediapipe-face-mesh-onnx](https://github.com/yakhyo/mediapipe-face-mesh-onnx) — topology & weights from Google [MediaPipe](https://github.com/google-ai-edge/mediapipe), `V1_468` weights via [PINTO0309's ONNX conversion](https://github.com/PINTO0309/facemesh_onnx_tensorrt), `V2_478` weights read from Google's `face_landmarker.task`; tessellation tables vendored from MediaPipe | Apache-2.0 | Apache-2.0 |
 
-!!! note "Rows marked *Follows source*"
-    We have not identified weights terms separate from the source project's
-    licence, so the source project's terms apply.
+::: info Rows marked *Follows source*
+We have not identified weights terms separate from the source project's
+licence, so the source project's terms apply.
+:::
 
-!!! warning "Training-data provenance"
-    Separately from the licences above, many face models are trained on datasets
-    whose own terms restrict use to non-commercial research — WebFace260M
-    (AdaFace, EdgeFace), WIDER FACE (most detectors), MS-Celeb-1M. Except where
-    noted above, the upstream authors released these weights under the permissive
-    licences listed here and state no further restriction, and this page does not attempt to judge
-    whether a dataset's terms reach you as a downstream recipient of the
-    weights. If you are deploying commercially, do your own diligence.
+::: warning Training-data provenance
+Separately from the licences above, many face models are trained on datasets
+whose own terms restrict use to non-commercial research — WebFace260M
+(AdaFace, EdgeFace), WIDER FACE (most detectors), MS-Celeb-1M. Except where
+noted above, the upstream authors released these weights under the permissive
+licences listed here and state no further restriction, and this page does not attempt to judge
+whether a dataset's terms reach you as a downstream recipient of the
+weights. If you are deploying commercially, do your own diligence.
+:::
 
 ---
 
@@ -65,7 +67,7 @@ their upstream terms. Several of them prohibit commercial use — check the
 These weights cannot be used commercially under their upstream terms, even
 though UniFace itself is MIT and the upstream **code** is permissive.
 
-### InsightFace — ArcFace, AgeGender, Landmark106 { #insightface }
+### InsightFace — ArcFace, AgeGender, Landmark106 {#insightface}
 
 > The code of InsightFace is released under the MIT License. There is no
 > limitation for both academic and commercial usage.
@@ -78,13 +80,13 @@ though UniFace itself is MIT and the upstream **code** is permissive.
 ArcFace's `w600k_r50` is the `buffalo_l` recognition model. InsightFace directs
 commercial licensing enquiries for it to `recognition-oss-pack@insightface.ai`.
 
-### SCRFD { #scrfd }
+### SCRFD {#scrfd}
 
 Trained on [WIDER FACE](datasets.md#wider-face), which is for non-commercial research
 only, and [yakhyo/scrfd-pytorch](https://github.com/yakhyo/scrfd-pytorch) releases the
 weights on those terms. Its training code is MIT.
 
-### Face parsing — BiSeNet, SegFormer { #face-parsing }
+### Face parsing — BiSeNet, SegFormer {#face-parsing}
 
 Both are trained on [CelebAMask-HQ](https://github.com/switchablenorms/CelebAMask-HQ),
 which its authors release for non-commercial research only, and
@@ -97,7 +99,7 @@ which permits non-commercial use only.
 
 ---
 
-## Unclear terms: EdgeFace and Emotion { #unclear-terms }
+## Unclear terms: EdgeFace and Emotion {#unclear-terms}
 
 Two models do not have clear terms for commercial use. Treat them as non-commercial
 unless you have confirmed otherwise with the authors.

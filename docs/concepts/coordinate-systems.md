@@ -91,12 +91,13 @@ landmarks = face.landmarks  # Shape: (5, 2)
 This ordering is the *alignment template* (`uniface.face_utils.reference_alignment`)
 that recognition, quality scoring, and XSeg parsing all require.
 
-!!! warning "BlazeFace uses a different layout"
-    `BlazeFace` returns 6 keypoints — right eye, left eye, nose tip, mouth **center**,
-    right ear tragion, left ear tragion — named from the subject's perspective, so rows
-    0/1 are still the viewer-left and viewer-right eye. With no mouth corners they
-    cannot be fitted to the template above, which is why `BlazeFace.supports_alignment`
-    is `False`.
+::: warning BlazeFace uses a different layout
+`BlazeFace` returns 6 keypoints — right eye, left eye, nose tip, mouth **center**,
+right ear tragion, left ear tragion — named from the subject's perspective, so rows
+0/1 are still the viewer-left and viewer-right eye. With no mouth corners they
+cannot be fitted to the template above, which is why `BlazeFace.supports_alignment`
+is `False`.
+:::
 
 ### 106-Point Landmarks
 

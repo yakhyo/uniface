@@ -41,15 +41,17 @@ Large-scale face detection benchmark with images across 61 event categories. Con
 | Subsets  | Easy, Medium, Hard                          |
 | Used by  | RetinaFace, SCRFD, CenterFace, YOLOv5-Face, YOLOv8-Face |
 
-!!! info "Download & References"
-    **Paper**: [WIDER FACE: A Face Detection Benchmark](https://arxiv.org/abs/1511.06523)
+::: info Download & References
+**Paper**: [WIDER FACE: A Face Detection Benchmark](https://arxiv.org/abs/1511.06523)
 
-    **Download**: [http://shuoyang1213.me/WIDERFACE/](http://shuoyang1213.me/WIDERFACE/)
+**Download**: [http://shuoyang1213.me/WIDERFACE/](http://shuoyang1213.me/WIDERFACE/)
+:::
 
-!!! tip "Prepared dataset for RetinaFace training"
-    Organized WIDER FACE dataset with five-point landmark annotations:
-    [Google Drive](https://drive.google.com/open?id=11UGV3nbVv1x9IC--_tK3Uxf7hA6rlbsS) or [Baidu Cloud](https://pan.baidu.com/s/1jIp9t30oYivrAvrgUgIoLQ) (password: `ruck`).
-    Prepared by [biubug6](https://github.com/biubug6).
+::: tip Prepared dataset for RetinaFace training
+Organized WIDER FACE dataset with five-point landmark annotations:
+[Google Drive](https://drive.google.com/open?id=11UGV3nbVv1x9IC--_tK3Uxf7hA6rlbsS) or [Baidu Cloud](https://pan.baidu.com/s/1jIp9t30oYivrAvrgUgIoLQ) (password: `ruck`).
+Prepared by [biubug6](https://github.com/biubug6).
+:::
 
 ---
 
@@ -66,10 +68,11 @@ Refined version of the MS-Celeb-1M dataset, cleaned by InsightFace. Widely used 
 | Format     | Aligned and cropped to 112x112 |
 | Used by    | MobileFace, SphereFace         |
 
-!!! info "Download"
+::: info Download
 **Kaggle (aligned 112x112)**: [ms1m-arcface-dataset](https://www.kaggle.com/datasets/yakhyokhuja/ms1m-arcface-dataset) (from InsightFace)
 
-    **Training code**: [yakhyo/face-recognition](https://github.com/yakhyo/face-recognition)
+**Training code**: [yakhyo/face-recognition](https://github.com/yakhyo/face-recognition)
+:::
 
 ---
 
@@ -82,10 +85,11 @@ InsightFace's name for the WebFace260M subset its `buffalo` recognition models a
 | Identities | ~600K |
 | Used by  | ArcFace |
 
-!!! info "Source"
+::: info Source
 **Origin**: [InsightFace](https://github.com/deepinsight/insightface)
 
-    **Paper**: [ArcFace: Additive Angular Margin Loss for Deep Face Recognition](https://arxiv.org/abs/1801.07698)
+**Paper**: [ArcFace: Additive Angular Margin Loss for Deep Face Recognition](https://arxiv.org/abs/1801.07698)
+:::
 
 ---
 
@@ -98,10 +102,11 @@ Large-scale face recognition datasets from the WebFace260M collection. Used for 
 | Images   | ~4M                  | ~12M           |
 | Used by  | AdaFace IR_18, IR_50, EdgeFace | AdaFace IR_101, EdgeFace |
 
-!!! info "Source"
+::: info Source
 **Paper**: [AdaFace: Quality Adaptive Margin for Face Recognition](https://arxiv.org/abs/2204.00964)
 
-    **Original code**: [mk-minchul/AdaFace](https://github.com/mk-minchul/AdaFace)
+**Original code**: [mk-minchul/AdaFace](https://github.com/mk-minchul/AdaFace)
+:::
 
 ---
 
@@ -116,8 +121,9 @@ Smaller-scale face recognition dataset suitable for academic research and lighte
 | Format     | Aligned and cropped to 112x112 |
 | Used by    | Alternative training set       |
 
-!!! info "Download"
+::: info Download
 **Kaggle (aligned 112x112)**: [webface-112x112](https://www.kaggle.com/datasets/yakhyokhuja/webface-112x112) (from OpenSphere)
+:::
 
 ---
 
@@ -132,8 +138,9 @@ Large-scale dataset with wide variations in pose, age, illumination, ethnicity, 
 | Format     | Aligned and cropped to 112x112 |
 | Used by    | Alternative training set       |
 
-!!! info "Download"
+::: info Download
 **Kaggle (aligned 112x112)**: [vggface2-112x112](https://www.kaggle.com/datasets/yakhyokhuja/vggface2-112x112) (from OpenSphere)
+:::
 
 ---
 
@@ -150,8 +157,9 @@ WIDER FACE. Used to train the supervised PIPNet 98-point variant shipped with Un
 | Annotation | 98 manually labeled landmarks per face |
 | Used by    | PIPNet WFLW-98                         |
 
-!!! info "Reference"
-    **Paper**: [Look at Boundary: A Boundary-Aware Face Alignment Algorithm](https://arxiv.org/abs/1805.10483)
+::: info Reference
+**Paper**: [Look at Boundary: A Boundary-Aware Face Alignment Algorithm](https://arxiv.org/abs/1805.10483)
+:::
 
 ---
 
@@ -167,8 +175,9 @@ labeled images come from 300W and unlabeled images come from CelebA.
 | Annotation     | 68-point iBUG layout                                                                         |
 | Used by        | PIPNet 300W+CelebA-68                                                                        |
 
-!!! info "Reference"
-    **Paper**: [PIPNet (Pixel-in-Pixel Net)](https://arxiv.org/abs/2003.03771) (IJCV 2021)
+::: info Reference
+**Paper**: [PIPNet (Pixel-in-Pixel Net)](https://arxiv.org/abs/2003.03771) (IJCV 2021)
+:::
 
 ---
 
@@ -184,13 +193,15 @@ Large-scale gaze estimation dataset collected in indoor and outdoor environments
 | Environment | Indoor and outdoor    |
 | Used by     | All MobileGaze models |
 
-!!! info "Download & Preprocessing"
+::: info Download & Preprocessing
 **Download**: [gaze360.csail.mit.edu/download.php](https://gaze360.csail.mit.edu/download.php)
 
-    **Preprocessing**: [GazeHub - Gaze360](https://phi-ai.buaa.edu.cn/Gazehub/3D-dataset/#gaze360)
+**Preprocessing**: [GazeHub - Gaze360](https://phi-ai.buaa.edu.cn/Gazehub/3D-dataset/#gaze360)
+:::
 
-!!! note "UniFace Models"
+::: info UniFace Models
 All MobileGaze models shipped with UniFace are trained exclusively on Gaze360 for 200 epochs.
+:::
 
 **Dataset structure:**
 
@@ -213,10 +224,11 @@ Dataset for appearance-based gaze estimation from laptop webcam images of partic
 | Environment | Everyday laptop usage                    |
 | Used by     | Supported (not used for UniFace weights) |
 
-!!! info "Download & Preprocessing"
+::: info Download & Preprocessing
 **Download**: [MPIIFaceGaze download page](https://www.mpi-inf.mpg.de/departments/computer-vision-and-machine-learning/research/gaze-based-human-computer-interaction/its-written-all-over-your-face-full-face-appearance-based-gaze-estimation)
 
-    **Preprocessing**: [GazeHub - MPIIFaceGaze](https://phi-ai.buaa.edu.cn/Gazehub/3D-dataset/#mpiifacegaze)
+**Preprocessing**: [GazeHub - MPIIFaceGaze](https://phi-ai.buaa.edu.cn/Gazehub/3D-dataset/#mpiifacegaze)
+:::
 
 **Dataset structure:**
 
@@ -243,13 +255,15 @@ Large-scale synthesized face dataset with large pose variations, generated from 
 | Evaluation | AFLW2000               |
 | Used by    | All HeadPose models    |
 
-!!! info "Download & Reference"
-    **Paper**: [Face Alignment Across Large Poses: A 3D Solution](https://arxiv.org/abs/1511.07212)
+::: info Download & Reference
+**Paper**: [Face Alignment Across Large Poses: A 3D Solution](https://arxiv.org/abs/1511.07212)
 
-    **Training code**: [yakhyo/head-pose-estimation](https://github.com/yakhyo/head-pose-estimation)
+**Training code**: [yakhyo/head-pose-estimation](https://github.com/yakhyo/head-pose-estimation)
+:::
 
-!!! note "UniFace Models"
-    All HeadPose models shipped with UniFace are trained on 300W-LP and evaluated on AFLW2000.
+::: info UniFace Models
+All HeadPose models shipped with UniFace are trained on 300W-LP and evaluated on AFLW2000.
+:::
 
 ---
 
@@ -266,10 +280,11 @@ High-quality face parsing dataset with pixel-level annotations for 19 facial com
 | Resolution | High quality                 |
 | Used by    | BiSeNet (ResNet18, ResNet34) |
 
-!!! info "Source"
+::: info Source
 **GitHub**: [switchablenorms/CelebAMask-HQ](https://github.com/switchablenorms/CelebAMask-HQ)
 
-    **Training code**: [yakhyo/face-parsing](https://github.com/yakhyo/face-parsing)
+**Training code**: [yakhyo/face-parsing](https://github.com/yakhyo/face-parsing)
+:::
 
 **Dataset structure:**
 
@@ -297,8 +312,9 @@ Large-scale face attributes dataset widely used for training age and gender pred
 | Attributes | 40 binary attributes |
 | Used by    | AgeGender            |
 
-!!! info "Reference"
+::: info Reference
 **Paper**: [Deep Learning Face Attributes in the Wild](https://arxiv.org/abs/1411.7766)
+:::
 
 ---
 
@@ -312,10 +328,11 @@ Face attribute dataset designed for balanced representation across race, gender,
 | Used by    | FairFace                            |
 | License    | CC BY 4.0                           |
 
-!!! info "Reference"
+::: info Reference
 **Paper**: [FairFace: Face Attribute Dataset for Balanced Race, Gender, and Age](https://arxiv.org/abs/1908.04913)
 
-    **ONNX inference**: [yakhyo/fairface-onnx](https://github.com/yakhyo/fairface-onnx)
+**ONNX inference**: [yakhyo/fairface-onnx](https://github.com/yakhyo/fairface-onnx)
+:::
 
 ---
 
@@ -328,8 +345,9 @@ Large-scale facial expression dataset for emotion recognition training.
 | Classes  | 7 or 8 (Neutral, Happy, Sad, Surprise, Fear, Disgust, Angry + Contempt) |
 | Used by  | Emotion (AFFECNET7, AFFECNET8)                                          |
 
-!!! info "Reference"
+::: info Reference
 **Paper**: [AffectNet: A Database for Facial Expression, Valence, and Arousal Computing in the Wild](https://ieeexplore.ieee.org/document/8013713)
+:::
 
 ---
 
@@ -355,8 +373,9 @@ See [Model Zoo - Detection](models.md#face-detection-models) for per-model accur
 
 Recognition models are evaluated across multiple benchmarks. Aligned 112x112 validation datasets are available as a single download.
 
-!!! info "Download"
+::: info Download
 **Kaggle**: [agedb-30-calfw-cplfw-lfw-aligned-112x112](https://www.kaggle.com/datasets/yakhyokhuja/agedb-30-calfw-cplfw-lfw-aligned-112x112)
+:::
 
 | Benchmark          | Description                                                       | Used by                         |
 | ------------------ | ----------------------------------------------------------------- | ------------------------------- |

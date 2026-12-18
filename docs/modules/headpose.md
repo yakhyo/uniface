@@ -2,10 +2,7 @@
 
 Head pose estimation predicts the 3D orientation of a person's head (pitch, yaw, and roll angles).
 
-<figure markdown="span">
-  ![Head Pose Estimation](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/headpose.jpg){ width="100%" }
-  <figcaption>3D head pose visualization with pitch, yaw, and roll angles</figcaption>
-</figure>
+<DemoVideo name="headpose" label="Head pose angles estimated on video" />
 
 ---
 
@@ -13,7 +10,7 @@ Head pose estimation predicts the 3D orientation of a person's head (pitch, yaw,
 
 | Model | Backbone | Size | MAE* |
 |-------|----------|------|------|
-| **ResNet18** :material-check-circle: | ResNet18 | 43 MB | 4.85° |
+| ResNet18 <Badge type="tip" text="default" /> | ResNet18 | 43 MB | 4.85° |
 | ResNet34 | ResNet34 | 81 MB | 4.54° |
 | ResNet50 | ResNet50 | 90 MB | 4.02° |
 | MobileNetV2 | MobileNetV2 | 8.5 MB | 5.39° |
@@ -98,11 +95,12 @@ roll < 0 = counter-clockwise tilt in the image
 - **Yaw**: Rotation around Y-axis (positive = turned to the subject's own right, which is the left side of the image)
 - **Roll**: Rotation around Z-axis (positive = tilting clockwise as seen in the image)
 
-!!! warning "Pitch and roll degrade past roughly 60° of yaw"
+::: warning Pitch and roll degrade past roughly 60° of yaw
 
-    Measured on five profile photographs of level heads, this model returned 35–82° of pitch and
-    roll while yaw stayed believable. Treat all three angles as reliable only near frontal poses,
-    and yaw alone beyond that.
+Measured on five profile photographs of level heads, this model returned 35–82° of pitch and
+roll while yaw stayed believable. Treat all three angles as reliable only near frontal poses,
+and yaw alone beyond that.
+:::
 
 ---
 
@@ -129,6 +127,11 @@ for face in faces:
 
 cv2.imwrite("headpose_output.jpg", image)
 ```
+
+<figure>
+  <img src="@figures/headpose.jpg" alt="Head Pose Estimation">
+  <figcaption>3D head pose visualization with pitch, yaw, and roll angles</figcaption>
+</figure>
 
 ### Axis Visualization
 

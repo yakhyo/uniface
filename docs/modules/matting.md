@@ -2,10 +2,7 @@
 
 Portrait matting produces a soft alpha matte separating the foreground (person) from the background — no trimap needed.
 
-<figure markdown="span">
-  ![Portrait Matting](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/matting.jpg){ width="100%" }
-  <figcaption>MODNet: Input → Matte → Green Screen</figcaption>
-</figure>
+<DemoVideo name="matting" label="Portrait matting on video, a divider sweeping between the input and the new background" />
 
 ---
 
@@ -13,9 +10,9 @@ Portrait matting produces a soft alpha matte separating the foreground (person) 
 
 | Model | Variant | Size | Use Case |
 |-------|---------|------|----------|
-| **MODNet Photographic** :material-check-circle: | PHOTOGRAPHIC | 25 MB | High-quality portrait photos |
+| MODNet Photographic <Badge type="tip" text="default" /> | PHOTOGRAPHIC | 25 MB | High-quality portrait photos |
 | MODNet Webcam | WEBCAM | 25 MB | Real-time webcam feeds |
-| **PP-MattingV2** :material-check-circle: | V2 | 34.2 MB | Default `PPMatting` variant, faster |
+| PP-MattingV2 <Badge type="tip" text="default" /> | V2 | 34.2 MB | Default `PPMatting` variant, faster |
 | PP-Matting | V1 | 93.8 MB | More accurate, slower |
 
 ---
@@ -35,6 +32,11 @@ print(f"Matte shape: {matte.shape}")   # (H, W)
 print(f"Matte dtype: {matte.dtype}")   # float32
 print(f"Matte range: [{matte.min():.2f}, {matte.max():.2f}]")  # [0, 1]
 ```
+
+<figure>
+  <img src="@figures/matting.jpg" alt="Portrait Matting">
+  <figcaption>MODNet: Input → Matte → Green Screen</figcaption>
+</figure>
 
 ---
 
@@ -119,8 +121,8 @@ green = (image * matte_3ch + bg * (1 - matte_3ch)).astype(np.uint8)
 cv2.imwrite("green_screen.jpg", green)
 ```
 
-<figure markdown="span">
-  ![Matting on flyaway hair](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/matting_alt.jpg){ width="100%" }
+<figure>
+  <img src="@figures/matting_alt.jpg" alt="Matting on flyaway hair">
   <figcaption>A plain, low-contrast background: individual flyaway strands survive into the composite</figcaption>
 </figure>
 

@@ -52,12 +52,6 @@ dependencies = [
 cpu = ["onnxruntime>=1.17"]
 gpu = ["onnxruntime-gpu>=1.17"]
 dev = ["pytest>=7.0.0", "ruff>=0.4.0", "pre-commit>=3.0.0", "pillow"]
-docs = [
-    "mkdocs-material",
-    "pymdown-extensions",
-    "mkdocs-git-committers-plugin-2",
-    "mkdocs-git-revision-date-localized-plugin",
-]
 
 [project.urls]
 Homepage = "https://github.com/yakhyo/uniface"

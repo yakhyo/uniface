@@ -2,10 +2,7 @@
 
 Face detection is the first step in any face analysis pipeline. UniFace provides six detection models.
 
-<figure markdown="span">
-  ![Face Detection](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/detection.jpg){ width="100%" }
-  <figcaption>SCRFD detection with corner-style bounding boxes and 5-point landmarks</figcaption>
-</figure>
+<DemoVideo name="detection" label="Face detection on video, with corner boxes and 5-point landmarks" />
 
 ---
 
@@ -13,37 +10,39 @@ Face detection is the first step in any face analysis pipeline. UniFace provides
 
 | Model | Backbone | Size | Easy | Medium | Hard | Landmarks |
 |-------|----------|------|------|--------|------|:---------:|
-| **RetinaFace** | MobileNet V2 | 12 MB | 91.7% | 91.0% | 86.6% | :material-check: |
-| **SCRFD** | SCRFD-10G | 17 MB | 95.3% | 94.2% | 83.2% | :material-check: |
-| **CenterFace** | MobileNet V2 | 7.0 MB | 92.2% | 91.1% | 78.2% | :material-check: |
-| **YOLOv5-Face** | YOLOv5s | 28 MB | 94.3% | 92.6% | 83.2% | :material-check: |
-| **YOLOv8-Face** | YOLOv8n | 12 MB | 94.6% | 92.3% | 79.6% | :material-check: |
+| **RetinaFace** | MobileNet V2 | 12 MB | 91.7% | 91.0% | 86.6% | ✓ |
+| **SCRFD** | SCRFD-10G | 17 MB | 95.3% | 94.2% | 83.2% | ✓ |
+| **CenterFace** | MobileNet V2 | 7.0 MB | 92.2% | 91.1% | 78.2% | ✓ |
+| **YOLOv5-Face** | YOLOv5s | 28 MB | 94.3% | 92.6% | 83.2% | ✓ |
+| **YOLOv8-Face** | YOLOv8n | 12 MB | 94.6% | 92.3% | 79.6% | ✓ |
 | **BlazeFace** | BlazeFace (short-range) | 0.5 MB | — | — | — | 6-point |
 
-!!! note "Dataset"
-    All models except BlazeFace are trained on the WIDERFACE dataset and benchmarked against it.
-    BlazeFace comes from Google MediaPipe and is not benchmarked on WIDERFACE.
+::: info Dataset
+All models except BlazeFace are trained on the WIDERFACE dataset and benchmarked against it.
+BlazeFace comes from Google MediaPipe and is not benchmarked on WIDERFACE.
+:::
 
-!!! warning "BlazeFace landmarks are not alignment landmarks"
-    Every other detector returns the 5-point alignment template — left eye, right eye,
-    nose, left mouth corner, right mouth corner — which
-    [recognition](recognition.md), [quality](quality.md), and XSeg
-    [parsing](parsing.md) all consume.
+::: warning BlazeFace landmarks are not alignment landmarks
+Every other detector returns the 5-point alignment template — left eye, right eye,
+nose, left mouth corner, right mouth corner — which
+[recognition](recognition.md), [quality](quality.md), and XSeg
+[parsing](parsing.md) all consume.
 
-    BlazeFace returns **6** MediaPipe keypoints whose fourth point is a mouth
-    *center*, not corners, so they cannot be fitted to that template. It leaves
-    `supports_alignment = False`, and `FaceAnalyzer` disables recognition
-    with a warning rather than producing broken embeddings.
+BlazeFace returns **6** MediaPipe keypoints whose fourth point is a mouth
+*center*, not corners, so they cannot be fitted to that template. It leaves
+`supports_alignment = False`, and `FaceAnalyzer` disables recognition
+with a warning rather than producing broken embeddings.
 
-    ```python
-    detector.supports_alignment  # False for BlazeFace, True for every other detector
-    detector.supports_landmarks  # True for every built-in detector
-    ```
+```python
+detector.supports_alignment  # False for BlazeFace, True for every other detector
+detector.supports_landmarks  # True for every built-in detector
+```
 
-    `supports_landmarks` answers the earlier question: does the detector fill
-    `Face.landmarks` at all? Every built-in detector does. Both flags are opt-in on
-    `BaseDetector`, so a custom boxes-only detector reports `False` for both without
-    declaring anything — see [Custom Models](../recipes/custom-models.md).
+`supports_landmarks` answers the earlier question: does the detector fill
+`Face.landmarks` at all? Every built-in detector does. Both flags are opt-in on
+`BaseDetector`, so a custom boxes-only detector reports `False` for both without
+declaring anything — see [Custom Models](../recipes/custom-models.md).
+:::
 
 ---
 
@@ -86,7 +85,7 @@ detector = RetinaFace(model_name=RetinaFaceWeights.RESNET34)
 | MNET_025 | 0.4M | 1.7 MB | 88.5% | 87.0% | 80.6% |
 | MNET_050 | 1.7M | 6.3 MB | 89.4% | 88.0% | 82.4% |
 | MNET_V1 | 4.2M | 16 MB | 90.6% | 89.1% | 84.1% |
-| **MNET_V2** :material-check-circle: | 3.1M | 12 MB | 91.7% | 91.0% | 86.6% |
+| MNET_V2 <Badge type="tip" text="default" /> | 3.1M | 12 MB | 91.7% | 91.0% | 86.6% |
 | RESNET18 | 12.0M | 46 MB | 92.5% | 91.0% | 86.6% |
 | RESNET34 | 22.1M | 84 MB | 94.2% | 93.1% | 88.9% |
 | RESNET50 | 27.4M | 104 MB | 94.7%* | 93.7%* | 88.8%* |
@@ -142,10 +141,10 @@ detector = SCRFD(model_name=SCRFDWeights.SCRFD_10G_KPS)
 |---------|--------|------|------|--------|------|
 | SCRFD_500M_KPS | 0.6M | 2.5 MB | 90.5% | 88.3% | 69.0% |
 | SCRFD_2_5G_KPS | 0.8M | 3.3 MB | 93.8% | 92.1% | 78.1% |
-| **SCRFD_10G_KPS** :material-check-circle: | 4.2M | 17 MB | 95.3% | 94.2% | 83.2% |
+| SCRFD_10G_KPS <Badge type="tip" text="default" /> | 4.2M | 17 MB | 95.3% | 94.2% | 83.2% |
 
-<figure markdown="span">
-  ![SCRFD on a crowd](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/detection_alt.jpg){ width="100%" }
+<figure>
+  <img src="@figures/detection_alt.jpg" alt="SCRFD on a crowd">
   <figcaption>SCRFD_10G_KPS on a 1500×1086 frame: 29 faces, each 36–46px wide (median 41px)</figcaption>
 </figure>
 
@@ -185,20 +184,22 @@ faces = detector.detect(image)
 
 | Variant | Size | Easy | Medium | Hard |
 |---------|------|------|--------|------|
-| **DEFAULT** :material-check-circle: | 7.0 MB | 92.2% | 91.1% | 78.2% |
+| DEFAULT <Badge type="tip" text="default" /> | 7.0 MB | 92.2% | 91.1% | 78.2% |
 
-!!! note "Benchmark schema"
-    Scores are WIDER FACE val with single inference on the original image (SIO).
-    With multi-scale and flip testing the [original repo](https://github.com/Star-Clouds/CenterFace)
-    reports 93.5% / 92.4% / 87.5%.
+::: info Benchmark schema
+Scores are WIDER FACE val with single inference on the original image (SIO).
+With multi-scale and flip testing the [original repo](https://github.com/Star-Clouds/CenterFace)
+reports 93.5% / 92.4% / 87.5%.
+:::
 
-!!! warning "Limitations"
-    - **Landmark precision**: landmarks are decoded from a single coarse feature-map cell
-      per face, so they are less precise than SCRFD or RetinaFace (roughly 5% of box size
-      deviation on upright faces). For alignment-critical recognition, prefer SCRFD/RetinaFace.
-    - **Rotated faces**: detection recall and landmark accuracy drop faster than SCRFD as
-      in-plane rotation increases (noticeable beyond ~20-30 degrees). Best suited for
-      roughly upright faces (webcams, portraits, surveillance).
+::: warning Limitations
+- **Landmark precision**: landmarks are decoded from a single coarse feature-map cell
+  per face, so they are less precise than SCRFD or RetinaFace (roughly 5% of box size
+  deviation on upright faces). For alignment-critical recognition, prefer SCRFD/RetinaFace.
+- **Rotated faces**: detection recall and landmark accuracy drop faster than SCRFD as
+  in-plane rotation increases (noticeable beyond ~20-30 degrees). Best suited for
+  roughly upright faces (webcams, portraits, surveillance).
+:::
 
 ### Configuration
 
@@ -248,11 +249,12 @@ detector = YOLOv5Face(model_name=YOLOv5FaceWeights.YOLOV5M)
 | Variant | Size | Easy | Medium | Hard |
 |---------|------|------|--------|------|
 | YOLOV5N | 11 MB | 93.6% | 91.5% | 80.5% |
-| **YOLOV5S** :material-check-circle: | 28 MB | 94.3% | 92.6% | 83.2% |
+| YOLOV5S <Badge type="tip" text="default" /> | 28 MB | 94.3% | 92.6% | 83.2% |
 | YOLOV5M | 82 MB | 95.3% | 93.8% | 85.3% |
 
-!!! note "Fixed Input Size"
-    YOLOv5-Face uses a fixed input size of 640×640.
+::: info Fixed Input Size
+YOLOv5-Face uses a fixed input size of 640×640.
+:::
 
 ### Configuration
 
@@ -297,10 +299,11 @@ detector = YOLOv8Face(model_name=YOLOv8FaceWeights.YOLOV8N)
 | Variant | Size | Easy | Medium | Hard |
 |---------|------|------|--------|------|
 | YOLOV8_LITE_S | 7.4 MB | 93.4% | 91.2% | 78.6% |
-| **YOLOV8N** :material-check-circle: | 12 MB | 94.6% | 92.3% | 79.6% |
+| YOLOV8N <Badge type="tip" text="default" /> | 12 MB | 94.6% | 92.3% | 79.6% |
 
-!!! note "Fixed Input Size"
-    YOLOv8-Face uses a fixed input size of 640×640.
+::: info Fixed Input Size
+YOLOv8-Face uses a fixed input size of 640×640.
+:::
 
 ### Configuration
 
@@ -415,6 +418,11 @@ draw_detections(
 
 cv2.imwrite("result.jpg", image)
 ```
+
+<figure>
+  <img src="@figures/detection.jpg" alt="Face Detection">
+  <figcaption>SCRFD detection with corner-style bounding boxes and 5-point landmarks</figcaption>
+</figure>
 
 ---
 

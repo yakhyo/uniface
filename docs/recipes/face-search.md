@@ -54,10 +54,11 @@ python tools/search.py --reference ref.jpg --source 0  # webcam
 For identifying faces against a database of many known people, use the
 [`FAISS`](../modules/stores.md) vector store.
 
-!!! info "Install extra"
-    ```bash
-    pip install faiss-cpu
-    ```
+::: info Install extra
+```bash
+pip install faiss-cpu
+```
+:::
 
 ### Build an index
 

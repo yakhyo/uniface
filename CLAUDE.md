@@ -78,7 +78,7 @@ uniface/            # Main package
 tests/              # Unit tests
 tools/              # CLI scripts
 examples/           # Jupyter notebooks (outputs are auto-stripped)
-docs/               # MkDocs documentation
+docs/               # VitePress documentation site (preview: cd docs && npm install && npm run dev)
 ```
 
 ## Key Conventions

@@ -238,7 +238,7 @@ def visualize_analysis(image_path, output_path):
         face_crop = image[y1:y2, x1:x2]
         if face_crop.size > 0:
             gaze_result = gaze.estimate(face_crop)
-            draw_gaze(canvas, face.bbox, gaze_result.pitch, gaze_result.yaw)
+            draw_gaze(canvas, face.bbox, gaze_result.pitch, gaze_result.yaw, landmarks=face.landmarks)
 
         # Confidence
         conf_label = f"{face.confidence:.0%}"

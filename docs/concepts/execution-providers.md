@@ -52,9 +52,10 @@ All **ONNX-based** model classes accept the `providers` parameter:
 - Anti-Spoofing: `MiniFASNet`
 - Quality: `EDifFIQA`
 
-!!! note "Non-ONNX components"
-    - **Emotion** uses TorchScript and selects its device automatically (`mps` / `cuda` / `cpu`). It does **not** accept the `providers` parameter.
-    - **BlurFace** is a pure OpenCV utility and does not load any model.
+::: info Non-ONNX components
+- **Emotion** uses TorchScript and selects its device automatically (`mps` / `cuda` / `cpu`). It does **not** accept the `providers` parameter.
+- **BlurFace** is a pure OpenCV utility and does not load any model.
+:::
 
 ---
 
@@ -69,23 +70,17 @@ print("Available providers:", providers)
 
 **Example outputs:**
 
-=== "macOS (Apple Silicon)"
-
-    ```
-    ['CoreMLExecutionProvider', 'AzureExecutionProvider', 'CPUExecutionProvider']
-    ```
-
-=== "Linux (NVIDIA GPU)"
-
-    ```
-    ['CUDAExecutionProvider', 'CPUExecutionProvider']
-    ```
-
-=== "Windows (CPU)"
-
-    ```
-    ['CPUExecutionProvider']
-    ```
+::: code-group
+```text [macOS (Apple Silicon)]
+['CoreMLExecutionProvider', 'AzureExecutionProvider', 'CPUExecutionProvider']
+```
+```text [Linux (NVIDIA GPU)]
+['CUDAExecutionProvider', 'CPUExecutionProvider']
+```
+```text [Windows (CPU)]
+['CPUExecutionProvider']
+```
+:::
 
 ---
 
@@ -106,10 +101,11 @@ python -c "import platform; print(platform.machine())"
 # Should show: arm64
 ```
 
-!!! tip "Performance"
-    Apple Silicon Macs use CoreML automatically, except for SCRFD, which runs on the CPU. The gain
-    depends on the model: the default RetinaFace was faster with
-    `providers=['CPUExecutionProvider']`. Time both on your own machine.
+::: tip Performance
+Apple Silicon Macs use CoreML automatically, except for SCRFD, which runs on the CPU. The gain
+depends on the model: the default RetinaFace was faster with
+`providers=['CPUExecutionProvider']`. Time both on your own machine.
+:::
 
 ---
 

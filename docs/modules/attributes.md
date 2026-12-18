@@ -2,10 +2,7 @@
 
 Facial attribute analysis for age, gender, race, emotion, and face state detection (eye openness, glasses, mask).
 
-<figure markdown="span">
-  ![Predicted age group and sex](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/demography.jpg){ width="100%" }
-  <figcaption>FairFace: predicted age group and sex, ordered youngest to oldest</figcaption>
-</figure>
+<DemoVideo name="attributes" label="Emotion, age and gender predicted on video" />
 
 ---
 
@@ -57,6 +54,11 @@ result.race       # None (not provided by this model)
 
 ## FairFace
 
+<figure>
+  <img src="@figures/demography.jpg" alt="Predicted age group and sex">
+  <figcaption>FairFace: predicted age group and sex, ordered youngest to oldest</figcaption>
+</figure>
+
 Predicts gender, age group, and race with balanced demographics.
 
 ### Basic Usage
@@ -101,12 +103,13 @@ result.race       # Race/ethnicity label
 | Indian |
 | Middle Eastern |
 
-!!! note "AgeGender and FairFace on the same photographs"
+::: info AgeGender and FairFace on the same photographs
 
-    On four subjects spanning child to elderly, both models ordered the ages correctly:
-    `AgeGender` returned 3, 24, 54 and 72, and FairFace returned 3-9, 20-29, 40-49 and 60-69.
-    They disagreed on the child's gender. Use `AgeGender` for an exact number and FairFace for
-    an age bucket with race.
+On four subjects spanning child to elderly, both models ordered the ages correctly:
+`AgeGender` returned 3, 24, 54 and 72, and FairFace returned 3-9, 20-29, 40-49 and 60-69.
+They disagreed on the child's gender. Use `AgeGender` for an exact number and FairFace for
+an age bucket with race.
+:::
 
 ### Age Groups
 
@@ -126,18 +129,19 @@ result.race       # Race/ethnicity label
 
 ## Emotion
 
-<figure markdown="span">
-  ![Emotion classes](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/emotion.jpg){ width="100%" }
+<figure>
+  <img src="@figures/emotion.jpg" alt="Emotion classes">
   <figcaption>AffectNet-8: one subject per predicted class</figcaption>
 </figure>
 
 Predicts facial emotions. Requires PyTorch.
 
-!!! warning "Optional Dependency"
-    Emotion detection requires PyTorch. Install with:
-    ```bash
-    pip install torch
-    ```
+::: warning Optional Dependency
+Emotion detection requires PyTorch. Install with:
+```bash
+pip install torch
+```
+:::
 
 ### Basic Usage
 
@@ -159,30 +163,30 @@ for face in faces:
 
 ### Emotion Classes
 
-=== "7-Class (AFFECNET7)"
+**7-Class (AFFECNET7)**
 
-    | Label |
-    |-------|
-    | Neutral |
-    | Happy |
-    | Sad |
-    | Surprise |
-    | Fear |
-    | Disgust |
-    | Angry |
+| Label |
+|-------|
+| Neutral |
+| Happy |
+| Sad |
+| Surprise |
+| Fear |
+| Disgust |
+| Angry |
 
-=== "8-Class (AFFECNET8)"
+**8-Class (AFFECNET8)**
 
-    | Label |
-    |-------|
-    | Neutral |
-    | Happy |
-    | Sad |
-    | Surprise |
-    | Fear |
-    | Disgust |
-    | Angry |
-    | Contempt |
+| Label |
+|-------|
+| Neutral |
+| Happy |
+| Sad |
+| Surprise |
+| Fear |
+| Disgust |
+| Angry |
+| Contempt |
 
 ### Model Variants
 
@@ -203,15 +207,16 @@ emotion = Emotion(model_name=EmotionWeights.AFFECNET8)
 
 Predicts five independent binary face states from a face crop: left/right eye openness, eyeglasses, face mask, and sunglasses. Based on Qualcomm's [Facial-Attribute-Detection](https://github.com/qualcomm/ai-hub-models/tree/main/src/qai_hub_models/models/face_attrib_net) model.
 
-<figure markdown="span">
-  ![Face Attribute Detection](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states.jpg){ width="100%" }
-  <figcaption>Face state prediction: per-attribute True/False with probabilities</figcaption>
+<figure>
+  <img src="@figures/face_states.jpg" alt="Face Attribute Detection">
+  <figcaption>Face state prediction: a probability per attribute, with the True ones (0.5 and above) highlighted</figcaption>
 </figure>
 
-!!! warning "Multi-label output"
-    The five values come from independent binary heads: they do not sum to 1 and
-    several can be high at once (a face can wear both sunglasses and a mask).
-    Threshold each attribute separately; never `argmax`.
+::: warning Multi-label output
+The five values come from independent binary heads: they do not sum to 1 and
+several can be high at once (a face can wear both sunglasses and a mask).
+Threshold each attribute separately; never `argmax`.
+:::
 
 ### Basic Usage
 
@@ -246,8 +251,8 @@ result.as_dict()            # name -> probability mapping
 result.labels(threshold)    # names of attributes above the threshold
 ```
 
-<figure markdown="span">
-  ![Five face states across five subjects](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states_alt.jpg){ width="100%" }
+<figure>
+  <img src="@figures/face_states_alt.jpg" alt="Five face states across five subjects">
   <figcaption>The five heads are independent, so more than one can fire. The sunglasses face reads <code>sunglasses</code> True with both eyes False, because the lenses hide the eyes</figcaption>
 </figure>
 
@@ -357,13 +362,14 @@ cv2.imwrite("attributes.jpg", image)
 
 ## Accuracy Notes
 
-!!! note "Model Limitations"
-    - **AgeGender**: Trained on CelebA; accuracy varies by demographic
-    - **FairFace**: Trained for balanced demographics; better cross-racial accuracy
-    - **Emotion**: Accuracy depends on facial expression clarity
-    - **FaceAttribNet**: Trained by Qualcomm on a proprietary dataset; tinted eyeglasses may register as sunglasses
+::: info Model Limitations
+- **AgeGender**: Trained on CelebA; accuracy varies by demographic
+- **FairFace**: Trained for balanced demographics; better cross-racial accuracy
+- **Emotion**: Accuracy depends on facial expression clarity
+- **FaceAttribNet**: Trained by Qualcomm on a proprietary dataset; tinted eyeglasses may register as sunglasses
 
-    Always test on your specific use case and consider cultural context.
+Always test on your specific use case and consider cultural context.
+:::
 
 ---
 

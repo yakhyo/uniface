@@ -172,7 +172,7 @@ When adding a new model or feature:
 3. **Export in `__init__.py`** files at both module and package levels
 4. **Write tests** in `tests/` directory
 5. **Add example usage** in `tools/` or update existing notebooks
-6. **Update documentation** if needed
+6. **Update documentation** if needed: pages live in `docs/` (a VitePress site); preview them with `cd docs && npm install && npm run dev` (Node 18 or newer)
 
 ## Examples
 

@@ -65,11 +65,12 @@ detector = RetinaFace(input_size=(640, 640))
 detector = RetinaFace(input_size=(1280, 1280))
 ```
 
-!!! tip "Dynamic Size"
-    For RetinaFace, enable dynamic input for variable image sizes:
-    ```python
-    detector = RetinaFace(dynamic_size=True)
-    ```
+::: tip Dynamic Size
+For RetinaFace, enable dynamic input for variable image sizes:
+```python
+detector = RetinaFace(dynamic_size=True)
+```
+:::
 
 ---
 

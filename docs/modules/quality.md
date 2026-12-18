@@ -4,13 +4,18 @@ Face image quality assessment predicts a single scalar score from an aligned fac
 
 UniFace ships [eDifFIQA](https://github.com/yakhyo/face-image-quality-assessment), which ranks first on the NIST [FATE-Quality](https://pages.nist.gov/frvt/html/frvt_quality.html) Kiosk-to-Entry track with the L variant.
 
+<figure>
+  <img src="@figures/quality.jpg" alt="Face quality ranking">
+  <figcaption>eDifFIQA(L): faces from one photograph, ranked worst to best</figcaption>
+</figure>
+
 ---
 
 ## Available Models
 
 | Variant | Backbone | Params | Size |
 |---------|----------|--------|------|
-| **eDifFIQA-T** :material-check-circle: | MobileFaceNet | 1.7M | 6.6 MB |
+| eDifFIQA-T <Badge type="tip" text="default" /> | MobileFaceNet | 1.7M | 6.6 MB |
 | eDifFIQA-S | IResNet-18 | 24.6M | 93.7 MB |
 | eDifFIQA-M | IResNet-50 | 44.1M | 168.3 MB |
 | eDifFIQA-L | IResNet-100 | 65.7M | 250.6 MB |
@@ -18,11 +23,6 @@ UniFace ships [eDifFIQA](https://github.com/yakhyo/face-image-quality-assessment
 All variants take an aligned 112x112 face crop and output a scalar score in roughly [0, 1].
 
 ---
-
-<figure markdown="span">
-  ![Face quality ranking](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/quality.jpg){ width="100%" }
-  <figcaption>eDifFIQA(L): faces from one photograph, ranked worst to best</figcaption>
-</figure>
 
 ## Basic Usage
 
@@ -50,8 +50,9 @@ for face in faces:
 result = quality.score_aligned(aligned_face)
 ```
 
-!!! tip "Detector threshold"
-    SCRFD's default `confidence_threshold` is 0.5, which can miss tightly-cropped or partial faces — exactly the cases you want quality scoring to surface. Drop it to ~0.3 for quality use cases.
+::: tip Detector threshold
+SCRFD's default `confidence_threshold` is 0.5, which can miss tightly-cropped or partial faces — exactly the cases you want quality scoring to surface. Drop it to ~0.3 for quality use cases.
+:::
 
 ---
 

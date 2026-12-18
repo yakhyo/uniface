@@ -2,15 +2,7 @@
 
 Face parsing segments faces into semantic components or face regions.
 
-<figure markdown="span">
-  ![Face Parsing](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/parsing.jpg){ width="100%" }
-  <figcaption>BiSeNet face parsing with 19 semantic component classes</figcaption>
-</figure>
-
-<figure markdown="span">
-  ![Face Segmentation](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/segmentation.jpg){ width="100%" }
-  <figcaption>XSeg face region segmentation mask</figcaption>
-</figure>
+<DemoVideo name="parsing" label="Face parsing on video, coloring each face region" />
 
 ---
 
@@ -18,7 +10,7 @@ Face parsing segments faces into semantic components or face regions.
 
 | Model | Backbone | Size | Output |
 |-------|----------|------|--------|
-| **BiSeNet ResNet18** :material-check-circle: | ResNet18 | 51 MB | 19 classes |
+| BiSeNet ResNet18 <Badge type="tip" text="default" /> | ResNet18 | 51 MB | 19 classes |
 | BiSeNet ResNet34 | ResNet34 | 89 MB | 19 classes |
 | SegFormer-B0 | MiT-B0 | 15 MB | 19 classes |
 | SegFormer-B1 | MiT-B1 | 53 MB | 19 classes |
@@ -54,6 +46,11 @@ cv2.imwrite("parsed.jpg", vis_result)
 ---
 
 ## 19 Facial Component Classes
+
+<figure>
+  <img src="@figures/parsing.jpg" alt="Face Parsing">
+  <figcaption>SegFormer B2 face parsing with 19 semantic component classes</figcaption>
+</figure>
 
 | ID | Class | ID | Class |
 |----|-------|----|-------|
@@ -98,9 +95,9 @@ parser = SegFormer(model_name=SegFormerWeights.B2)
 
 | Model | Variant | Params | Size | LaPa F1 |
 |-------|---------|--------|------|---------|
-| BiSeNet | **RESNET18** :material-check-circle: | 13.3M | 51 MB | 74.7 |
+| BiSeNet | RESNET18 <Badge type="tip" text="default" /> | 13.3M | 51 MB | 74.7 |
 | BiSeNet | RESNET34 | 24.1M | 89 MB | 75.0 |
-| SegFormer | **B0** :material-check-circle: | 3.7M | 15 MB | 75.9 |
+| SegFormer | B0 <Badge type="tip" text="default" /> | 3.7M | 15 MB | 75.9 |
 | SegFormer | B1 | 13.7M | 53 MB | 77.1 |
 | SegFormer | B2 | 27.4M | 106 MB | 77.8 |
 
@@ -108,8 +105,9 @@ LaPa F1 is the mean F1 over brows, eyes, nose, lips and mouth on the 2,000 LaPa 
 
 SegFormer is smaller but not faster. On CPU, B0 is about 2.5x slower than BiSeNet ResNet18 per face, B1 about 3x and B2 about 6x. On a GPU, B0 and ResNet18 run at about the same speed.
 
-!!! warning "Non-commercial weights"
-    The BiSeNet and SegFormer weights are for non-commercial use only. See [Licenses & Attribution](../license-attribution.md#face-parsing).
+::: warning Non-commercial weights
+The BiSeNet and SegFormer weights are for non-commercial use only. See [Licenses & Attribution](../license-attribution.md#face-parsing).
+:::
 
 ---
 
@@ -281,9 +279,9 @@ vis_result = vis_parsing_maps(
 
 ## XSeg
 
-<figure markdown="span">
-  ![XSeg on an occluded face](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/segmentation_occluded.jpg){ width="100%" }
-  <figcaption>An occluded face: only the exposed region is masked</figcaption>
+<figure>
+  <img src="@figures/segmentation.jpg" alt="Face Segmentation">
+  <figcaption>XSeg face region segmentation mask</figcaption>
 </figure>
 
 XSeg outputs a mask for face regions. Unlike BiSeNet which works on bbox crops, XSeg requires 5-point landmarks for face alignment.
@@ -306,6 +304,11 @@ for face in faces:
         mask = parser.parse(image, landmarks=face.landmarks)
         print(f"Mask shape: {mask.shape}")  # (H, W), values in [0, 1]
 ```
+
+<figure>
+  <img src="@figures/segmentation_occluded.jpg" alt="XSeg on an occluded face">
+  <figcaption>An occluded face: only the exposed region is masked</figcaption>
+</figure>
 
 ### Parameters
 

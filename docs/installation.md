@@ -21,17 +21,14 @@ UniFace exposes them as separate, mutually exclusive extras so you install exact
 
 ## Quick Install
 
-=== "CPU / Apple Silicon"
-
-    ```bash
-    pip install "uniface[cpu]"
-    ```
-
-=== "NVIDIA GPU (CUDA)"
-
-    ```bash
-    pip install "uniface[gpu]"
-    ```
+::: code-group
+```bash [CPU / Apple Silicon]
+pip install "uniface[cpu]"
+```
+```bash [NVIDIA GPU (CUDA)]
+pip install "uniface[gpu]"
+```
+:::
 
 ---
 
@@ -46,9 +43,10 @@ built in since version 1.13. No additional setup is needed for CoreML accelerati
 pip install "uniface[cpu]"
 ```
 
-!!! tip "Native Performance"
-    `onnxruntime` 1.13+ includes ARM64 optimizations out of the box.
-    UniFace automatically detects and enables `CoreMLExecutionProvider` on Apple Silicon.
+::: tip Native Performance
+`onnxruntime` 1.13+ includes ARM64 optimizations out of the box.
+UniFace automatically detects and enables `CoreMLExecutionProvider` on Apple Silicon.
+:::
 
 Verify ARM64 installation:
 
@@ -74,9 +72,10 @@ This installs `onnxruntime-gpu`, which includes both `CUDAExecutionProvider` and
 - CUDA 13.x and cuDNN 9.x for the current `onnxruntime-gpu` from PyPI (1.27 and newer)
 - An older CUDA 12.x setup needs a matching older `onnxruntime-gpu`
 
-!!! info "CUDA Compatibility"
-    See the [ONNX Runtime GPU compatibility matrix](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html)
-    for matching CUDA and cuDNN versions.
+::: info CUDA Compatibility
+See the [ONNX Runtime GPU compatibility matrix](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html)
+for matching CUDA and cuDNN versions.
+:::
 
 Verify GPU installation:
 

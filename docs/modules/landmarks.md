@@ -2,10 +2,7 @@
 
 Facial landmark detection provides precise localization of facial features.
 
-<figure markdown="span">
-  ![106-Point Landmarks](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/landmarks.jpg){ width="100%" }
-  <figcaption>106-point (2d106det), 98-point and 68-point (PIPNet) on the same face</figcaption>
-</figure>
+<DemoVideo name="landmarks" label="Facial landmarks following a face on video" />
 
 ---
 
@@ -19,9 +16,15 @@ Facial landmark detection provides precise localization of facial features.
 | **FaceMesh** (`V1_468`) | 468 (3D) | 2.4 MB |
 | **FaceMesh** (`V2_478`) | 478 (3D, with irises) | 4.6 MB |
 
-!!! info "5-Point Landmarks"
-    Basic 5-point landmarks are included with all detection models (RetinaFace, SCRFD, CenterFace, YOLOv5-Face, YOLOv8-Face).
-    BlazeFace is the exception — it returns 6 MediaPipe keypoints instead; see [Detection](detection.md#blazeface).
+<figure>
+  <img src="@figures/landmarks.jpg" alt="106-Point Landmarks">
+  <figcaption>106-point (2d106det), 98-point and 68-point (PIPNet) on the same face</figcaption>
+</figure>
+
+::: info 5-Point Landmarks
+Basic 5-point landmarks are included with all detection models (RetinaFace, SCRFD, CenterFace, YOLOv5-Face, YOLOv8-Face).
+BlazeFace is the exception — it returns 6 MediaPipe keypoints instead; see [Detection](detection.md#blazeface).
+:::
 
 ---
 
@@ -134,10 +137,7 @@ WFLW variant or the 106-point model.
 
 ## Face Mesh (468 or 478 points, 3D)
 
-<figure markdown="span">
-  ![Face mesh](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_mesh.jpg){ width="100%" }
-  <figcaption>468 beside 478 points, as landmarks above and as the full tessellation below. The 478 variant adds the iris points, in red</figcaption>
-</figure>
+<DemoVideo name="face-mesh" label="Dense face mesh following a face on video" />
 
 Google MediaPipe's dense mesh. Unlike the other landmarkers it returns **3D** points
 and a face-presence score, and it processes every face in an image in a single batched
@@ -233,9 +233,15 @@ draw_mesh(image, results[0].landmarks, mode='full')    # dense 2556-edge tessell
 draw_mesh(image, results[0].landmarks, mode='points')  # points only
 ```
 
-!!! tip "Use `partial` or `points` for video"
-    `mode='full'` issues 2556 line draws per face. It is the most detailed view but
-    noticeably slower — prefer the other two for real-time work.
+<figure>
+  <img src="@figures/face_mesh.jpg" alt="Face mesh">
+  <figcaption>468 beside 478 points, as landmarks above and as the full tessellation below. The 478 variant adds the iris points, in red</figcaption>
+</figure>
+
+::: tip Use `partial` or `points` for video
+`mode='full'` issues 2556 line draws per face. It is the most detailed view but
+noticeably slower — prefer the other two for real-time work.
+:::
 
 ### Notes
 
