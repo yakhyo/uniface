@@ -2,8 +2,9 @@
 
 Blur faces in real-time video streams for privacy protection.
 
-!!! note "Work in Progress"
-    This page contains example code patterns. Test thoroughly before using in production.
+::: info Work in Progress
+This page contains example code patterns. Test thoroughly before using in production.
+:::
 
 ---
 

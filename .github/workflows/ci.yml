@@ -111,3 +111,27 @@ jobs:
           name: dist-python-${{ github.sha }}
           path: dist/
           retention-days: 7
+
+  # The release pipeline deploys the docs only after the PyPI upload, so a broken link must fail here first
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Install dependencies
+        working-directory: docs
+        run: npm ci
+
+      - name: Build docs
+        working-directory: docs
+        run: npm run build

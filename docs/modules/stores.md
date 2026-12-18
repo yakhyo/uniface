@@ -2,10 +2,11 @@
 
 FAISS-backed vector store for fast similarity search over embeddings.
 
-!!! info "Optional dependency"
-    ```bash
-    pip install faiss-cpu
-    ```
+::: info Optional dependency
+```bash
+pip install faiss-cpu
+```
+:::
 
 ---
 

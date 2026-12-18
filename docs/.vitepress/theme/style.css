@@ -1,0 +1,656 @@
+/* Announcement bar (layout-top slot) */
+.has-announcement {
+  --vp-layout-top-height: 40px;
+}
+
+.announcement {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--vp-z-index-layout-top);
+  height: var(--vp-layout-top-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 48px;
+  background: var(--vp-c-brand-3);
+  color: var(--vp-c-white);
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.announcement a:hover {
+  text-decoration: underline;
+}
+
+.announcement button {
+  position: absolute;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  line-height: 1;
+  color: inherit;
+}
+
+@media (max-width: 640px) {
+  .has-announcement {
+    --vp-layout-top-height: 56px;
+  }
+
+  .announcement {
+    font-size: 13px;
+  }
+}
+
+/* Figures */
+.vp-doc figure {
+  margin: 16px 0;
+  text-align: center;
+}
+
+.vp-doc figure img {
+  margin: 0 auto;
+  border-radius: 8px;
+}
+
+.vp-doc figcaption {
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--vp-c-text-2);
+}
+
+/* Tables: horizontal rules only, the full column wide, numbers right-aligned. config.mts wraps each table in
+   .table-wrap, marks short cells .nowrap and number columns .num. */
+/* The rules reach 12px past the column on each side and the outer cells pad 12px, so the text lines up with the
+   paragraphs and a tinted row fills exactly the width of the rules */
+.vp-doc .table-wrap {
+  margin: 24px -12px;
+  overflow-x: auto;
+}
+
+.vp-doc .table-wrap table {
+  display: table;
+  width: 100%;
+  margin: 0;
+}
+
+.vp-doc tr,
+.vp-doc tr:nth-child(2n) {
+  border: 0;
+  background-color: transparent;
+}
+
+.vp-doc th,
+.vp-doc td {
+  border: 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+  padding: 10px 18px 10px 0;
+}
+
+.vp-doc th:first-child,
+.vp-doc td:first-child {
+  padding-left: 12px;
+}
+
+.vp-doc th:last-child,
+.vp-doc td:last-child {
+  padding-right: 12px;
+}
+
+.vp-doc th {
+  border-bottom-color: var(--vp-c-text-3);
+  background-color: transparent;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.vp-doc td {
+  font-variant-numeric: tabular-nums;
+}
+
+.vp-doc td.nowrap {
+  white-space: nowrap;
+}
+
+.vp-doc .num {
+  text-align: right;
+}
+
+/* A right-aligned number would otherwise end hard against the text of the column after it */
+.vp-doc .num + :not(.num) {
+  padding-left: 20px;
+}
+
+/* The default model: its name carries <Badge type="tip" text="default" />, shown as a small plain label, and its row
+   is tinted, edge to edge like the rules, which stay drawn */
+.vp-doc tr:has(.VPBadge.tip) td {
+  background-color: var(--vp-c-brand-soft);
+}
+
+.vp-doc td:has(> .VPBadge) {
+  white-space: nowrap;
+}
+
+.vp-doc td .VPBadge {
+  margin-left: 6px;
+  border-color: transparent;
+  padding: 0;
+  background: none;
+  color: var(--vp-c-brand-1);
+  font-size: 12px;
+  line-height: inherit;
+  vertical-align: baseline;
+  transform: none;
+}
+
+/* Brand Assets page */
+.brand-button {
+  display: inline-block;
+  padding: 0 20px;
+  border-radius: 20px;
+  line-height: 40px;
+  font-weight: 600;
+  background: var(--vp-button-brand-bg);
+  color: var(--vp-button-brand-text) !important;
+  text-decoration: none !important;
+}
+
+.brand-button:hover {
+  background: var(--vp-button-brand-hover-bg);
+}
+
+.brand-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+}
+
+.brand-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin: 16px 0;
+  padding: 40px 24px;
+  border: 1px solid;
+  border-radius: 12px;
+}
+
+.brand-tile img {
+  max-width: 100%;
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+/* Architecture diagram on concepts/overview.md */
+.pipeline {
+  margin: 24px 0;
+}
+
+.pipeline-row {
+  display: grid;
+  gap: 12px;
+}
+
+.pipeline-row.split {
+  grid-template-columns: 3fr 1fr;
+}
+
+.pipeline-row.outputs {
+  grid-template-columns: 1fr 1fr;
+}
+
+.pipeline-node {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-c-bg-soft);
+  padding: 12px 16px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.pipeline-node strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+
+.pipeline-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pipeline-chips span {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  background: var(--vp-c-bg);
+  padding: 2px 12px;
+  font-size: 13px;
+}
+
+.pipeline-arrows span {
+  text-align: center;
+  color: var(--vp-c-text-3);
+  font-size: 18px;
+  line-height: 32px;
+}
+
+/* Phones keep the branches side by side: stacked, Matting would read as a step before Detection */
+@media (max-width: 640px) {
+  .pipeline-row.split {
+    grid-template-columns: 2fr 1fr;
+  }
+
+  .pipeline-node {
+    padding: 10px;
+    font-size: 13px;
+  }
+}
+
+/* Nav: bigger logo and name than VitePress's 24px / 16px */
+:root {
+  --vp-nav-logo-height: 32px;
+}
+
+.VPNavBar .VPNavBarTitle .title {
+  font-size: 20px;
+}
+
+/* Search box: VitePress leaves #local-search content-sized, so the box is
+   short. Let it fill the space the nav leaves, capped on wide screens. */
+@media (min-width: 768px) {
+  .VPNavBarSearch #local-search {
+    flex: 1;
+    max-width: 17.5rem;
+  }
+
+  .VPNavBarSearch .DocSearch-Button-Keys {
+    margin-left: auto;
+  }
+}
+
+/* Site footer (theme/SiteFooter.vue) */
+.site-footer {
+  border-top: 1px solid var(--vp-c-gutter);
+  padding: 48px 24px 32px;
+}
+
+.site-footer-main,
+.site-footer-bottom {
+  max-width: 1152px;
+  margin: 0 auto;
+}
+
+.site-footer-main {
+  display: grid;
+  gap: 32px;
+}
+
+.site-footer-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--vp-c-text-1);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.site-footer-logo {
+  height: 32px;
+}
+
+.site-footer-brand p {
+  margin-top: 8px;
+  max-width: 280px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.site-footer-columns {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 32px 24px;
+}
+
+.site-footer-title {
+  margin-bottom: 12px;
+  color: var(--vp-c-text-1);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.site-footer-columns ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer-columns a {
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  transition: color 0.25s;
+}
+
+.site-footer-columns a:hover {
+  color: var(--vp-c-brand-1);
+}
+
+.site-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 40px;
+  border-top: 1px solid var(--vp-c-divider);
+  padding-top: 24px;
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+}
+
+@media (min-width: 640px) {
+  .site-footer-columns {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 960px) {
+  .site-footer-main {
+    grid-template-columns: 1fr 2fr;
+  }
+}
+
+/* Landing hero (theme/HeroInfo.vue): wordmark logo in place of the text name, centered */
+.VPHero:not(.has-image) .main {
+  text-align: center;
+}
+
+.VPHero:not(.has-image) .actions {
+  justify-content: center;
+}
+
+.hero-logo .VPImage {
+  margin: 0 auto;
+  width: min(100%, 520px);
+  height: auto;
+}
+
+/* Same sizes as VitePress's own .tagline */
+.hero-tagline {
+  margin: 0 auto;
+  padding-top: 16px;
+  max-width: 576px;
+  color: var(--vp-c-text-2);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 28px;
+}
+
+@media (min-width: 640px) {
+  .hero-tagline {
+    padding-top: 24px;
+    font-size: 20px;
+    line-height: 32px;
+  }
+}
+
+@media (min-width: 960px) {
+  .hero-tagline {
+    font-size: 24px;
+    line-height: 36px;
+  }
+}
+
+/* Landing features: center a short last row (13 cards leave one on its own) */
+.VPHome .VPFeatures .items {
+  justify-content: center;
+}
+
+/* Demo clips on a gray canvas: the landing grid with its intro (theme/DemoReel.vue)
+   and one task per module page (theme/DemoVideo.vue) */
+:root {
+  --demo-canvas: #f4f6f7; /* the SCRFD README demo's canvas */
+  --demo-gap: 4px;
+}
+
+.dark {
+  --demo-canvas: var(--vp-c-bg-soft);
+}
+
+.demo-reel {
+  padding: 0 24px 48px;
+}
+
+.demo-frame {
+  position: relative;
+  margin: 0 auto;
+  max-width: 1024px;
+  overflow: hidden;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--demo-canvas);
+}
+
+.vp-doc .demo-frame {
+  margin-block: 16px;
+}
+
+/* A single clip: a tighter margin than the landing grid, and rounded corners */
+.demo-frame.demo-clip {
+  padding: 8px;
+}
+
+.demo-clip .demo-stage {
+  border-radius: 8px;
+}
+
+.demo-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Height follows the video's width/height attributes, so nothing shifts while it loads */
+.demo-stage video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.demo-covers {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+
+.demo-covers span {
+  background: var(--demo-canvas);
+  transition: opacity 0.4s;
+}
+
+.demo-covers span.open {
+  opacity: 0;
+}
+
+/* Separator centers in the 1920x1080 clip: x 638.5 and 1280.5, y 358.5 and 720.5 */
+.demo-gaps span {
+  position: absolute;
+  background: var(--demo-canvas);
+}
+
+.demo-gaps span:nth-child(-n + 2) {
+  top: 0;
+  bottom: 0;
+  width: var(--demo-gap);
+}
+
+.demo-gaps span:nth-child(n + 3) {
+  left: 0;
+  right: 0;
+  height: var(--demo-gap);
+}
+
+.demo-gaps span:nth-child(1) {
+  left: calc(33.255% - var(--demo-gap) / 2);
+}
+
+.demo-gaps span:nth-child(2) {
+  left: calc(66.693% - var(--demo-gap) / 2);
+}
+
+.demo-gaps span:nth-child(3) {
+  top: calc(33.194% - var(--demo-gap) / 2);
+}
+
+.demo-gaps span:nth-child(4) {
+  top: calc(66.713% - var(--demo-gap) / 2);
+}
+
+.demo-terminal {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--demo-canvas);
+  transition: opacity 0.4s;
+}
+
+.demo-terminal.gone {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.demo-terminal-box {
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  background: var(--vp-code-block-bg);
+  padding: 12px 14px;
+  color: var(--vp-c-text-1);
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.demo-prompt {
+  color: var(--vp-c-text-3);
+}
+
+.demo-cursor {
+  display: inline-block;
+  margin-left: 2px;
+  width: 0.6em;
+  height: 1.1em;
+  vertical-align: text-bottom;
+  background: var(--vp-c-brand-1);
+  animation: demo-blink 1s steps(1) infinite;
+}
+
+@keyframes demo-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.demo-installed {
+  color: var(--vp-c-green-1);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.demo-installed.shown {
+  opacity: 1;
+}
+
+.demo-toggle {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+}
+
+.demo-toggle svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.demo-toggle:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --demo-gap: 8px;
+  }
+
+  .demo-reel {
+    padding: 0 48px 64px;
+  }
+
+  .demo-frame {
+    padding: 32px;
+  }
+
+  .demo-frame.demo-clip {
+    padding: 16px;
+  }
+
+  .demo-terminal-box {
+    padding: 16px 20px;
+    font-size: 14px;
+  }
+
+  .demo-toggle {
+    right: 12px;
+    bottom: 12px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .demo-toggle svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+@media (min-width: 960px) {
+  .demo-reel {
+    padding: 0 64px 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-covers span,
+  .demo-terminal {
+    transition: none;
+  }
+
+  .demo-cursor {
+    animation: none;
+  }
+}

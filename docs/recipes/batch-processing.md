@@ -2,8 +2,9 @@
 
 Process multiple images efficiently.
 
-!!! note "Work in Progress"
-    This page contains example code patterns. Test thoroughly before using in production.
+::: info Work in Progress
+This page contains example code patterns. Test thoroughly before using in production.
+:::
 
 ---
 

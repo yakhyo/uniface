@@ -41,10 +41,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source srcset="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" type="image/avif">
-    <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.webp" width="100%" alt="UniFace videoda yuzni aniqlash, nuqtalar, yuz to'ri, kuzatish, tanish, atributlar, bosh holati, yuzni qismlarga ajratish va anonimlashtirishni bajarmoqda">
-  </picture>
+  <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" width="100%" alt="UniFace videoda yuzni aniqlash, nuqtalar, yuz to'ri, kuzatish, tanish, atributlar, bosh holati, yuzni qismlarga ajratish va anonimlashtirishni bajarmoqda">
   <br>
   <sub>O'n beshta vazifadan to'qqiztasi, bitta kutubxonada. Videodagi barcha belgilar UniFace tomonidan kadrma-kadr chizilgan.</sub>
 </p>

@@ -15,7 +15,7 @@ RetinaFace models are trained on the [WIDER FACE](datasets.md#wider-face) datase
 | `MNET_025`   | 0.4M   | 1.7MB | 88.48% | 87.02% | 80.61% |
 | `MNET_050`   | 1.7M   | 6.3MB | 89.42% | 87.97% | 82.40% |
 | `MNET_V1`    | 4.2M   | 16MB  | 90.59% | 89.14% | 84.13% |
-| `MNET_V2` :material-check-circle: | 3.1M   | 12MB  | 91.70% | 91.03% | 86.60% |
+| `MNET_V2` <Badge type="tip" text="default" /> | 3.1M   | 12MB  | 91.70% | 91.03% | 86.60% |
 | `RESNET18`   | 12.0M  | 46MB  | 92.50% | 91.02% | 86.63% |
 | `RESNET34`   | 22.1M  | 84MB  | 94.16% | 93.12% | 88.90% |
 | `RESNET50`   | 27.4M  | 104MB | 94.72%* | 93.67%* | 88.82%* |
@@ -24,10 +24,11 @@ RetinaFace models are trained on the [WIDER FACE](datasets.md#wider-face) datase
 its scores are measured with [widerface_evaluation](https://github.com/yakhyo/widerface_evaluation) rather than quoted
 from the paper. It trails `RESNET34` on Hard despite being ~1.2x the size.*
 
-!!! info "Accuracy & Benchmarks"
-    **Accuracy**: WIDER FACE validation set (Easy/Medium/Hard subsets), multi-scale testing - from [yakhyo/retinaface-pytorch](https://github.com/yakhyo/retinaface-pytorch)
+::: info Accuracy & Benchmarks
+**Accuracy**: WIDER FACE validation set (Easy/Medium/Hard subsets), multi-scale testing - from [yakhyo/retinaface-pytorch](https://github.com/yakhyo/retinaface-pytorch)
 
-    **Speed**: Benchmark on your own hardware using `python tools/detect.py --source <image>`
+**Speed**: Benchmark on your own hardware using `python tools/detect.py --source <image>`
+:::
 
 ---
 
@@ -39,12 +40,13 @@ SCRFD (Sample and Computation Redistribution for Efficient Face Detection) model
 | ---------------- | ------ | ----- | ------ | ------ | ------ |
 | `SCRFD_500M_KPS`   | 0.6M   | 2.5MB | 90.51% | 88.26% | 69.01% |
 | `SCRFD_2_5G_KPS`   | 0.8M   | 3.3MB | 93.75% | 92.14% | 78.12% |
-| `SCRFD_10G_KPS` :material-check-circle: | 4.2M   | 17MB  | 95.28% | 94.19% | 83.24% |
+| `SCRFD_10G_KPS` <Badge type="tip" text="default" /> | 4.2M   | 17MB  | 95.28% | 94.19% | 83.24% |
 
-!!! info "Accuracy & Benchmarks"
-    **Accuracy**: WIDER FACE validation set, single scale at 640 - from [yakhyo/scrfd-pytorch](https://github.com/yakhyo/scrfd-pytorch)
+::: info Accuracy & Benchmarks
+**Accuracy**: WIDER FACE validation set, single scale at 640 - from [yakhyo/scrfd-pytorch](https://github.com/yakhyo/scrfd-pytorch)
 
-    **Speed**: Benchmark on your own hardware using `python tools/detect.py --source <image>`
+**Speed**: Benchmark on your own hardware using `python tools/detect.py --source <image>`
+:::
 
 ---
 
@@ -54,21 +56,23 @@ CenterFace is an anchor-free detector (MobileNetV2 + FPN) that treats faces as c
 
 | Model Name | Size  | Easy   | Medium | Hard   |
 | ---------- | ----- | ------ | ------ | ------ |
-| `DEFAULT` :material-check-circle: | 7.0MB | 92.2%* | 91.1%* | 78.2%* |
+| `DEFAULT` <Badge type="tip" text="default" /> | 7.0MB | 92.2%* | 91.1%* | 78.2%* |
 
 *\* Single inference on the original image (SIO). With multi-scale and flip testing the
 [original repo](https://github.com/Star-Clouds/CenterFace) reports 93.5% / 92.4% / 87.5%.*
 
-!!! info "Accuracy & Benchmarks"
-    **Accuracy**: WIDER FACE validation set - from the [CenterFace repo](https://github.com/Star-Clouds/CenterFace)
+::: info Accuracy & Benchmarks
+**Accuracy**: WIDER FACE validation set - from the [CenterFace repo](https://github.com/Star-Clouds/CenterFace)
 
-    **Speed**: Benchmark on your own hardware using `python tools/detect.py --source <image> --method centerface`
+**Speed**: Benchmark on your own hardware using `python tools/detect.py --source <image> --method centerface`
+:::
 
-!!! note "Input Size"
-    The ONNX model has dynamic spatial dimensions. `input_size` is an upper bound
-    (default 640×640), not a fixed shape: larger images are scaled down to fit and smaller
-    ones are left alone, preserving aspect ratio. Each side is then rounded up to a
-    multiple of 32. Pass `input_size=None` to always run at native resolution, like upstream.
+::: info Input Size
+The ONNX model has dynamic spatial dimensions. `input_size` is an upper bound
+(default 640×640), not a fixed shape: larger images are scaled down to fit and smaller
+ones are left alone, preserving aspect ratio. Each side is then rounded up to a
+multiple of 32. Pass `input_size=None` to always run at native resolution, like upstream.
+:::
 
 ---
 
@@ -79,23 +83,26 @@ MediaPipe's own pipeline. Pairing it with [Face Mesh](#face-mesh-468-or-478-poin
 
 | Model Name | Input | Keypoints | Size |
 | ---------- | ----- | --------- | ---- |
-| `DEFAULT` :material-check-circle: | 128×128 | 6 | 0.5MB |
+| `DEFAULT` <Badge type="tip" text="default" /> | 128×128 | 6 | 0.5MB |
 
-!!! warning "Not for recognition pipelines"
-    BlazeFace emits 6 MediaPipe keypoints (right eye, left eye, nose tip, mouth **center**,
-    right/left ear tragion), not the 5-point alignment template. With no mouth corners they
-    cannot drive face alignment, so `supports_alignment` is `False` and `FaceAnalyzer`
-    disables recognition for it.
+::: warning Not for recognition pipelines
+BlazeFace emits 6 MediaPipe keypoints (right eye, left eye, nose tip, mouth **center**,
+right/left ear tragion), not the 5-point alignment template. With no mouth corners they
+cannot drive face alignment, so `supports_alignment` is `False` and `FaceAnalyzer`
+disables recognition for it.
+:::
 
-!!! note "Short range"
-    Tuned for faces within roughly 2m. Not benchmarked on WIDER FACE, and less accurate
-    than SCRFD or YOLOv8 on small or distant faces. Choose it for its 0.5MB footprint or
-    for MediaPipe parity.
+::: info Short range
+Tuned for faces within roughly 2m. Not benchmarked on WIDER FACE, and less accurate
+than SCRFD or YOLOv8 on small or distant faces. Choose it for its 0.5MB footprint or
+for MediaPipe parity.
+:::
 
-!!! info "Reference"
-    **Paper**: [BlazeFace: Sub-millisecond Neural Face Detection on Mobile GPUs](https://arxiv.org/abs/1907.05047)
+::: info Reference
+**Paper**: [BlazeFace: Sub-millisecond Neural Face Detection on Mobile GPUs](https://arxiv.org/abs/1907.05047)
 
-    **Source**: [yakhyo/mediapipe-face-mesh-onnx](https://github.com/yakhyo/mediapipe-face-mesh-onnx) — ONNX export of Google [MediaPipe](https://github.com/google-ai-edge/mediapipe)
+**Source**: [yakhyo/mediapipe-face-mesh-onnx](https://github.com/yakhyo/mediapipe-face-mesh-onnx) — ONNX export of Google [MediaPipe](https://github.com/google-ai-edge/mediapipe)
+:::
 
 ---
 
@@ -106,16 +113,18 @@ YOLOv5-Face models provide detection with 5-point facial landmarks, trained on [
 | Model Name     | Size | Easy   | Medium | Hard   |
 | -------------- | ---- | ------ | ------ | ------ |
 | `YOLOV5N`    | 11MB | 93.61% | 91.52% | 80.53% |
-| `YOLOV5S` :material-check-circle: | 28MB | 94.33% | 92.61% | 83.15% |
+| `YOLOV5S` <Badge type="tip" text="default" /> | 28MB | 94.33% | 92.61% | 83.15% |
 | `YOLOV5M`    | 82MB | 95.30% | 93.76% | 85.28% |
 
-!!! info "Accuracy & Benchmarks"
-    **Accuracy**: WIDER FACE validation set - from [YOLOv5-Face paper](https://arxiv.org/abs/2105.12931)
+::: info Accuracy & Benchmarks
+**Accuracy**: WIDER FACE validation set - from [YOLOv5-Face paper](https://arxiv.org/abs/2105.12931)
 
-    **Speed**: Benchmark on your own hardware using `python tools/detect.py --source <image>`
+**Speed**: Benchmark on your own hardware using `python tools/detect.py --source <image>`
+:::
 
-!!! note "Fixed Input Size"
-    All YOLOv5-Face models use a fixed input size of 640×640.
+::: info Fixed Input Size
+All YOLOv5-Face models use a fixed input size of 640×640.
+:::
 
 ---
 
@@ -126,15 +135,17 @@ YOLOv8-Face models use anchor-free design with DFL (Distribution Focal Loss) for
 | Model Name       | Size   | Easy   | Medium | Hard   |
 | ---------------- | ------ | ------ | ------ | ------ |
 | `YOLOV8_LITE_S`| 7.4MB  | 93.4%  | 91.2%  | 78.6%  |
-| `YOLOV8N` :material-check-circle: | 12MB   | 94.6%  | 92.3%  | 79.6%  |
+| `YOLOV8N` <Badge type="tip" text="default" /> | 12MB   | 94.6%  | 92.3%  | 79.6%  |
 
-!!! info "Accuracy & Benchmarks"
-    **Accuracy**: WIDER FACE validation set (Easy/Medium/Hard subsets)
+::: info Accuracy & Benchmarks
+**Accuracy**: WIDER FACE validation set (Easy/Medium/Hard subsets)
 
-    **Speed**: Benchmark on your own hardware using `python tools/detect.py --source <image> --method yolov8face`
+**Speed**: Benchmark on your own hardware using `python tools/detect.py --source <image> --method yolov8face`
+:::
 
-!!! note "Fixed Input Size"
-    All YOLOv8-Face models use a fixed input size of 640×640.
+::: info Fixed Input Size
+All YOLOv8-Face models use a fixed input size of 640×640.
+:::
 
 ---
 
@@ -146,17 +157,19 @@ Face recognition using adaptive margin based on image quality.
 
 | Model Name  | Backbone | Dataset     | Size   | IJB-B TAR | IJB-C TAR |
 | ----------- | -------- | ----------- | ------ | --------- | --------- |
-| `IR_18` :material-check-circle: | IR-18    | WebFace4M   | 92 MB  | 93.03%    | 94.99%    |
+| `IR_18` <Badge type="tip" text="default" /> | IR-18    | WebFace4M   | 92 MB  | 93.03%    | 94.99%    |
 | `IR_50`   | IR-50    | WebFace4M   | 166 MB | 95.44%    | 96.98%    |
 | `IR_101`  | IR-101   | WebFace12M  | 249 MB | 96.41%    | 97.66%    |
 
-!!! info "Training Data & Accuracy"
-    **Dataset**: [WebFace4M / WebFace12M](datasets.md#webface4m-webface12m) (4M / 12M images)
+::: info Training Data & Accuracy
+**Dataset**: [WebFace4M / WebFace12M](datasets.md#webface4m-webface12m) (4M / 12M images)
 
-    **Accuracy**: IJB-B and IJB-C benchmarks, TAR@FAR=0.01%
+**Accuracy**: IJB-B and IJB-C benchmarks, TAR@FAR=0.01%
+:::
 
-!!! tip "Key Innovation"
-    AdaFace introduces adaptive margin that adjusts based on image quality, providing better performance on low-quality images compared to fixed-margin approaches.
+::: tip Key Innovation
+AdaFace introduces adaptive margin that adjusts based on image quality, providing better performance on low-quality images compared to fixed-margin approaches.
+:::
 
 
 ---
@@ -167,13 +180,14 @@ Face recognition using additive angular margin loss.
 
 | Model Name  | Backbone  | Params | Size  | LFW    | CFP-FP | AgeDB-30 | IJB-C |
 | ----------- | --------- | ------ | ----- | ------ | ------ | -------- | ----- |
-| `MNET` :material-check-circle: | MobileNet | 3.4M   | 13MB  | 99.70% | 98.00% | 96.58%   | 95.02% |
+| `MNET` <Badge type="tip" text="default" /> | MobileNet | 3.4M   | 13MB  | 99.70% | 98.00% | 96.58%   | 95.02% |
 | `RESNET`  | ResNet50  | 43.6M  | 166MB | 99.83% | 99.33% | 98.23%   | 97.25% |
 
-!!! info "Training Data"
-    **Dataset**: Trained on [WebFace600K](datasets.md#webface600k) (about 600K identities)
+::: info Training Data
+**Dataset**: Trained on [WebFace600K](datasets.md#webface600k) (about 600K identities)
 
-    **Accuracy**: IJB-C accuracy reported as TAR@FAR=1e-4
+**Accuracy**: IJB-C accuracy reported as TAR@FAR=1e-4
+:::
 
 ---
 
@@ -184,14 +198,15 @@ Lightweight face recognition models with MobileNet backbones.
 | Model Name        | Backbone         | Params | Size | LFW    | CALFW  | CPLFW  | AgeDB-30 |
 | ----------------- | ---------------- | ------ | ---- | ------ | ------ | ------ | -------- |
 | `MNET_025`      | MobileNetV1 0.25 | 0.36M  | 1.4MB | 98.76% | 92.02% | 82.37% | 90.02%   |
-| `MNET_V2` :material-check-circle:    | MobileNetV2      | 2.29M  | 8.7MB | 99.55% | 94.87% | 86.89% | 95.16%   |
+| `MNET_V2` <Badge type="tip" text="default" />    | MobileNetV2      | 2.29M  | 8.7MB | 99.55% | 94.87% | 86.89% | 95.16%   |
 | `MNET_V3_SMALL` | MobileNetV3-S    | 1.25M  | 4.8MB | 99.30% | 93.77% | 85.29% | 92.79%   |
 | `MNET_V3_LARGE` | MobileNetV3-L    | 3.52M  | 13MB | 99.53% | 94.56% | 86.79% | 95.13%   |
 
-!!! info "Training Data"
-    **Dataset**: Trained on [MS1MV2](datasets.md#ms1mv2) (5.8M images, 85K identities)
+::: info Training Data
+**Dataset**: Trained on [MS1MV2](datasets.md#ms1mv2) (5.8M images, 85K identities)
 
-    **Accuracy**: Evaluated on LFW, CALFW, CPLFW, and AgeDB-30 benchmarks
+**Accuracy**: Evaluated on LFW, CALFW, CPLFW, and AgeDB-30 benchmarks
+:::
 
 ---
 
@@ -204,13 +219,15 @@ Face recognition using angular softmax loss.
 | `SPHERE20` | Sphere20 | 24.5M  | 93MB | 99.67% | 95.61% | 88.75% | 96.58%   |
 | `SPHERE36` | Sphere36 | 34.6M  | 132MB | 99.72% | 95.64% | 89.92% | 96.83%   |
 
-!!! info "Training Data"
-    **Dataset**: Trained on [MS1MV2](datasets.md#ms1mv2) (5.8M images, 85K identities)
+::: info Training Data
+**Dataset**: Trained on [MS1MV2](datasets.md#ms1mv2) (5.8M images, 85K identities)
 
-    **Accuracy**: Evaluated on LFW, CALFW, CPLFW, and AgeDB-30 benchmarks
+**Accuracy**: Evaluated on LFW, CALFW, CPLFW, and AgeDB-30 benchmarks
+:::
 
-!!! note "Architecture"
-    SphereFace uses angular softmax loss, an earlier approach before ArcFace. These models provide good accuracy with moderate resource requirements.
+::: info Architecture
+SphereFace uses angular softmax loss, an earlier approach before ArcFace. These models provide good accuracy with moderate resource requirements.
+:::
 
 ---
 
@@ -218,17 +235,18 @@ Face recognition using angular softmax loss.
 
 Efficient face recognition designed for edge devices, using EdgeNeXt backbone with optional LoRA compression.
 
-| Model Name      | Backbone | Params | MFLOPs | Size  | LFW    | CALFW  | CPLFW  | CFP-FP | AgeDB-30 |
-| --------------- | -------- | ------ | ------ | ----- | ------ | ------ | ------ | ------ | -------- |
-| `XXS` :material-check-circle: | EdgeNeXt | 1.24M  | 94     | ~5 MB | 99.57% | 94.83% | 90.27% | 93.63% | 94.92%   |
-| `XS_GAMMA_06`   | EdgeNeXt | 1.77M  | 154    | ~7 MB | 99.73% | 95.28% | 91.58% | 94.71% | 96.08%   |
-| `S_GAMMA_05`    | EdgeNeXt | 3.65M  | 306    | ~14 MB | 99.78% | 95.55% | 92.48% | 95.74% | 97.03%  |
-| `BASE`          | EdgeNeXt | 18.2M  | 1399   | ~70 MB | 99.83% | 96.07% | 93.75% | 97.01% | 97.60%  |
+| Model Name      | Params | MFLOPs | Size  | LFW    | CALFW  | CPLFW  | CFP-FP | AgeDB-30 |
+| --------------- | ------ | ------ | ----- | ------ | ------ | ------ | ------ | -------- |
+| `XXS` <Badge type="tip" text="default" /> | 1.24M  | 94     | ~5 MB | 99.57% | 94.83% | 90.27% | 93.63% | 94.92%   |
+| `XS_GAMMA_06`   | 1.77M  | 154    | ~7 MB | 99.73% | 95.28% | 91.58% | 94.71% | 96.08%   |
+| `S_GAMMA_05`    | 3.65M  | 306    | ~14 MB | 99.78% | 95.55% | 92.48% | 95.74% | 97.03%  |
+| `BASE`          | 18.2M  | 1399   | ~70 MB | 99.83% | 96.07% | 93.75% | 97.01% | 97.60%  |
 
-!!! info "Training Data & Reference"
-    **Paper**: [EdgeFace: Efficient Face Recognition Model for Edge Devices](https://arxiv.org/abs/2307.01838v2) (IEEE T-BIOM 2024)
+::: info Training Data & Reference
+**Paper**: [EdgeFace: Efficient Face Recognition Model for Edge Devices](https://arxiv.org/abs/2307.01838v2) (IEEE T-BIOM 2024)
 
-    **Source**: [github.com/otroshi/edgeface](https://github.com/otroshi/edgeface) | [github.com/yakhyo/edgeface-onnx](https://github.com/yakhyo/edgeface-onnx)
+**Source**: [github.com/otroshi/edgeface](https://github.com/otroshi/edgeface) | [github.com/yakhyo/edgeface-onnx](https://github.com/yakhyo/edgeface-onnx)
+:::
 
 ---
 
@@ -238,12 +256,13 @@ A ResNet100 face encoder released by fal under Apache-2.0.
 
 | Model Name | Backbone  | Params | Size   | LFW    | CALFW  | CPLFW  | CFP-FP | AgeDB-30 |
 | ---------- | --------- | ------ | ------ | ------ | ------ | ------ | ------ | -------- |
-| `R100` :material-check-circle: | ResNet100 | 65.1M  | 249 MB | 99.65% | 94.70% | 90.93% | 95.19% | 96.10%   |
+| `R100` <Badge type="tip" text="default" /> | ResNet100 | 65.1M  | 249 MB | 99.65% | 94.70% | 90.93% | 95.19% | 96.10%   |
 
-!!! info "Training Data & Reference"
-    **Dataset**: A commercial dataset. fal does not name its sources.
+::: info Training Data & Reference
+**Dataset**: A commercial dataset. fal does not name its sources.
 
-    **Source**: [huggingface.co/fal/AuraFace-v1](https://huggingface.co/fal/AuraFace-v1) | [github.com/yakhyo/auraface-onnx](https://github.com/yakhyo/auraface-onnx)
+**Source**: [huggingface.co/fal/AuraFace-v1](https://huggingface.co/fal/AuraFace-v1) | [github.com/yakhyo/auraface-onnx](https://github.com/yakhyo/auraface-onnx)
+:::
 
 ---
 
@@ -253,14 +272,15 @@ An IR-50 face encoder from Idiap, trained only on synthetic identities and relea
 
 | Model Name | Backbone | Params | Size   | LFW    | CALFW  | CPLFW  | CFP-FP | AgeDB-30 |
 | ---------- | -------- | ------ | ------ | ------ | ------ | ------ | ------ | -------- |
-| `IR_50` :material-check-circle: | IR-50 | 43.6M  | 166 MB | 98.27% | 91.48% | 85.60% | 92.24% | 90.40%   |
+| `IR_50` <Badge type="tip" text="default" /> | IR-50 | 43.6M  | 166 MB | 98.27% | 91.48% | 85.60% | 92.24% | 90.40%   |
 
-!!! info "Training Data & Reference"
-    **Dataset**: HyperFace 50k, 3.2M generated images of 50K synthetic identities
+::: info Training Data & Reference
+**Dataset**: HyperFace 50k, 3.2M generated images of 50K synthetic identities
 
-    **Paper**: [HyperFace: Generating Synthetic Face Recognition Datasets by Exploring Face Embedding Hypersphere](https://www.idiap.ch/paper/hyperface/) (ICLR 2025)
+**Paper**: [HyperFace: Generating Synthetic Face Recognition Datasets by Exploring Face Embedding Hypersphere](https://www.idiap.ch/paper/hyperface/) (ICLR 2025)
 
-    **Source**: [huggingface.co/Idiap/HyperFace-50k-StyleGAN](https://huggingface.co/Idiap/HyperFace-50k-StyleGAN) | [github.com/yakhyo/hyperface-onnx](https://github.com/yakhyo/hyperface-onnx)
+**Source**: [huggingface.co/Idiap/HyperFace-50k-StyleGAN](https://huggingface.co/Idiap/HyperFace-50k-StyleGAN) | [github.com/yakhyo/hyperface-onnx](https://github.com/yakhyo/hyperface-onnx)
+:::
 
 ---
 
@@ -296,17 +316,19 @@ PIPNet (Pixel-in-Pixel Net) facial landmark detector. ResNet-18 backbone, 256×2
 
 | Model Name | Points | Backbone | Dataset | Size |
 | ---------- | ------ | -------- | ------- | ---- |
-| `WFLW_98` :material-check-circle: | 98 | ResNet-18 | WFLW (supervised) | 47 MB |
+| `WFLW_98` <Badge type="tip" text="default" /> | 98 | ResNet-18 | WFLW (supervised) | 47 MB |
 | `DW300_CELEBA_68` | 68 | ResNet-18 | 300W+CelebA (GSSL) | 46 MB |
 
-!!! info "Reference"
-    **Paper**: [PIPNet: Towards Efficient Facial Landmark Detection in the Wild](https://arxiv.org/abs/2003.03771) (IJCV 2021)
+::: info Reference
+**Paper**: [PIPNet: Towards Efficient Facial Landmark Detection in the Wild](https://arxiv.org/abs/2003.03771) (IJCV 2021)
 
-    **Source**: [yakhyo/pipnet-onnx](https://github.com/yakhyo/pipnet-onnx) — ONNX export from [jhb86253817/PIPNet](https://github.com/jhb86253817/PIPNet)
+**Source**: [yakhyo/pipnet-onnx](https://github.com/yakhyo/pipnet-onnx) — ONNX export from [jhb86253817/PIPNet](https://github.com/jhb86253817/PIPNet)
+:::
 
-!!! note "Auto-selected meanface"
-    Both variants share the same architecture; the number of landmarks (and the matching
-    meanface table) is inferred from the ONNX output channel count.
+::: info Auto-selected meanface
+Both variants share the same architecture; the number of landmarks (and the matching
+meanface table) is inferred from the ONNX output channel count.
+:::
 
 ---
 
@@ -318,22 +340,25 @@ inference call.
 
 | Model Name | Points | Input | Size |
 | ---------- | ------ | ----- | ---- |
-| `V1_468` :material-check-circle: | 468 (3D) | 192×192 | 2.4MB |
+| `V1_468` <Badge type="tip" text="default" /> | 468 (3D) | 192×192 | 2.4MB |
 | `V2_478` | 478 (3D, with irises) | 256×256 | 4.6MB |
 
-!!! info "Reference"
-    **Paper**: [Real-time Facial Surface Geometry from Monocular Video on Mobile GPUs](https://arxiv.org/abs/1907.06724)
+::: info Reference
+**Paper**: [Real-time Facial Surface Geometry from Monocular Video on Mobile GPUs](https://arxiv.org/abs/1907.06724)
 
-    **Source**: [yakhyo/mediapipe-face-mesh-onnx](https://github.com/yakhyo/mediapipe-face-mesh-onnx) — architectures recovered from Google [MediaPipe](https://github.com/google-ai-edge/mediapipe). `V1_468`'s weights came via [PINTO0309's conversion](https://github.com/PINTO0309/facemesh_onnx_tensorrt); `V2_478`'s were read directly from the `.tflite` in Google's `face_landmarker.task` bundle
+**Source**: [yakhyo/mediapipe-face-mesh-onnx](https://github.com/yakhyo/mediapipe-face-mesh-onnx) — architectures recovered from Google [MediaPipe](https://github.com/google-ai-edge/mediapipe). `V1_468`'s weights came via [PINTO0309's conversion](https://github.com/PINTO0309/facemesh_onnx_tensorrt); `V2_478`'s were read directly from the `.tflite` in Google's `face_landmarker.task` bundle
+:::
 
-!!! note "Works with any detector"
-    Face Mesh needs a bounding box plus the first two landmarks (the eyes) to align its
-    crop. Rows 0/1 are the viewer-left and viewer-right eye in both the 5-point template
-    and BlazeFace's 6-point layout, so every UniFace detector can seed it.
+::: info Works with any detector
+Face Mesh needs a bounding box plus the first two landmarks (the eyes) to align its
+crop. Rows 0/1 are the viewer-left and viewer-right eye in both the 5-point template
+and BlazeFace's 6-point layout, so every UniFace detector can seed it.
+:::
 
-!!! note "Relative depth"
-    The `z` coordinate is relative depth on the same pixel scale as `x`/`y` (smaller is
-    closer). It has no absolute origin and is not comparable between faces or images.
+::: info Relative depth
+The `z` coordinate is relative depth on the same pixel scale as `x`/`y` (smaller is
+closer). It has no absolute origin and is not comparable between faces or images.
+:::
 
 ---
 
@@ -345,11 +370,13 @@ inference call.
 | ----------- | ----------- | ------ | ---- |
 | `DEFAULT`   | Age, Gender | 0.3M   | 1.3MB |
 
-!!! info "Training Data"
-    **Dataset**: Trained on [CelebA](datasets.md#celeba)
+::: info Training Data
+**Dataset**: Trained on [CelebA](datasets.md#celeba)
+:::
 
-!!! warning "Accuracy Note"
-    Accuracy varies by demographic and image quality. Test on your specific use case.
+::: warning Accuracy Note
+Accuracy varies by demographic and image quality. Test on your specific use case.
+:::
 
 ---
 
@@ -359,11 +386,13 @@ inference call.
 | ----------- | --------------------- | ------ | ----- |
 | `DEFAULT`   | Race, Gender, Age Group | 21.3M  | 81MB  |
 
-!!! info "Training Data"
-    **Dataset**: Trained on [FairFace](datasets.md#fairface) dataset with balanced demographics
+::: info Training Data
+**Dataset**: Trained on [FairFace](datasets.md#fairface) dataset with balanced demographics
+:::
 
-!!! tip "Equitable Predictions"
-    FairFace provides more equitable predictions across different racial and gender groups.
+::: tip Equitable Predictions
+FairFace provides more equitable predictions across different racial and gender groups.
+:::
 
 **Race Categories (7):** White, Black, Latino Hispanic, East Asian, Southeast Asian, Indian, Middle Eastern
 
@@ -382,11 +411,13 @@ inference call.
 
 **Classes (8)**: Above + Contempt
 
-!!! info "Training Data"
-    **Dataset**: Trained on [AffectNet](datasets.md#affectnet)
+::: info Training Data
+**Dataset**: Trained on [AffectNet](datasets.md#affectnet)
+:::
 
-!!! note "Accuracy Note"
-    Emotion detection accuracy depends heavily on facial expression clarity and cultural context.
+::: info Accuracy Note
+Emotion detection accuracy depends heavily on facial expression clarity and cultural context.
+:::
 
 ---
 
@@ -398,12 +429,14 @@ inference call.
 
 Qualcomm's [Facial-Attribute-Detection](https://github.com/qualcomm/ai-hub-models/tree/main/src/qai_hub_models/models/face_attrib_net) model. Outputs five independent binary probabilities from a 128x128 face crop.
 
-!!! info "Training Data"
-    **Dataset**: Trained by Qualcomm on a proprietary face dataset
+::: info Training Data
+**Dataset**: Trained by Qualcomm on a proprietary face dataset
+:::
 
-!!! warning "Multi-label Output"
-    The five probabilities come from independent binary heads: they do not sum to 1
-    and several can be high at once. Threshold each attribute separately; never `argmax`.
+::: warning Multi-label Output
+The five probabilities come from independent binary heads: they do not sum to 1
+and several can be high at once. Threshold each attribute separately; never `argmax`.
+:::
 
 ---
 
@@ -416,20 +449,22 @@ Gaze direction prediction models trained on [Gaze360](datasets.md#gaze360) datas
 | Model Name     | Params | Size    | MAE*  |
 | -------------- | ------ | ------- | ----- |
 | `RESNET18`   | 11.3M  | 43 MB   | 12.84 |
-| `RESNET34` :material-check-circle: | 21.4M  | 81.6 MB | 11.33 |
+| `RESNET34` <Badge type="tip" text="default" /> | 21.4M  | 81.6 MB | 11.33 |
 | `RESNET50`   | 23.9M  | 91.3 MB | 11.34 |
 | `MOBILENET_V2` | 2.4M   | 9.3 MB  | 13.07 |
 | `MOBILEONE_S0` | 1.2M   | 4.8 MB  | 12.58 |
 
 *MAE (Mean Absolute Error) in degrees on Gaze360 test set - lower is better
 
-!!! info "Training Data"
-    **Dataset**: Trained on [Gaze360](datasets.md#gaze360) (indoor/outdoor scenes with diverse head poses)
+::: info Training Data
+**Dataset**: Trained on [Gaze360](datasets.md#gaze360) (indoor/outdoor scenes with diverse head poses)
 
-    **Training**: 200 epochs with classification-based approach (binned angles)
+**Training**: 200 epochs with classification-based approach (binned angles)
+:::
 
-!!! note "Input Requirements"
-    Requires face crop as input. Use face detection first to obtain bounding boxes.
+::: info Input Requirements
+Requires face crop as input. Use face detection first to obtain bounding boxes.
+:::
 
 ---
 
@@ -441,7 +476,7 @@ Head pose estimation models using 6D rotation representation. Trained on [300W-L
 
 | Model Name     | Backbone | Size    | MAE*  |
 | -------------- | -------- | ------- | ----- |
-| `RESNET18` :material-check-circle: | ResNet18 | 43 MB   | 4.85° |
+| `RESNET18` <Badge type="tip" text="default" /> | ResNet18 | 43 MB   | 4.85° |
 | `RESNET34`   | ResNet34 | 81 MB   | 4.54° |
 | `RESNET50`   | ResNet50 | 90 MB   | 4.02° |
 | `MOBILENET_V2` | MobileNetV2 | 8.5 MB  | 5.39° |
@@ -450,20 +485,23 @@ Head pose estimation models using 6D rotation representation. Trained on [300W-L
 
 *MAE (Mean Absolute Error) in degrees on AFLW2000 test set — lower is better
 
-!!! info "Training Data"
-    **Dataset**: Trained on [300W-LP](datasets.md#300w-lp) (synthesized large-pose faces from 300W)
+::: info Training Data
+**Dataset**: Trained on [300W-LP](datasets.md#300w-lp) (synthesized large-pose faces from 300W)
 
-    **Method**: 6D rotation representation (rotation matrix → Euler angles)
+**Method**: 6D rotation representation (rotation matrix → Euler angles)
+:::
 
-!!! note "Input Requirements"
-    Requires face crop as input. Use face detection first to obtain bounding boxes.
+::: info Input Requirements
+Requires face crop as input. Use face detection first to obtain bounding boxes.
+:::
 
 ---
 
 ## Face Parsing Models
 
-!!! warning "Non-commercial weights"
-    The BiSeNet and SegFormer weights are trained on CelebAMask-HQ and are for non-commercial use only. See [Licenses & Attribution](license-attribution.md#face-parsing).
+::: warning Non-commercial weights
+The BiSeNet and SegFormer weights are trained on CelebAMask-HQ and are for non-commercial use only. See [Licenses & Attribution](license-attribution.md#face-parsing).
+:::
 
 ### BiSeNet Family
 
@@ -471,15 +509,16 @@ BiSeNet (Bilateral Segmentation Network) models for semantic face parsing. Segme
 
 | Model Name     | Params | Size    | Classes |
 | -------------- | ------ | ------- | ------- |
-| `RESNET18` :material-check-circle: | 13.3M  | 50.9 MB | 19      |
+| `RESNET18` <Badge type="tip" text="default" /> | 13.3M  | 50.9 MB | 19      |
 | `RESNET34`   | 24.1M  | 89.5 MB | 19      |
 
-!!! info "Training Data"
-    **Dataset**: Trained on [CelebAMask-HQ](datasets.md#celebamask-hq)
+::: info Training Data
+**Dataset**: Trained on [CelebAMask-HQ](datasets.md#celebamask-hq)
 
-    **Architecture**: BiSeNet with ResNet backbone
+**Architecture**: BiSeNet with ResNet backbone
 
-    **Input Size**: 512×512 (automatically resized)
+**Input Size**: 512×512 (automatically resized)
+:::
 
 **19 Facial Component Classes:**
 
@@ -501,8 +540,9 @@ BiSeNet (Bilateral Segmentation Network) models for semantic face parsing. Segme
 - Facial feature extraction
 - Portrait segmentation
 
-!!! note "Input Requirements"
-    Input should be a cropped face image. For full pipeline, use face detection first to obtain face crops.
+::: info Input Requirements
+Input should be a cropped face image. For full pipeline, use face detection first to obtain face crops.
+:::
 
 ---
 
@@ -512,16 +552,17 @@ SegFormer models for semantic face parsing. They take the same face crop as BiSe
 
 | Model Name | Params | Size     | Classes |
 | ---------- | ------ | -------- | ------- |
-| `B0` :material-check-circle: | 3.7M   | 15.0 MB  | 19      |
+| `B0` <Badge type="tip" text="default" /> | 3.7M   | 15.0 MB  | 19      |
 | `B1`       | 13.7M  | 53.0 MB  | 19      |
 | `B2`       | 27.4M  | 105.9 MB | 19      |
 
-!!! info "Training Data"
-    **Dataset**: Trained on [CelebAMask-HQ](datasets.md#celebamask-hq)
+::: info Training Data
+**Dataset**: Trained on [CelebAMask-HQ](datasets.md#celebamask-hq)
 
-    **Architecture**: SegFormer with a Mix Transformer (MiT) encoder pretrained on ImageNet
+**Architecture**: SegFormer with a Mix Transformer (MiT) encoder pretrained on ImageNet
 
-    **Input Size**: 512×512 (automatically resized)
+**Input Size**: 512×512 (automatically resized)
+:::
 
 ---
 
@@ -533,12 +574,13 @@ XSeg from DeepFaceLab outputs masks for face regions. Requires 5-point landmarks
 |------------|--------|--------|
 | `DEFAULT`  | 67 MB  | Mask [0, 1] |
 
-!!! info "Model Details"
-    **Origin**: DeepFaceLab
+::: info Model Details
+**Origin**: DeepFaceLab
 
-    **Input**: NHWC format, normalized to [0, 1]
+**Input**: NHWC format, normalized to [0, 1]
 
-    **Alignment**: Requires 5-point landmarks (not bbox crops)
+**Alignment**: Requires 5-point landmarks (not bbox crops)
+:::
 
 **Applications:**
 
@@ -546,8 +588,9 @@ XSeg from DeepFaceLab outputs masks for face regions. Requires 5-point landmarks
 - Face swapping pipelines
 - Occlusion handling
 
-!!! note "Input Requirements"
-    Requires 5-point facial landmarks. Use a face detector like RetinaFace to obtain landmarks first.
+::: info Input Requirements
+Requires 5-point facial landmarks. Use a face detector like RetinaFace to obtain landmarks first.
+:::
 
 ---
 
@@ -559,15 +602,16 @@ MODNet (Real-Time Trimap-Free Portrait Matting) produces soft alpha mattes from 
 
 | Model Name | Variant | Size | Use Case |
 | ---------- | ------- | ---- | -------- |
-| `PHOTOGRAPHIC` :material-check-circle: | High-quality | 25 MB | Portrait photos |
+| `PHOTOGRAPHIC` <Badge type="tip" text="default" /> | High-quality | 25 MB | Portrait photos |
 | `WEBCAM` | Real-time | 25 MB | Webcam feeds |
 
-!!! info "Model Details"
-    **Paper**: [MODNet: Real-Time Trimap-Free Portrait Matting via Objective Decomposition](https://arxiv.org/abs/2011.11961) (AAAI 2022)
+::: info Model Details
+**Paper**: [MODNet: Real-Time Trimap-Free Portrait Matting via Objective Decomposition](https://arxiv.org/abs/2011.11961) (AAAI 2022)
 
-    **Source**: [yakhyo/modnet](https://github.com/yakhyo/modnet) — ported weights and clean inference codebase
+**Source**: [yakhyo/modnet](https://github.com/yakhyo/modnet) — ported weights and clean inference codebase
 
-    **Output**: Alpha matte `(H, W)` in `[0, 1]`
+**Output**: Alpha matte `(H, W)` in `[0, 1]`
+:::
 
 **Applications:**
 
@@ -576,8 +620,9 @@ MODNet (Real-Time Trimap-Free Portrait Matting) produces soft alpha mattes from 
 - Video conferencing virtual backgrounds
 - Portrait editing
 
-!!! note "Input Requirements"
-    Operates on full images (not face crops). No trimap or face detection required.
+::: info Input Requirements
+Operates on full images (not face crops). No trimap or face detection required.
+:::
 
 ---
 
@@ -589,24 +634,27 @@ HRNet-W18 backbone.
 
 | Model Name | Variant | Size | Use Case |
 | ---------- | ------- | ---- | -------- |
-| `V2` :material-check-circle: | PP-MattingV2, STDC1 | 34.2 MB | Faster, default |
+| `V2` <Badge type="tip" text="default" /> | PP-MattingV2, STDC1 | 34.2 MB | Faster, default |
 | `V1` | PP-Matting, HRNet-W18 | 93.8 MB | More accurate, slower |
 
-!!! info "Model Details"
-    **Paper**: [PP-Matting: High-Accuracy Natural Image Matting](https://arxiv.org/abs/2204.09433) (arXiv 2022)
+::: info Model Details
+**Paper**: [PP-Matting: High-Accuracy Natural Image Matting](https://arxiv.org/abs/2204.09433) (arXiv 2022)
 
-    **Source**: [yakhyo/ppmatting](https://github.com/yakhyo/ppmatting), ported weights and clean inference codebase from [PaddleSeg Matting](https://github.com/PaddlePaddle/PaddleSeg/tree/release/2.10/Matting)
+**Source**: [yakhyo/ppmatting](https://github.com/yakhyo/ppmatting), ported weights and clean inference codebase from [PaddleSeg Matting](https://github.com/PaddlePaddle/PaddleSeg/tree/release/2.10/Matting)
 
-    **Output**: Alpha matte `(H, W)` in `[0, 1]`
+**Output**: Alpha matte `(H, W)` in `[0, 1]`
+:::
 
-!!! note "Accuracy"
-    PaddleSeg reports 8.95M parameters and a SAD of 40.59 for PP-MattingV2, and 24.5M parameters and a SAD of 31.56
-    for PP-Matting, both on PPM-AIM-195 (lower SAD is better). The shipped ONNX files score 40.59 and 31.55 on the
-    same set.
+::: info Accuracy
+PaddleSeg reports 8.95M parameters and a SAD of 40.59 for PP-MattingV2, and 24.5M parameters and a SAD of 31.56
+for PP-Matting, both on PPM-AIM-195 (lower SAD is better). The shipped ONNX files score 40.59 and 31.55 on the
+same set.
+:::
 
-!!! note "Input Requirements"
-    Operates on full images (not face crops). No trimap or face detection required. The short side is capped at
-    512 px and both sides are floored to a multiple of 32. The matte is resized back to the input size.
+::: info Input Requirements
+Operates on full images (not face crops). No trimap or face detection required. The short side is capped at
+512 px and both sides are floored to a multiple of 32. The matte is resized back to the input size.
+:::
 
 ---
 
@@ -619,13 +667,15 @@ Face anti-spoofing models for liveness detection. Detect if a face is real (live
 | Model Name | Size   | Scale |
 | ---------- | ------ | ----- |
 | `V1SE`   | 1.7 MB | 4.0   |
-| `V2` :material-check-circle:  | 1.7 MB | 2.7   |
+| `V2` <Badge type="tip" text="default" />  | 1.7 MB | 2.7   |
 
-!!! info "Output Format"
-    **Output**: Returns `SpoofingResult(is_real, confidence)` where is_real: True=Real, False=Fake
+::: info Output Format
+**Output**: Returns `SpoofingResult(is_real, confidence)` where is_real: True=Real, False=Fake
+:::
 
-!!! note "Input Requirements"
-    Requires face bounding box from a detector.
+::: info Input Requirements
+Requires face bounding box from a detector.
+:::
 
 ---
 
@@ -637,16 +687,18 @@ Face image quality assessment. Predicts a single scalar score from an aligned 11
 
 | Model Name | Backbone | Params | Size |
 | ---------- | -------- | ------ | ---- |
-| `T` :material-check-circle: | MobileFaceNet | 1.7M | 6.6 MB |
+| `T` <Badge type="tip" text="default" /> | MobileFaceNet | 1.7M | 6.6 MB |
 | `S` | IResNet-18 | 24.6M | 93.7 MB |
 | `M` | IResNet-50 | 44.1M | 168.3 MB |
 | `L` | IResNet-100 | 65.7M | 250.6 MB |
 
-!!! info "Output Format"
-    **Output**: Returns `QualityResult(score)` — float, roughly in `[0, 1]`. Not a calibrated probability; calibrate your threshold on a held-out set.
+::: info Output Format
+**Output**: Returns `QualityResult(score)` — float, roughly in `[0, 1]`. Not a calibrated probability; calibrate your threshold on a held-out set.
+:::
 
-!!! note "Input Requirements"
-    Requires 5-point landmarks from a detector (e.g. SCRFD, RetinaFace) for alignment, or a pre-aligned 112x112 crop via `score_aligned()`.
+::: info Input Requirements
+Requires 5-point landmarks from a detector (e.g. SCRFD, RetinaFace) for alignment, or a pre-aligned 112x112 crop via `score_aligned()`.
+:::
 
 ---
 

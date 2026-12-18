@@ -33,11 +33,12 @@ for face in analyzer.analyze(image):
     print(f"{face.sex}, {face.age_group}, embedding {face.embedding.shape}")
 ```
 
-!!! info "Which fields are populated"
-    `bbox`, `confidence` and `landmarks` are always set. `embedding` is set whenever a recognizer
-    runs, which is the default; it is `None` with `recognizer=None` or with BlazeFace. Everything else
-    (`age`, `age_group`, `gender`, `race`, `emotion`, the face states) stays `None`
-    until you pass the predictor that fills it, so a bare `FaceAnalyzer()` returns `age=None`.
+::: info Which fields are populated
+`bbox`, `confidence` and `landmarks` are always set. `embedding` is set whenever a recognizer
+runs, which is the default; it is `None` with `recognizer=None` or with BlazeFace. Everything else
+(`age`, `age_group`, `gender`, `race`, `emotion`, the face states) stays `None`
+until you pass the predictor that fills it, so a bare `FaceAnalyzer()` returns `age=None`.
+:::
 
 ---
 
@@ -137,12 +138,13 @@ if faces1 and faces2:
         print(f"Different people (similarity: {similarity:.3f})")
 ```
 
-!!! tip "Similarity Thresholds"
-    - `> 0.6`: Same person (high confidence)
-    - `0.4 - 0.6`: Likely the same person. Large age gaps and low-quality photos land here
-    - `< 0.4`: Different people at the default threshold
+::: tip Similarity Thresholds
+- `> 0.6`: Same person (high confidence)
+- `0.4 - 0.6`: Likely the same person. Large age gaps and low-quality photos land here
+- `< 0.4`: Different people at the default threshold
 
-    Scores depend on the model. Calibrate on your own data; see [Thresholds](concepts/thresholds-calibration.md).
+Scores depend on the model. Calibrate on your own data; see [Thresholds](concepts/thresholds-calibration.md).
+:::
 
 ---
 
@@ -286,7 +288,7 @@ for i, face in enumerate(faces):
         print(f"Face {i+1}: pitch={np.degrees(result.pitch):.1f}°, yaw={np.degrees(result.yaw):.1f}°")
 
         # Draw gaze direction
-        draw_gaze(image, face.bbox, result.pitch, result.yaw)
+        draw_gaze(image, face.bbox, result.pitch, result.yaw, landmarks=face.landmarks)
 
 cv2.imwrite("gaze_output.jpg", image)
 ```

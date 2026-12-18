@@ -41,10 +41,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source srcset="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" type="image/avif">
-    <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.webp" width="100%" alt="얼굴 검출, 랜드마크, 페이스 메시, 추적, 인식, 속성, 머리 자세, 얼굴 파싱, 익명화를 동영상에서 실행하는 UniFace">
-  </picture>
+  <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" width="100%" alt="얼굴 검출, 랜드마크, 페이스 메시, 추적, 인식, 속성, 머리 자세, 얼굴 파싱, 익명화를 동영상에서 실행하는 UniFace">
   <br>
   <sub>15개 작업 중 9개를 하나의 라이브러리로. 모든 오버레이는 UniFace가 프레임마다 직접 그린 결과입니다.</sub>
 </p>

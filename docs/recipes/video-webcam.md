@@ -2,8 +2,9 @@
 
 Real-time face analysis for video streams.
 
-!!! note "Work in Progress"
-    This page contains example code patterns. Test thoroughly before using in production.
+::: info Work in Progress
+This page contains example code patterns. Test thoroughly before using in production.
+:::
 
 ---
 
