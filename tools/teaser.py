@@ -74,6 +74,8 @@ P = 1080  # panel size (square)
 FPS = 25  # teaser frame rate; output-only videos keep the source rate
 INK, MUTED = (17, 17, 17), (110, 110, 110)
 ACCENT = (120, 235, 225)  # teal used for overlays
+BOX = (255, 197, 61)  # amber #FFC53D, the library's default face box colour (uniface.draw)
+POSE = (34, 211, 238)  # cyan #22D3EE, the library's gaze arrows and head-pose cube (uniface.draw)
 PALETTE = [
     (120, 235, 225), (255, 179, 71), (255, 105, 135), (140, 160, 255), (170, 230, 110),
     (255, 230, 90), (215, 140, 255), (90, 200, 255), (255, 140, 90), (120, 255, 180),
@@ -214,17 +216,30 @@ def ip(p) -> tuple[int, int]:
     return tuple(round(float(v) * S) for v in p)
 
 
-def corner_box(img: np.ndarray, box, color, thick: int = 4, frac: float = 0.22, thin_alpha: float = 0.45):
-    """Thin full rectangle plus bold corners. Colour in 0-255 RGB."""
+def corner_box(
+    img: np.ndarray, box, color, thick: int = 4, frac: float = 0.22, thin_alpha: float = 0.45, roundness: float = 0.35
+):
+    """Thin full outline plus bold corners, rounded like uniface.draw.draw_corner_bbox. Colour in 0-255 RGB."""
     x1, y1, x2, y2 = (float(v) for v in box)
     c = tuple(v / 255.0 for v in color)
-    ov = img.copy()
-    cv2.rectangle(ov, ip((x1, y1)), ip((x2, y2)), c, 1, cv2.LINE_AA, shift=4)
-    img[:] = img * (1 - thin_alpha) + ov * thin_alpha
     lx, ly = (x2 - x1) * frac, (y2 - y1) * frac
-    for x, y, sx, sy in [(x1, y1, 1, 1), (x2, y1, -1, 1), (x1, y2, 1, -1), (x2, y2, -1, -1)]:
-        cv2.line(img, ip((x, y)), ip((x + sx * lx, y)), c, thick, cv2.LINE_AA, shift=4)
-        cv2.line(img, ip((x, y)), ip((x, y + sy * ly)), c, thick, cv2.LINE_AA, shift=4)
+    r = roundness * min(lx, ly)
+    corners = [(x1, y1, 1, 1, 180), (x2, y1, -1, 1, 270), (x2, y2, -1, -1, 0), (x1, y2, 1, -1, 90)]  # arc start angle
+    ov = img.copy()
+    for x, y, sx, sy, a in corners:
+        cv2.ellipse(ov, ip((x + sx * r, y + sy * r)), ip((r, r)), 0, a, a + 90, c, 1, cv2.LINE_AA, shift=4)
+    for p, q in [
+        ((x1 + r, y1), (x2 - r, y1)),
+        ((x2, y1 + r), (x2, y2 - r)),
+        ((x1 + r, y2), (x2 - r, y2)),
+        ((x1, y1 + r), (x1, y2 - r)),
+    ]:
+        cv2.line(ov, ip(p), ip(q), c, 1, cv2.LINE_AA, shift=4)
+    img[:] = img * (1 - thin_alpha) + ov * thin_alpha
+    for x, y, sx, sy, a in corners:
+        cv2.ellipse(img, ip((x + sx * r, y + sy * r)), ip((r, r)), 0, a, a + 90, c, thick, cv2.LINE_AA, shift=4)
+        cv2.line(img, ip((x + sx * r, y)), ip((x + sx * lx, y)), c, thick, cv2.LINE_AA, shift=4)
+        cv2.line(img, ip((x, y + sy * r)), ip((x, y + sy * ly)), c, thick, cv2.LINE_AA, shift=4)
     return img
 
 
@@ -775,11 +790,11 @@ class Detection(Feature):
         out, fr = inp.copy(), clip.fr
         for f in clip.rows[i]['faces']:
             box = fr.box(f, i)
-            corner_box(out, box, ACCENT, thick=4)
+            corner_box(out, box, BOX, thick=4)
             for p in fr.pt(f['kps'], i):
                 cv2.circle(out, ip(p), 6 * S, (1, 1, 1), -1, cv2.LINE_AA, shift=4)
-                cv2.circle(out, ip(p), 4 * S, tuple(v / 255 for v in ACCENT), -1, cv2.LINE_AA, shift=4)
-            s = tag_sprite(f'{f["conf"]:.2f}', color=ACCENT, fg=INK, size=20, alpha=0.95)
+                cv2.circle(out, ip(p), 4 * S, tuple(v / 255 for v in BOX), -1, cv2.LINE_AA, shift=4)
+            s = tag_sprite(f'{f["conf"]:.2f}', color=BOX, fg=INK, size=20, alpha=0.95)
             ty = box[1] - s.shape[0] - 6
             blit(out, s, box[0], ty if ty > 90 else box[3] + 6)
         return out
@@ -1010,7 +1025,7 @@ class Attributes(Feature):
         out, fr, row = inp.copy(), clip.fr, clip.rows[i]['faces']
         for slot, f in enumerate(row):
             x1, y1, x2, y2 = fr.box(f, i)
-            corner_box(out, (x1, y1, x2, y2), ACCENT, thick=5)
+            corner_box(out, (x1, y1, x2, y2), BOX, thick=5)
             c = self.attr_card(clip, i, slot)
             cw, ch = c.shape[1], c.shape[0]
             if slot == 0 and len(row) > 1:  # outer faces hang their card from the outer box edge
@@ -1054,7 +1069,7 @@ class EmotionFeature(Feature):
         label = Counter(e for e, _ in hist).most_common(1)[0][0]
         conf = float(np.mean([c for e, c in hist if e == label]))
         box = clip.fr.box(f, i)
-        corner_box(out, box, ACCENT, thick=5)
+        corner_box(out, box, BOX, thick=5)
         place_card(clip, out, card('Emotion', [(label, f'{conf * 100:.0f}%', conf, ACCENT)]), box, self.side)
         return out
 
@@ -1079,7 +1094,7 @@ def place_card(clip: Clip, out: np.ndarray, c: np.ndarray, box, side: str) -> No
 
 
 class HeadPoseFeature(Feature):
-    """Axes drawn like ``uniface.draw.draw_head_pose_axis``: origin at the box centre, size_ratio 0.5."""
+    """The cube of ``uniface.draw.draw_head_pose_cube``: the face the head looks through in cyan over a light fill."""
 
     slug, title, subtitle = 'head_pose', 'Head Pose', 'Pitch, yaw and roll for every face'
     labels = ('Input', 'UniFace · HeadPose', '3D head orientation per face')
@@ -1091,7 +1106,6 @@ class HeadPoseFeature(Feature):
         ),
     )  # fmt: skip
     keys = ((0.0, 1.0), (1.4, 1.0), (2.6, 0.0), (999, 0.0))
-    AXES = ((255, 55, 55), (40, 220, 80), (50, 110, 255))  # X red, Y green, Z blue
 
     def load(self):
         from uniface.headpose import HeadPose
@@ -1122,11 +1136,10 @@ class HeadPoseFeature(Feature):
         img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
         d.rounded_rectangle((0, 0, w - 1, h - 1), radius=22, fill=(17, 17, 17, 200))
-        for k, (name, v, col) in enumerate(zip(('Pitch', 'Yaw', 'Roll'), (pitch, yaw, roll), self.AXES, strict=True)):
+        for k, (name, v) in enumerate(zip(('Yaw', 'Pitch', 'Roll'), (yaw, pitch, roll), strict=True)):
             y = 16 + k * 44
-            d.ellipse((22, y + 11, 36, y + 25), fill=(*col, 255))
-            d.text((50, y + 2), name, font=f1, fill=(200, 200, 200, 255))
-            txt = f'{v:+.0f}°'
+            d.text((22, y + 2), name, font=f1, fill=(200, 200, 200, 255))
+            txt = '0°' if round(v) == 0 else f'{v:+.0f}°'.replace('-', '\N{MINUS SIGN}')
             d.text((w - 22 - d.textlength(txt, font=f2), y - 2), txt, font=f2, fill=(255, 255, 255, 255))
         return np.asarray(img).astype(np.float32) / 255.0
 
@@ -1137,21 +1150,33 @@ class HeadPoseFeature(Feature):
                 box = clip.fr.box(f, i)
                 items.append((np.array([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2]), box, f['pose']))
 
+        cyan, white = tuple(v / 255 for v in POSE), (1.0, 1.0, 1.0)
+
         def draw(layer, alpha):
             for o, box, pose in items:
-                ends = self.axis_pts(o, 0.5 * min(box[2] - box[0], box[3] - box[1]), *pose)
-                for end, col in zip(ends, self.AXES, strict=True):
-                    c = tuple(v / 255 for v in col)
-                    for lay, cc in ((layer, c), (alpha, 1.0)):
-                        cv2.line(lay, ip(o), ip(end), cc, 6, cv2.LINE_AA, shift=4)
-                        cv2.circle(lay, ip(end), 3 * S, cc, -1, cv2.LINE_AA, shift=4)  # round line cap
+                ex, ey, ez = self.axis_pts(np.zeros(2), 0.5 * (box[2] - box[0]), *pose)
+                square = ((-1, -1), (1, -1), (1, 1), (-1, 1))
+                back = np.array([o + sx * ex + sy * ey - ez for sx, sy in square])  # at the head
+                front = np.array([o + sx * ex + sy * ey + ez for sx, sy in square])  # in the looking direction
+                to_px = np.round(front * S).astype(np.int32)
+                # layer is premultiplied by alpha, so a light fill is the colour and the alpha both scaled
+                cv2.fillPoly(layer, [to_px], tuple(c * 0.1 for c in cyan), cv2.LINE_AA, shift=4)
+                cv2.fillPoly(alpha, [to_px], 0.1, cv2.LINE_AA, shift=4)  # the glow adds about as much again
+                for lay, c in ((layer, white), (alpha, 1.0)):
+                    for a, b in zip(back, front, strict=True):
+                        cv2.line(lay, ip(a), ip(b), c, 3, cv2.LINE_AA, shift=4)
+                    cv2.polylines(lay, [np.round(back * S).astype(np.int32)], True, c, 3, cv2.LINE_AA, shift=4)
+                for lay, c in ((layer, cyan), (alpha, 1.0)):
+                    cv2.polylines(lay, [to_px], True, c, 6, cv2.LINE_AA, shift=4)
 
-        out = glow_draw(inp, draw, sigma=4, k=0.7)
-        if len(items) == 1:  # readout averaged over ±2 frames so it is legible; the axes use per-frame angles
+        out = glow_draw(inp, draw, sigma=4, k=0.5)
+        if len(items) == 1:  # readout averaged over ±2 frames so it is legible; the cube uses per-frame angles
             win = [r['faces'][0]['pose'] for r in clip.window(i, 2) if r['faces'] and 'pose' in r['faces'][0]]
             c = self.pose_card(*np.mean(win, axis=0))
-            box = items[0][1]
-            blit(out, c, min(box[2] + 30, clip.fr.W - c.shape[1] - 30), box[1] + 20)
+            o, box, pose = items[0]
+            ex, ey, ez = self.axis_pts(np.zeros(2), 0.5 * (box[2] - box[0]), *pose)
+            right = max(box[2], o[0] + abs(ex[0]) + abs(ey[0]) + abs(ez[0]))  # the cube can reach past the box
+            blit(out, c, min(right + 30, clip.fr.W - c.shape[1] - 30), box[1] + 20)
         return out
 
 
@@ -1165,7 +1190,6 @@ class Gaze(Feature):
             ('MobileOne-S0', False),
         ),
     )  # fmt: skip
-    WARM = (255, 196, 64)
 
     def load(self):
         from uniface.gaze import MobileGaze
@@ -1187,16 +1211,21 @@ class Gaze(Feature):
                 items.append((clip.fr.pt(f['kps'][:2], i), x2 - x1, *f['gaze']))
 
         def draw(layer, alpha):
-            col = tuple(v / 255 for v in self.WARM)
+            col = tuple(v / 255 for v in POSE)
             for eyes, w, pitch, yaw in items:
-                d = 1.1 * w * np.array([-np.sin(yaw) * np.cos(pitch), -np.sin(pitch)])
-                o = eyes.mean(0)
-                for lay, c in ((layer, col), (alpha, 1.0)):
-                    cv2.arrowedLine(lay, ip(o), ip(o + d), c, 4, cv2.LINE_AA, shift=4, tipLength=0.22)
-                    for e in eyes:
-                        cv2.circle(lay, ip(e), 5 * S, c, -1, cv2.LINE_AA, shift=4)
+                d = 0.8 * w * np.array([-np.sin(yaw) * np.cos(pitch), -np.sin(pitch)])
+                n = float(np.hypot(*d))
+                for e in eyes:
+                    for lay, c in ((layer, col), (alpha, 1.0)):
+                        if n > 1:
+                            u, head = d / n, min(30.0, n * 0.6)
+                            side = np.array([-u[1], u[0]]) * head * 0.48
+                            tip = np.array([e + d, e + d - u * head + side, e + d - u * head - side])
+                            cv2.line(lay, ip(e), ip(e + d - u * head * 0.8), c, 6, cv2.LINE_AA, shift=4)
+                            cv2.fillPoly(lay, [np.round(tip * S).astype(np.int32)], c, cv2.LINE_AA, shift=4)
+                        cv2.circle(lay, ip(e), 8 * S, c, -1, cv2.LINE_AA, shift=4)
 
-        return glow_draw(inp, draw)
+        return glow_draw(inp, draw, k=0.5)
 
 
 class States(Feature):
@@ -1240,7 +1269,7 @@ class States(Feature):
                 continue
             v = p['eyes' if key is None else key]
             rows.append((label, 'Yes' if v > 0.5 else 'No', v, self.YES if v > 0.5 else self.NO))
-        corner_box(out, clip.fr.box(f, i), ACCENT, thick=5)
+        corner_box(out, clip.fr.box(f, i), BOX, thick=5)
         c = card('Face states', rows, width=320)  # close-ups fill the frame: card in a fixed corner
         blit(out, c, clip.fr.W - c.shape[1] - 36, clip.fr.H - c.shape[0] - 130)
         return out
@@ -1248,19 +1277,21 @@ class States(Feature):
 
 class Parsing(Feature):
     slug, title, subtitle = 'face_parsing', 'Face Parsing', 'Pixel-level segmentation of facial parts'
-    labels = ('Input', 'UniFace · BiSeNet (ResNet34)', 'Hair · brows · eyes · nose · lips · skin')
-    chips = ('BISENET · 19 FACE CLASSES', (('ResNet-34', True), ('ResNet-18', False)))
-    COLORS: ClassVar[dict[int, tuple[int, int, int]]] = {  # CelebAMask-HQ classes; only face-region classes are coloured
-        1: (255, 196, 150), 2: (120, 90, 255), 3: (120, 90, 255), 4: (90, 200, 255), 5: (90, 200, 255),
-        6: (255, 230, 90), 7: (255, 140, 90), 8: (255, 140, 90), 10: (120, 235, 225), 11: (255, 105, 135),
-        12: (255, 70, 110), 13: (255, 70, 110), 17: (170, 120, 255),
+    labels = ('Input', 'UniFace · SegFormer (B2)', 'Hair · brows · eyes · nose · lips · skin')
+    chips = ('SEGFORMER · 19 FACE CLASSES', (('B2', True), ('B1', False), ('B0', False)))
+    # CelebAMask-HQ classes; only face-region classes are coloured. Left/right (and upper/lower lip) pairs get two
+    # shades of one colour, so a pair reads as one part but its two sides stay apart.
+    COLORS: ClassVar[dict[int, tuple[int, int, int]]] = {
+        1: (255, 196, 150), 2: (120, 90, 255), 3: (75, 50, 210), 4: (90, 200, 255), 5: (35, 135, 235),
+        6: (255, 230, 90), 7: (255, 140, 90), 8: (225, 95, 45), 10: (120, 235, 225), 11: (255, 105, 135),
+        12: (255, 70, 110), 13: (200, 35, 80), 17: (170, 120, 255),
     }  # fmt: skip
 
     def load(self):
-        from uniface.constants import ParsingWeights
-        from uniface.parsing import BiSeNet
+        from uniface.constants import SegFormerWeights
+        from uniface.parsing import SegFormer
 
-        self.model = BiSeNet(model_name=ParsingWeights.RESNET34)
+        self.model = SegFormer(model_name=SegFormerWeights.B2)
         self.lut, self.lut_a = np.zeros((256, 3), np.float32), np.zeros(256, np.float32)
         for k, c in self.COLORS.items():
             self.lut[k] = np.array(c) / 255.0
@@ -1346,7 +1377,14 @@ class Matting(Feature):
     def draw(self, clip, inp, i):
         mt = cv2.resize(clip.rows[i]['matte'], (clip.info['w'], clip.info['h']), interpolation=cv2.INTER_LINEAR)
         m = clip.fr.warp(mt, i, cv2.INTER_LINEAR).astype(np.float32)[..., None] / 255.0
-        return inp * m + self.bg * (1 - m)
+        out = inp * m + self.bg * (1 - m)
+        if not clip.args.output_only:
+            return out
+        # the new background alone hides what was removed, so a divider sweeps across once per loop: input to its left
+        x = round(out.shape[1] * (0.5 + 0.4 * np.cos(2 * np.pi * i / clip.n)))
+        out[:, :x] = inp[:, :x]
+        out[:, max(0, x - 2) : x + 2] = 1.0
+        return out
 
 
 class Anonymization(Feature):

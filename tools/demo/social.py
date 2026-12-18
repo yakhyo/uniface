@@ -5,14 +5,14 @@
 """Social cards: the GitHub repo preview (1280x640, still and animated) and the docs link preview (1200x630).
 
 The repo preview is the logo on the icon's own two oranges. The animation and the link preview use frames of
-``tools/teaser.py --output-only`` clips. The logo is ``docs/assets/brand/logo/uniface-logo-dark-2400.png``.
+``tools/teaser.py --output-only`` clips. The logo is ``docs/public/assets/brand/logo/uniface-logo-dark-2400.png``.
 Needs ``ffmpeg`` on PATH, Pillow and NumPy.
 
 Inputs:
     --features  Folder of overlay clips of one person, one clip per feature. The published cards use
                 one second of ``face_parsing_original.mp4``:
 
-        for f in mesh detection landmarks headpose parsing matting anonymization; do
+        for f in mesh detection landmarks parsing; do
             python tools/teaser.py $f --source face_parsing_original.mp4 --output-only \\
                 --start 3.6 --end 4.6 --out-dir social_src
         done
@@ -22,10 +22,11 @@ Usage:
     python tools/demo/social.py --only card
 
 Outputs:
-    <out>/uniface-social-preview.png  1280x640 brand card, for the repo social preview
-    <out>/uniface-social-preview.gif  1280x640 one face, wiping through seven features, 10 fps
-    <out>/uniface-preview.mp4         the same animation at 25 fps, H.264
-    <og>                              1200x630 Face Mesh card for Open Graph and X link previews
+    <out>/uniface-social-preview.png        1280x640 brand card
+    <out>/uniface-social-preview-still.jpg  1280x640 first frame of the animation, for the repo social preview
+    <out>/uniface-social-preview.gif        1280x640 one face, wiping through four features, 10 fps
+    <out>/uniface-preview.mp4               the same animation at 25 fps, H.264
+    <og>                                    1200x630 Face Mesh card for Open Graph and X link previews
 """
 
 from __future__ import annotations
@@ -44,7 +45,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-LOGO = ROOT / 'docs/assets/brand/logo/uniface-logo-dark-2400.png'
+LOGO = ROOT / 'docs/public/assets/brand/logo/uniface-logo-dark-2400.png'
 SS = 2  # layouts are drawn at twice the final size, then downscaled, for smooth text and corners
 
 INK = (11, 15, 23)  # brand ink: card background
@@ -65,10 +66,7 @@ FEATURES = [
     ('face_mesh', 'Face Mesh'),
     ('face_detection', 'Detection'),
     ('facial_landmarks', 'Landmarks'),
-    ('head_pose', 'Head Pose'),
     ('face_parsing', 'Face Parsing'),
-    ('portrait_matting', 'Portrait Matting'),
-    ('face_anonymization', 'Anonymization'),
 ]
 HOLD, WIPE = 1.1, 0.5  # seconds each feature stays, seconds the wipe to the next one takes
 
@@ -207,7 +205,7 @@ def pip_box(card: Card, x: float, y: float, size: int) -> None:
 def mark_plate(px: int) -> Image.Image:
     """The icon's plate without its orange tile, ``px`` wide, with the shared-stem uf cut out (transparent).
 
-    Mirrors ``docs/assets/brand/icon/uniface-icon.svg`` in its 128-unit grid: the plate spans 22-106 with
+    Mirrors ``docs/public/assets/brand/icon/uniface-icon.svg`` in its 128-unit grid: the plate spans 22-106 with
     corner radius 22, white above the tile diagonal and peach below; the letters are a 12-unit stroke.
     """
     k = px * 4 / 84  # drawn at 4x, then downscaled
@@ -233,29 +231,33 @@ def mark_plate(px: int) -> Image.Image:
 
 
 def brand_card(logo: Path) -> Image.Image:
-    """The 1280x640 repo preview: plate and name centred on the icon's two oranges, tagline and install line below."""
+    """The 1280x640 repo preview: plate and name centred on the icon's two oranges, tagline and install line below.
+
+    Everything sits inside the centre 640x640 square, so a square thumbnail crop (search results, small link
+    previews) still shows the whole name and tagline.
+    """
     card = Card(1280, 640)
     w, h = card.img.size
     card.draw.rectangle((0, 0, w, h), fill=(*ACCENT, 255))
     card.draw.polygon([(w, 0), (w, h), (0, h)], fill=(*DEEP, 255))
 
-    plate = mark_plate(150 * SS)
+    plate = mark_plate(120 * SS)
     full = Image.open(logo).convert('RGBA')
     name = full.crop((round(full.width * 0.27), 0, full.width, full.height))  # the logo minus its icon
     name = name.crop(name.getbbox())
-    name = name.resize((round(name.width * 104 * SS / name.height), 104 * SS), Image.Resampling.LANCZOS)
-    gap = 40 * SS
-    x0, y0 = (w - plate.width - gap - name.width) // 2, 150 * SS
+    name = name.resize((round(name.width * 83 * SS / name.height), 83 * SS), Image.Resampling.LANCZOS)
+    gap = 32 * SS
+    x0, y0 = (w - plate.width - gap - name.width) // 2, 148 * SS
     card.img.alpha_composite(plate, (x0, y0))
     card.img.alpha_composite(name, (x0 + plate.width + gap, y0 + (plate.height - name.height) // 2))
 
-    tagline = ' '.join(TAGLINE)
-    f = font('Regular', 38 * SS)
-    card.text(640 - card.draw.textlength(tagline, font=f) / SS / 2, 392, tagline, 'Regular', 38, (255, 255, 255))
+    f = font('Regular', 36 * SS)
+    for i, line in enumerate(TAGLINE):
+        card.text(640 - card.draw.textlength(line, font=f) / SS / 2, 344 + i * 46, line, 'Regular', 36, (255, 255, 255))
 
     size, f = 26, font('Mono', 26 * SS)  # the install line in a translucent white box
     bw, bh = card.draw.textlength(f'$ {PIP}', font=f) / SS + 2 * size * 0.85, size * 2.35
-    bx, by = 640 - bw / 2, 440
+    bx, by = 640 - bw / 2, 434
     layer = Image.new('RGBA', card.img.size, (0, 0, 0, 0))
     ImageDraw.Draw(layer).rounded_rectangle(
         (bx * SS, by * SS, (bx + bw) * SS, (by + bh) * SS),
@@ -376,7 +378,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description='Render the UniFace social preview and link preview cards.')
     parser.add_argument('--features', type=Path, help='Folder of uniface_<slug>_output.mp4 clips of one person')
     parser.add_argument('--out', type=Path, default=ROOT / 'assets/social', help='Folder for the repo preview files')
-    parser.add_argument('--og', type=Path, default=ROOT / 'docs/assets/og-image.jpg', help='Link preview path')
+    parser.add_argument('--og', type=Path, default=ROOT / 'docs/public/assets/og-image.jpg', help='Link preview path')
     parser.add_argument('--only', choices=['card', 'wipe', 'og'])
     parser.add_argument('--at', type=float, help='Seconds into each feature clip (default: the middle)')
     parser.add_argument('--logo', type=Path, default=LOGO, help='Logo PNG for dark backgrounds')
@@ -408,6 +410,9 @@ def main() -> None:
 
     if args.only in (None, 'wipe'):
         wipe = FeatureCard(1280, 640, frames, labels, args.logo)
+        still = args.out / 'uniface-social-preview-still.jpg'
+        Image.fromarray(wipe.frame(0)).save(still, quality=90, optimize=True, progressive=True)
+        report(still)
         mp4 = args.out / 'uniface-preview.mp4'
         x264 = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
         encode(wipe.wipe(25), (1280, 640), 25, mp4, x264)
