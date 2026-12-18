@@ -1,48 +1,3 @@
-/* Announcement bar (layout-top slot) */
-.has-announcement {
-  --vp-layout-top-height: 40px;
-}
-
-.announcement {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: var(--vp-z-index-layout-top);
-  height: var(--vp-layout-top-height);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 48px;
-  background: var(--vp-c-brand-3);
-  color: var(--vp-c-white);
-  font-size: 14px;
-  line-height: 1.3;
-  text-align: center;
-}
-
-.announcement a:hover {
-  text-decoration: underline;
-}
-
-.announcement button {
-  position: absolute;
-  right: 12px;
-  width: 32px;
-  height: 32px;
-  font-size: 20px;
-  line-height: 1;
-  color: inherit;
-}
-
-@media (max-width: 640px) {
-  .has-announcement {
-    --vp-layout-top-height: 56px;
-  }
-
-  .announcement {
-    font-size: 13px;
-  }
-}
-
 /* Figures */
 .vp-doc figure {
   margin: 16px 0;
@@ -287,10 +242,16 @@
   padding: 48px 24px 32px;
 }
 
+/* As wide as the landing sections above it, with the same side padding as VitePress's home content */
 .site-footer-main,
 .site-footer-bottom {
-  max-width: 1152px;
+  max-width: 1024px;
   margin: 0 auto;
+}
+
+/* VitePress leaves 128px under the home content; the footer adds its own 48px */
+.VPContent .VPHome {
+  margin-bottom: 64px;
 }
 
 .site-footer-main {
@@ -313,16 +274,22 @@
 
 .site-footer-brand p {
   margin-top: 8px;
-  max-width: 280px;
+  max-width: 320px;
   color: var(--vp-c-text-2);
   font-size: 14px;
   line-height: 1.6;
 }
 
+/* VitePress's social icons; the -8px puts the first 20px icon in its 36px box on the text's left edge */
+.site-footer .site-footer-social {
+  justify-content: flex-start;
+  margin: 12px 0 0 -8px;
+}
+
 .site-footer-columns {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 32px 24px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px 16px;
 }
 
 .site-footer-title {
@@ -363,12 +330,16 @@
 }
 
 @media (min-width: 640px) {
-  .site-footer-columns {
-    grid-template-columns: repeat(3, 1fr);
+  .site-footer {
+    padding: 48px 48px 32px;
   }
 }
 
 @media (min-width: 960px) {
+  .site-footer {
+    padding: 48px 64px 32px;
+  }
+
   .site-footer-main {
     grid-template-columns: 1fr 2fr;
   }
@@ -385,8 +356,16 @@
 
 .hero-logo .VPImage {
   margin: 0 auto;
-  width: min(100%, 520px);
+  width: min(100%, 440px);
   height: auto;
+}
+
+/* 48px less above the logo and 16px less below the install box than VitePress gives, so more of the demo shows on load */
+@media (min-width: 960px) {
+  .VPHome .VPHero {
+    padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 32px);
+    padding-bottom: 48px;
+  }
 }
 
 /* Same sizes as VitePress's own .tagline */
@@ -415,12 +394,191 @@
   }
 }
 
-/* Landing features: center a short last row (13 cards leave one on its own) */
-.VPHome .VPFeatures .items {
-  justify-content: center;
+/* Install command under the hero buttons (theme/HeroInstall.vue) */
+.hero-install {
+  padding-top: 24px;
 }
 
-/* Demo clips on a gray canvas: the landing grid with its intro (theme/DemoReel.vue)
+.hero-install button {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  padding: 8px 12px 8px 16px;
+  background: var(--vp-code-block-bg);
+  font-family: var(--vp-font-family-mono);
+  font-size: 14px;
+  line-height: 24px;
+  transition: border-color 0.25s;
+}
+
+.hero-install button:hover {
+  border-color: var(--vp-c-brand-1);
+}
+
+.hero-install button:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
+}
+
+.hero-install code {
+  color: var(--vp-c-text-1);
+}
+
+.hero-install-prompt,
+.hero-install-state {
+  color: var(--vp-c-text-3);
+}
+
+.hero-install-state {
+  min-width: 48px;
+  font-family: var(--vp-font-family-base);
+  font-size: 12px;
+  text-align: right;
+}
+
+/* Landing sections below the demo reel, as wide as the demo frame */
+.VPHome .home-section {
+  margin: 0 auto;
+  max-width: 1024px;
+}
+
+.VPHome .home-section + .home-section {
+  margin-top: 64px;
+}
+
+.VPHome .home-section h2 {
+  margin: 0 0 16px;
+  border-top: 0;
+  padding-top: 0;
+}
+
+/* VitePress drops the # by the 24px top padding doc h2s have; these have none */
+.VPHome .home-section h2 .header-anchor {
+  top: 0;
+}
+
+/* Text beside the code from 960px; the code block keeps its own styles */
+@media (min-width: 960px) {
+  .VPHome .home-code {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 48px;
+    align-items: center;
+  }
+
+  .VPHome .home-code div[class*='language-'] {
+    margin: 0;
+  }
+}
+
+/* Task groups (theme/FeatureGroups.vue): five equal cards. Each card is a subgrid of the four rows (image, title,
+   description, links), so the parts line up across a row whatever the text length. */
+.feature-groups {
+  display: grid;
+  column-gap: 16px;
+  margin-top: 24px;
+}
+
+/* Five cards: each spans two half-columns, so the short last row can be centered (2 + 2 + 1, then 3 + 2) */
+@media (min-width: 640px) {
+  .feature-groups {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .feature-group {
+    grid-column: span 2;
+  }
+
+  .feature-group:last-child {
+    grid-column: 2 / span 2;
+  }
+}
+
+@media (min-width: 960px) {
+  .feature-groups {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .feature-group:last-child {
+    grid-column: span 2;
+  }
+
+  .feature-group:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+}
+
+.feature-group {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  margin-bottom: 16px;
+  overflow: hidden;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  background: var(--vp-c-bg-soft);
+}
+
+.VPHome .feature-group-still {
+  display: block;
+  margin: 0;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+}
+
+.VPHome .feature-group h3 {
+  margin: 20px 24px 0;
+  font-size: 18px;
+  line-height: 28px;
+}
+
+.VPHome .feature-group p {
+  margin: 8px 24px 0;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  line-height: 24px;
+}
+
+.VPHome .feature-group ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+  margin: 16px 24px 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.VPHome .feature-group li {
+  margin: 0;
+}
+
+.VPHome .feature-group a {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+  padding: 0 12px;
+  color: var(--vp-c-text-1);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    border-color 0.25s,
+    color 0.25s;
+}
+
+.VPHome .feature-group a:hover {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+
+/* Demo clips on a gray canvas: the landing grid (theme/DemoReel.vue)
    and one task per module page (theme/DemoVideo.vue) */
 :root {
   --demo-canvas: #f4f6f7; /* the SCRFD README demo's canvas */
@@ -471,23 +629,6 @@
   height: auto;
 }
 
-.demo-covers {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-}
-
-.demo-covers span {
-  background: var(--demo-canvas);
-  transition: opacity 0.4s;
-}
-
-.demo-covers span.open {
-  opacity: 0;
-}
-
 /* Separator centers in the 1920x1080 clip: x 638.5 and 1280.5, y 358.5 and 720.5 */
 .demo-gaps span {
   position: absolute;
@@ -520,62 +661,6 @@
 
 .demo-gaps span:nth-child(4) {
   top: calc(66.713% - var(--demo-gap) / 2);
-}
-
-.demo-terminal {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--demo-canvas);
-  transition: opacity 0.4s;
-}
-
-.demo-terminal.gone {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.demo-terminal-box {
-  border: 1px solid var(--vp-c-divider);
-  border-radius: 8px;
-  background: var(--vp-code-block-bg);
-  padding: 12px 14px;
-  color: var(--vp-c-text-1);
-  font-family: var(--vp-font-family-mono);
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.demo-prompt {
-  color: var(--vp-c-text-3);
-}
-
-.demo-cursor {
-  display: inline-block;
-  margin-left: 2px;
-  width: 0.6em;
-  height: 1.1em;
-  vertical-align: text-bottom;
-  background: var(--vp-c-brand-1);
-  animation: demo-blink 1s steps(1) infinite;
-}
-
-@keyframes demo-blink {
-  50% {
-    opacity: 0;
-  }
-}
-
-.demo-installed {
-  color: var(--vp-c-green-1);
-  opacity: 0;
-  transition: opacity 0.3s;
-}
-
-.demo-installed.shown {
-  opacity: 1;
 }
 
 .demo-toggle {
@@ -620,11 +705,6 @@
     padding: 16px;
   }
 
-  .demo-terminal-box {
-    padding: 16px 20px;
-    font-size: 14px;
-  }
-
   .demo-toggle {
     right: 12px;
     bottom: 12px;
@@ -641,16 +721,5 @@
 @media (min-width: 960px) {
   .demo-reel {
     padding: 0 64px 64px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .demo-covers span,
-  .demo-terminal {
-    transition: none;
-  }
-
-  .demo-cursor {
-    animation: none;
   }
 }
