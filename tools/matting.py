@@ -19,7 +19,7 @@ from collections.abc import Callable
 import os
 from pathlib import Path
 
-from _common import get_source_type
+from _common import get_source_type, process_video, run_camera
 import cv2
 import numpy as np
 
@@ -99,85 +99,15 @@ def process_image(
     print(f'Matte saved: {matte_path}')
 
 
-def process_video(
+def process_frame(
+    frame: np.ndarray,
     matting: BaseMatting,
-    video_path: str,
-    save_dir: str = 'outputs',
-    bg_mode: str = 'green',
-    bg_image: np.ndarray | None = None,
-) -> None:
-    """Process a video file frame by frame."""
-    if bg_mode == 'transparent' and bg_image is None:
-        bg_mode = 'green'
-
-    cap = cv2.VideoCapture(video_path)
-    if not cap.isOpened():
-        print(f"Error: Cannot open video file '{video_path}'")
-        return
-
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-
-    os.makedirs(save_dir, exist_ok=True)
-    output_path = os.path.join(save_dir, f'{Path(video_path).stem}_matting.mp4')
-    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-    out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
-
-    print(f'Processing video: {video_path} ({total_frames} frames)')
-    frame_count = 0
-
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-
-        frame_count += 1
-        matte = matting.predict(frame)
-        result = composite_frame(frame, matte, bg_mode=bg_mode, bg_image=bg_image)
-        out.write(result)
-
-        if frame_count % 100 == 0:
-            print(f'  Processed {frame_count}/{total_frames} frames...')
-
-    cap.release()
-    out.release()
-    print(f'Done! Output saved: {output_path}')
-
-
-def run_camera(
-    matting: BaseMatting,
-    camera_id: int = 0,
-    bg_mode: str = 'green',
-    bg_image: np.ndarray | None = None,
-) -> None:
-    """Run real-time portrait matting on a webcam feed."""
-    if bg_mode == 'transparent' and bg_image is None:
-        bg_mode = 'green'
-
-    cap = cv2.VideoCapture(camera_id)
-    if not cap.isOpened():
-        print(f'Cannot open camera {camera_id}')
-        return
-
-    print("Press 'q' to quit")
-
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-
-        frame = cv2.flip(frame, 1)
-        matte = matting.predict(frame)
-        result = composite_frame(frame, matte, bg_mode=bg_mode, bg_image=bg_image)
-        cv2.imshow('Portrait Matting', result)
-
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break
-
-    cap.release()
-    cv2.destroyAllWindows()
+    bg_mode: str,
+    bg_image: np.ndarray | None,
+) -> np.ndarray:
+    """Process a single video or webcam frame."""
+    matte = matting.predict(frame)
+    return composite_frame(frame, matte, bg_mode=bg_mode, bg_image=bg_image)
 
 
 def main() -> None:
@@ -211,8 +141,11 @@ def main() -> None:
     matting = MODELS[args.model]()
     source_type = get_source_type(args.source)
 
+    # Video and webcam frames have no alpha channel, so 'transparent' falls back to green.
+    stream_bg_mode = 'green' if args.bg == 'transparent' and bg_image is None else args.bg
+
     if source_type == 'camera':
-        run_camera(matting, int(args.source), bg_mode=args.bg, bg_image=bg_image)
+        run_camera(int(args.source), 'Portrait Matting', process_frame, matting, stream_bg_mode, bg_image)
     elif source_type == 'image':
         if not os.path.exists(args.source):
             print(f'Error: Image not found: {args.source}')
@@ -222,7 +155,7 @@ def main() -> None:
         if not os.path.exists(args.source):
             print(f'Error: Video not found: {args.source}')
             return
-        process_video(matting, args.source, args.save_dir, bg_mode=args.bg, bg_image=bg_image)
+        process_video(args.source, args.save_dir, 'matting', process_frame, matting, stream_bg_mode, bg_image)
     else:
         print(f"Error: Unknown source type for '{args.source}'")
         print('Supported formats: images (.jpg, .png, ...), videos (.mp4, .avi, ...), or camera ID (0, 1, ...)')
