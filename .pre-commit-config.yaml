@@ -10,11 +10,10 @@ repos:
       - id: trailing-whitespace
       - id: end-of-file-fixer
       - id: check-yaml
-        exclude: ^mkdocs.yml$
       - id: check-toml
       - id: check-added-large-files
         args: ['--maxkb=1000']
-        exclude: ^assets/demo/uniface_hero.*\.(webp|avif)$
+        exclude: ^(assets/demo/uniface_hero.*\.(webp|avif)|docs/public/assets/demo/.*\.mp4)$
       - id: check-merge-conflict
       - id: debug-statements
       - id: check-ast
@@ -48,6 +47,13 @@ repos:
     rev: 0.9.0
     hooks:
       - id: uv-lock
+
+  # Lint GitHub Actions workflows (shellcheck pinned so local and CI agree)
+  - repo: https://github.com/Mateusz-Grzelinski/actionlint-py
+    rev: v1.7.12.25
+    hooks:
+      - id: actionlint
+        additional_dependencies: ['shellcheck-py==0.12.0.1']
 
 # Configuration
 ci:

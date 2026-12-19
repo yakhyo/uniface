@@ -33,11 +33,12 @@ for face in analyzer.analyze(image):
     print(f"{face.sex}, {face.age_group}, embedding {face.embedding.shape}")
 ```
 
-!!! info "Which fields are populated"
-    `bbox`, `confidence` and `landmarks` are always set. `embedding` is set whenever a recognizer
-    runs, which is the default; it is `None` with `recognizer=None` or with BlazeFace. Everything else
-    (`age`, `age_group`, `gender`, `race`, `emotion`, the face states) stays `None`
-    until you pass the predictor that fills it, so a bare `FaceAnalyzer()` returns `age=None`.
+::: info Which fields are populated
+`bbox`, `confidence` and `landmarks` are always set. `embedding` is set whenever a recognizer
+runs, which is the default; it is `None` with `recognizer=None` or with BlazeFace. Everything else
+(`age`, `age_group`, `gender`, `race`, `emotion`, the face states) stays `None`
+until you pass the predictor that fills it, so a bare `FaceAnalyzer()` returns `age=None`.
+:::
 
 ---
 
@@ -137,12 +138,13 @@ if faces1 and faces2:
         print(f"Different people (similarity: {similarity:.3f})")
 ```
 
-!!! tip "Similarity Thresholds"
-    - `> 0.6`: Same person (high confidence)
-    - `0.4 - 0.6`: Likely the same person. Large age gaps and low-quality photos land here
-    - `< 0.4`: Different people at the default threshold
+::: tip Similarity Thresholds
+- `> 0.6`: Same person (high confidence)
+- `0.4 - 0.6`: Likely the same person. Large age gaps and low-quality photos land here
+- `< 0.4`: Different people at the default threshold
 
-    Scores depend on the model. Calibrate on your own data; see [Thresholds](concepts/thresholds-calibration.md).
+Scores depend on the model. Calibrate on your own data; see [Thresholds](concepts/thresholds-calibration.md).
+:::
 
 ---
 
@@ -286,7 +288,7 @@ for i, face in enumerate(faces):
         print(f"Face {i+1}: pitch={np.degrees(result.pitch):.1f}°, yaw={np.degrees(result.yaw):.1f}°")
 
         # Draw gaze direction
-        draw_gaze(image, face.bbox, result.pitch, result.yaw)
+        draw_gaze(image, face.bbox, result.pitch, result.yaw, landmarks=face.landmarks)
 
 cv2.imwrite("gaze_output.jpg", image)
 ```
@@ -521,6 +523,7 @@ Track faces across video frames with persistent IDs:
 ```python
 import cv2
 import numpy as np
+from scipy.optimize import linear_sum_assignment
 from uniface.common import xyxy_to_cxcywh
 from uniface.detection import SCRFD
 from uniface.tracking import BYTETracker
@@ -550,9 +553,10 @@ while cap.isOpened():
         face_centers = xyxy_to_cxcywh(face_bboxes)[:, :2]
         track_centers = xyxy_to_cxcywh(tracks[:, :4])[:, :2]
 
-        for ti in range(len(tracks)):
-            dists = (track_centers[ti, 0] - face_centers[:, 0]) ** 2 + (track_centers[ti, 1] - face_centers[:, 1]) ** 2
-            faces[int(np.argmin(dists))].track_id = track_ids[ti]
+        # One-to-one matching, so two tracks never take the same face
+        dists = ((track_centers[:, None] - face_centers[None]) ** 2).sum(axis=2)
+        for ti, fi in zip(*linear_sum_assignment(dists)):
+            faces[fi].track_id = track_ids[ti]
 
     tracked_faces = [f for f in faces if f.track_id is not None]
     draw_tracks(image=frame, faces=tracked_faces)
@@ -582,7 +586,7 @@ For detailed model comparisons and benchmarks, see the [Model Zoo](models.md).
 | Tracking | `BYTETracker` |
 | Gaze | `MobileGaze` (ResNet18/34/50, MobileNetV2, MobileOneS0) |
 | Head Pose | `HeadPose` (ResNet18/34/50, MobileNetV2/V3) |
-| Parsing | `BiSeNet` (ResNet18/34), `XSeg` |
+| Parsing | `BiSeNet` (ResNet18/34), `SegFormer` (B0/B1/B2), `XSeg` |
 | Matting | `MODNet`, `PPMatting`, `RobustVideoMatting` |
 | Attributes | `AgeGender`, `FairFace`, `Emotion`, `FaceAttribNet` (face states) |
 | Anti-Spoofing | `MiniFASNet` (V1SE, V2) |

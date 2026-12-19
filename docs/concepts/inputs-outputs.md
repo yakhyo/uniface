@@ -17,30 +17,32 @@ print(f"Shape: {image.shape}")  # (H, W, 3)
 print(f"Dtype: {image.dtype}")  # uint8
 ```
 
-!!! warning "Color Format"
-    UniFace expects **BGR** format (OpenCV default). If using PIL or other libraries, convert first:
+::: warning Color Format
+UniFace expects **BGR** format (OpenCV default). If using PIL or other libraries, convert first:
 
-    ```python
-    from PIL import Image
-    import numpy as np
+```python
+from PIL import Image
+import numpy as np
 
-    pil_image = Image.open("photo.jpg")
-    bgr_image = np.array(pil_image)[:, :, ::-1]  # RGB → BGR
-    ```
+pil_image = Image.open("photo.jpg")
+bgr_image = np.array(pil_image)[:, :, ::-1]  # RGB → BGR
+```
+:::
 
-!!! warning "Dtype"
-    Images must be `uint8` in `[0, 255]`, three-channel. Every model raises `ValueError` on a
-    float, grayscale or BGRA array, so always pass the array as `cv2.imread` gives it:
+::: warning Dtype
+Images must be `uint8` in `[0, 255]`, three-channel. Every model raises `ValueError` on a
+float, grayscale or BGRA array, so always pass the array as `cv2.imread` gives it:
 
-    ```python
-    detector.detect(image.astype(np.float32) / 255.0)
-    # ValueError: Expected dtype uint8, got float32. Scale to [0, 255] and cast with .astype(np.uint8).
+```python
+detector.detect(image.astype(np.float32) / 255.0)
+# ValueError: Expected dtype uint8, got float32. Scale to [0, 255] and cast with .astype(np.uint8).
 
-    detector.detect(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY))
-    # ValueError: Expected a BGR image of shape (H, W, 3), got (480, 640). Convert with cv2.cvtColor.
-    ```
+detector.detect(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY))
+# ValueError: Expected a BGR image of shape (H, W, 3), got (480, 640). Convert with cv2.cvtColor.
+```
 
-    Normalization is each model's job — pass the raw `cv2.imread` array through.
+Normalization is each model's job — pass the raw `cv2.imread` array through.
+:::
 
 ---
 

@@ -42,7 +42,6 @@ class EDifFIQA(BaseQualityEstimator):
             the best available provider.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Example:

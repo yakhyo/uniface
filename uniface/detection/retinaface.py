@@ -43,7 +43,8 @@ class RetinaFace(BaseDetector):
             the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
         pre_nms_topk (int): Number of top-scoring boxes considered before NMS. Defaults to 5000.
         post_nms_topk (int): Max number of detections kept after NMS. Defaults to 750.
-        dynamic_size (bool): If True, generate anchors dynamically per input image. Defaults to False.
+        dynamic_size (bool): If True, run at the resolution of each input image instead of `input_size`.
+            Anchors are rebuilt whenever the image size changes. Defaults to False.
 
     Attributes:
         model_name (RetinaFaceWeights): Selected model variant.
@@ -54,10 +55,9 @@ class RetinaFace(BaseDetector):
         dynamic_size (bool): Flag indicating dynamic or static input sizing.
         input_size (tuple[int, int]): Static input size if `dynamic_size=False`.
         _model_path (str): Absolute path to the verified model weights.
-        _priors (np.ndarray): Precomputed anchor boxes (if static size).
+        _priors (np.ndarray): Anchor boxes, precomputed for a static size or cached per image size.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
     """
 
@@ -106,11 +106,20 @@ class RetinaFace(BaseDetector):
         self._model_path = verify_model_weights(self.model_name)
         Logger.info(f'Verified model weights located at: {self._model_path}')
 
+        # Dynamic mode: the last image size (height, width) and its anchors, kept as one pair
+        self._priors_cache: tuple[tuple[int, int], np.ndarray] | None = None
+
         # Precompute anchors if using static size
         if not self.dynamic_size and self.input_size is not None:
             width, height = self.input_size
             self._priors = generate_anchors(image_size=(height, width))
             Logger.debug('Generated anchors for static input size.')
+
+        if self.dynamic_size:
+            Logger.info(
+                'dynamic_size=True runs the model at the full resolution of every image. '
+                'Expect slow inference on large images.'
+            )
 
         self._initialize_model(self._model_path)
 
@@ -165,33 +174,6 @@ class RetinaFace(BaseDetector):
         metric: Literal['default', 'max'] = 'max',
         center_weight: float = 2.0,
     ) -> list[Face]:
-        """Perform face detection on an input image and return bounding boxes and facial landmarks.
-
-        Args:
-            image (np.ndarray): Input image as a NumPy array of shape (H, W, C).
-            max_num (int): Maximum number of detections to return. Use 0 to return all detections. Defaults to 0.
-            metric (Literal["default", "max"]): Metric for ranking detections when `max_num` is limited.
-                - "default": Prioritize detections closer to the image center.
-                - "max": Prioritize detections with larger bounding box areas.
-            center_weight (float): Weight for penalizing detections farther from the image center
-                when using the "default" metric. Defaults to 2.0.
-
-        Returns:
-            list[Face]: List of Face objects, each containing:
-                - bbox (np.ndarray): Bounding box coordinates with shape (4,) as [x1, y1, x2, y2]
-                - confidence (float): Detection confidence score (0.0 to 1.0)
-                - landmarks (np.ndarray): 5-point facial landmarks with shape (5, 2)
-
-        Example:
-            >>> faces = detector.detect(image)
-            >>> for face in faces:
-            ...     bbox = face.bbox  # np.ndarray with shape (4,)
-            ...     confidence = face.confidence  # float
-            ...     landmarks = face.landmarks  # np.ndarray with shape (5, 2)
-            ...     # Can pass landmarks directly to recognition
-            ...     embedding = recognizer.get_normalized_embedding(image, face.landmarks)
-        """
-
         # dynamic_size skips resize_image, which is where the other path validates
         validate_image(image)
 
@@ -199,10 +181,18 @@ class RetinaFace(BaseDetector):
 
         if self.dynamic_size:
             height, width, _ = image.shape
-            self._priors = generate_anchors(image_size=(height, width))  # generate anchors for each input image
+            # Anchors depend only on the image size, so rebuild them only when it changes.
+            # Read the pair once: another thread may replace it between two reads
+            cached = self._priors_cache
+            if cached is None or cached[0] != (height, width):
+                cached = ((height, width), generate_anchors(image_size=(height, width)))
+                self._priors_cache = cached
+                self._priors = cached[1]
+            priors = cached[1]
             resize_factor = 1.0  # No resizing
         else:
             image, resize_factor = resize_image(image, target_shape=self.input_size)
+            priors = self._priors
 
         height, width, _ = image.shape
         image_tensor = self.preprocess(image)
@@ -210,7 +200,7 @@ class RetinaFace(BaseDetector):
         outputs = self.inference(image_tensor)
 
         # Postprocessing
-        detections, landmarks = self.postprocess(outputs, resize_factor, shape=(width, height))
+        detections, landmarks = self.postprocess(outputs, resize_factor, shape=(width, height), priors=priors)
 
         # Filter to top max_num faces if requested
         detections, landmarks = self._select_top_detections(
@@ -222,8 +212,9 @@ class RetinaFace(BaseDetector):
     def postprocess(
         self,
         outputs: list[np.ndarray],
-        resize_factor: float,
+        resize_factor: float | tuple[float, float],
         shape: tuple[int, int],
+        priors: np.ndarray | None = None,
     ) -> tuple[np.ndarray, np.ndarray]:
         """Process the model outputs into final detection results.
 
@@ -232,8 +223,10 @@ class RetinaFace(BaseDetector):
                 - outputs[0]: Location predictions (bounding box coordinates).
                 - outputs[1]: Class confidence scores.
                 - outputs[2]: Landmark predictions.
-            resize_factor: Factor used to resize the input image during preprocessing.
+            resize_factor: Factor used to resize the input image during preprocessing,
+                either one value or (scale_x, scale_y).
             shape: Original shape of the image as (width, height).
+            priors: Anchor boxes for this image. Defaults to the anchors built last.
 
         Returns:
             A tuple containing:
@@ -249,8 +242,10 @@ class RetinaFace(BaseDetector):
         )
 
         # Decode boxes and landmarks
-        boxes = decode_boxes(location_predictions, self._priors)
-        landmarks = decode_landmarks(landmark_predictions, self._priors)
+        if priors is None:
+            priors = self._priors
+        boxes = decode_boxes(location_predictions, priors)
+        landmarks = decode_landmarks(landmark_predictions, priors)
 
         boxes, landmarks = self._scale_detections(boxes, landmarks, resize_factor, shape=(shape[0], shape[1]))
 
@@ -284,14 +279,10 @@ class RetinaFace(BaseDetector):
         self,
         boxes: np.ndarray,
         landmarks: np.ndarray,
-        resize_factor: float,
+        resize_factor: float | tuple[float, float],
         shape: tuple[int, int],
     ) -> tuple[np.ndarray, np.ndarray]:
         """Scale bounding boxes and landmarks to the original image size."""
-        bbox_scale = np.array([shape[0], shape[1]] * 2)
-        boxes = boxes * bbox_scale / resize_factor
+        scale = np.array(shape) / resize_factor  # per axis: (x, y)
 
-        landmark_scale = np.array([shape[0], shape[1]] * 5)
-        landmarks = landmarks * landmark_scale / resize_factor
-
-        return boxes, landmarks
+        return boxes * np.tile(scale, 2), landmarks * np.tile(scale, 5)

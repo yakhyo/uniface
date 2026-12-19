@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import cv2
 import numpy as np
-from skimage.transform import SimilarityTransform
 
 __all__ = [
     'bbox_center_alignment',
@@ -27,6 +26,58 @@ reference_alignment: np.ndarray = np.array(
     ],
     dtype=np.float32,
 )
+
+
+def _umeyama(src: np.ndarray, dst: np.ndarray) -> np.ndarray:
+    """Estimate the least-squares similarity transform that maps `src` points onto `dst` points.
+
+    Args:
+        src: Source points with shape (N, 2).
+        dst: Destination points with shape (N, 2).
+
+    Returns:
+        The 3x3 homogeneous matrix holding the rotation, uniform scale and translation.
+
+    Raises:
+        ValueError: If the points are degenerate (for example all at one point).
+
+    References:
+        Umeyama, "Least-squares estimation of transformation parameters between two
+        point patterns", PAMI 1991.
+    """
+    src_mean = src.mean(axis=0)
+    dst_mean = dst.mean(axis=0)
+    src_demean = src - src_mean
+    dst_demean = dst - dst_mean
+
+    # Covariance between the two point sets
+    cov = dst_demean.T @ src_demean / src.shape[0]
+
+    # A negative determinant means the best fit is a reflection; flip one axis to keep a rotation
+    d = np.ones(2)
+    if np.linalg.det(cov) < 0:
+        d[1] = -1
+
+    u, s, vt = np.linalg.svd(cov)
+    rank = np.count_nonzero(s > s.max() * 2 * np.finfo(float).eps)
+    # Rounding can let points at one spot pass the rank check
+    src_var = src_demean.var(axis=0).sum()
+    if rank == 0 or src_var == 0:
+        raise ValueError('Failed to estimate alignment transform from degenerate or collinear landmarks.')
+
+    transform = np.eye(3)
+    if rank == 1 and np.linalg.det(u) * np.linalg.det(vt) > 0:
+        transform[:2, :2] = u @ vt
+    elif rank == 1:
+        transform[:2, :2] = u @ np.diag([1.0, -1.0]) @ vt
+    else:
+        transform[:2, :2] = u @ np.diag(d) @ vt
+
+    scale = 1.0 / src_var * (s @ d)
+    transform[:2, 2] = dst_mean - scale * (transform[:2, :2] @ src_mean)
+    transform[:2, :2] *= scale
+
+    return transform
 
 
 def estimate_norm(
@@ -79,12 +130,10 @@ def estimate_norm(
     alignment[:, 0] += diff_x
 
     # Compute the transformation matrix
-    transform = SimilarityTransform.from_estimate(landmark, alignment)
-    if not transform:
-        raise ValueError('Failed to estimate alignment transform from degenerate or collinear landmarks.')
+    transform = _umeyama(landmark, alignment)
 
-    matrix = transform.params[0:2, :]
-    inverse_matrix = np.linalg.inv(transform.params)[0:2, :]
+    matrix = transform[0:2, :]
+    inverse_matrix = np.linalg.inv(transform)[0:2, :]
 
     return matrix, inverse_matrix
 
@@ -165,26 +214,21 @@ def bbox_center_alignment(
 
     # Convert rotation from degrees to radians
     rot = float(rotation) * np.pi / 180.0
+    cos = np.cos(rot)
+    sin = np.sin(rot)
 
-    # Scaling transform
-    t1 = SimilarityTransform(scale=scale)
-
-    # Translate the center point to the origin (after scaling)
+    # The center point after scaling
     cx = center[0] * scale
     cy = center[1] * scale
-    t2 = SimilarityTransform(translation=(-1 * cx, -1 * cy))
+    half = output_size / 2
 
-    # Rotation around the origin (the face center, after t2)
-    t3 = SimilarityTransform(rotation=rot)
-
-    # Translate origin to center of output image
-    t4 = SimilarityTransform(translation=(output_size / 2, output_size / 2))
-
-    # Combine all transformations in order: scale → center shift → rotate → recentralize
-    t = t1 + t2 + t3 + t4
-
-    # Extract 2x3 affine matrix
-    M = t.params[0:2]
+    # 2x3 affine matrix: scale → move the center to the origin → rotate → move to the output center
+    M = np.array(
+        [
+            [cos * scale, -sin * scale, half - (cos * cx - sin * cy)],
+            [sin * scale, cos * scale, half - (sin * cx + cos * cy)],
+        ]
+    )
 
     # Warp the image using OpenCV
     cropped = cv2.warpAffine(image, M, (output_size, output_size), borderValue=0.0)

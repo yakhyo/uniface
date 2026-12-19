@@ -115,10 +115,11 @@ class RetinaFaceWeights(str, Enum):
 class SCRFDWeights(str, Enum):
     """Trained on WIDER FACE dataset.
 
-    https://github.com/deepinsight/insightface
+    https://github.com/yakhyo/scrfd-pytorch
     """
-    SCRFD_10G_KPS  = "scrfd_10g"
-    SCRFD_500M_KPS = "scrfd_500m"
+    SCRFD_10G_KPS  = "scrfd_10g_kps"
+    SCRFD_2_5G_KPS = "scrfd_2.5g_kps"
+    SCRFD_500M_KPS = "scrfd_500m_kps"
 
 
 class CenterFaceWeights(str, Enum):
@@ -298,6 +299,17 @@ class ParsingWeights(str, Enum):
     """
     RESNET18 = "parsing_resnet18"
     RESNET34 = "parsing_resnet34"
+
+
+class SegFormerWeights(str, Enum):
+    """SegFormer Face Parsing: Semantic Segmentation of Facial Components.
+
+    Same 19 CelebAMask-HQ classes as BiSeNet, with an ImageNet-pretrained MiT encoder.
+    https://github.com/yakhyo/face-parsing
+    """
+    B0 = "parsing_segformer_b0"
+    B1 = "parsing_segformer_b1"
+    B2 = "parsing_segformer_b2"
 
 
 class XSegWeights(str, Enum):
@@ -487,12 +499,16 @@ MODEL_REGISTRY: dict[Enum, ModelInfo] = {
 
     # SCRFD
     SCRFDWeights.SCRFD_10G_KPS: ModelInfo(
-        url='https://github.com/yakhyo/uniface/releases/download/weights/scrfd_10g_kps.onnx',
-        sha256='5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91'
+        url='https://github.com/yakhyo/scrfd-pytorch/releases/download/weights/scrfd_10g_kps.onnx',
+        sha256='479027021e80ac9d99ec8dd55ad0acf474d019a5550a9aef40d433e22a269e9b'
+    ),
+    SCRFDWeights.SCRFD_2_5G_KPS: ModelInfo(
+        url='https://github.com/yakhyo/scrfd-pytorch/releases/download/weights/scrfd_2.5g_kps.onnx',
+        sha256='f1a55fb4f7406ddcfdf8e781eae232a518d449329f60ae5e4f169fbadbf6e333'
     ),
     SCRFDWeights.SCRFD_500M_KPS: ModelInfo(
-        url='https://github.com/yakhyo/uniface/releases/download/weights/scrfd_500m_kps.onnx',
-        sha256='5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a'
+        url='https://github.com/yakhyo/scrfd-pytorch/releases/download/weights/scrfd_500m_kps.onnx',
+        sha256='ab65b098c3cf4f41d77b64ee8b4364166f981392820011137bd53b5e5e091925'
     ),
 
     # CenterFace
@@ -635,12 +651,24 @@ MODEL_REGISTRY: dict[Enum, ModelInfo] = {
 
     # Parsing
     ParsingWeights.RESNET18: ModelInfo(
-        url='https://github.com/yakhyo/face-parsing/releases/download/weights/resnet18.onnx',
-        sha256='0d9bd318e46987c3bdbfacae9e2c0f461cae1c6ac6ea6d43bbe541a91727e33f'
+        url='https://github.com/yakhyo/face-parsing/releases/download/weights/resnet18_v2.onnx',
+        sha256='e2be78c67f667d59d2ab4a21071b00954824c4c3b329dd92593afd319dd70a16'
     ),
     ParsingWeights.RESNET34: ModelInfo(
-        url='https://github.com/yakhyo/face-parsing/releases/download/weights/resnet34.onnx',
-        sha256='5b805bba7b5660ab7070b5a381dcf75e5b3e04199f1e9387232a77a00095102e'
+        url='https://github.com/yakhyo/face-parsing/releases/download/weights/resnet34_v2.onnx',
+        sha256='7db1099d5ef1a76ae9a43d123c7f1e1c41532df386e1e222220274245751ea4e'
+    ),
+    SegFormerWeights.B0: ModelInfo(
+        url='https://github.com/yakhyo/face-parsing/releases/download/weights/segformer_b0.onnx',
+        sha256='4054872cbc2e7a3c3c7249ecc5339ea3ee0781df20bf6a9210ba2cd26d42c04a'
+    ),
+    SegFormerWeights.B1: ModelInfo(
+        url='https://github.com/yakhyo/face-parsing/releases/download/weights/segformer_b1.onnx',
+        sha256='aa065c4d67b15159cb76c43599af392a7497b2665365d3945875950292c14a03'
+    ),
+    SegFormerWeights.B2: ModelInfo(
+        url='https://github.com/yakhyo/face-parsing/releases/download/weights/segformer_b2.onnx',
+        sha256='4df095146219eea64b344ac0fe1820dcaf8cc80a544d2b0e74ba09d3bd31af44'
     ),
 
     # Anti-Spoofing (MiniFASNet)

@@ -2,10 +2,7 @@
 
 Gaze estimation predicts where a person is looking (pitch and yaw angles).
 
-<figure markdown="span">
-  ![Gaze Estimation](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/gaze.jpg){ width="100%" }
-  <figcaption>Gaze direction arrows with pitch/yaw angle labels</figcaption>
-</figure>
+<DemoVideo name="gaze" label="Gaze direction estimated on video, an arrow from each eye" />
 
 ---
 
@@ -14,18 +11,19 @@ Gaze estimation predicts where a person is looking (pitch and yaw angles).
 | Model | Backbone | Size | MAE* |
 |-------|----------|------|------|
 | ResNet18 | ResNet18 | 43 MB | 12.84° |
-| **ResNet34** :material-check-circle: | ResNet34 | 82 MB | 11.33° |
+| ResNet34 <Badge type="tip" text="default" /> | ResNet34 | 82 MB | 11.33° |
 | ResNet50 | ResNet50 | 91 MB | 11.34° |
 | MobileNetV2 | MobileNetV2 | 9.6 MB | 13.07° |
 | MobileOne-S0 | MobileOne | 4.8 MB | 12.58° |
 
 *MAE = Mean Absolute Error on Gaze360 test set (lower is better)
 
-!!! note "The default is ResNet-34"
+::: info The default is ResNet-34
 
-    `MobileGaze()` loads ResNet-34. Backbones can disagree by more than their average error
-    suggests: on one of the sample faces, yaw ranged from 0° with MobileOne-S0 to +28° with
-    ResNet-18. Test yours on faces like your own.
+`MobileGaze()` loads ResNet-34. Backbones can disagree by more than their average error
+suggests: on one of the sample faces, yaw ranged from 0° with MobileOne-S0 to +28° with
+ResNet-18. Test yours on faces like your own.
+:::
 
 
 ---
@@ -128,10 +126,15 @@ for face in faces:
         result = gaze_estimator.estimate(face_crop)
 
         # Draw gaze arrow on image
-        draw_gaze(image, face.bbox, result.pitch, result.yaw)
+        draw_gaze(image, face.bbox, result.pitch, result.yaw, landmarks=face.landmarks)
 
 cv2.imwrite("gaze_output.jpg", image)
 ```
+
+<figure>
+  <img src="@figures/gaze.jpg" alt="Gaze Estimation">
+  <figcaption>Gaze direction arrows with pitch/yaw angle labels</figcaption>
+</figure>
 
 ### Custom Visualization
 
@@ -194,7 +197,7 @@ while True:
             cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
 
             # Draw gaze
-            draw_gaze(frame, face.bbox, result.pitch, result.yaw)
+            draw_gaze(frame, face.bbox, result.pitch, result.yaw, landmarks=face.landmarks)
 
             # Display angles
             pitch_deg = np.degrees(result.pitch)

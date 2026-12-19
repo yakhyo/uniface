@@ -8,6 +8,7 @@ Usage:
     python tools/parse.py --source path/to/image.jpg
     python tools/parse.py --source path/to/video.mp4
     python tools/parse.py --source 0  # webcam
+    python tools/parse.py --source path/to/image.jpg --model parsing_segformer_b2
 """
 
 from __future__ import annotations
@@ -16,14 +17,21 @@ import argparse
 import os
 from pathlib import Path
 
-from _common import get_source_type
+from _common import get_source_type, process_video, run_camera
 from _draw import draw_face_parsing
 import cv2
 import numpy as np
 
-from uniface.constants import ParsingWeights
+from uniface.constants import ParsingWeights, SegFormerWeights
 from uniface.detection import RetinaFace
-from uniface.parsing import BiSeNet
+from uniface.parsing import BaseFaceParser, BiSeNet, SegFormer
+
+
+def build_parser(model: str) -> BaseFaceParser:
+    """SegFormer for a `SegFormerWeights` value, BiSeNet for a `ParsingWeights` one."""
+    if model in {w.value for w in SegFormerWeights}:
+        return SegFormer(model_name=SegFormerWeights(model))
+    return BiSeNet(model_name=ParsingWeights(model))
 
 
 def expand_bbox(
@@ -94,92 +102,23 @@ def process_image(detector, parser, image_path: str, save_dir: str = 'outputs', 
     print(f'Output saved: {output_path}')
 
 
-def process_video(detector, parser, video_path: str, save_dir: str = 'outputs', expand_ratio: float = 0.2):
-    """Process a video file."""
-    cap = cv2.VideoCapture(video_path)
-    if not cap.isOpened():
-        print(f"Error: Cannot open video file '{video_path}'")
-        return
+def process_frame(frame, detector, parser, expand_ratio: float = 0.2):
+    """Process a single video or webcam frame."""
+    faces = detector.detect(frame)
 
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    for face in faces:
+        x1, y1, x2, y2 = expand_bbox(face.bbox, frame.shape, expand_ratio=expand_ratio)
+        face_crop = frame[y1:y2, x1:x2]
 
-    os.makedirs(save_dir, exist_ok=True)
-    output_path = os.path.join(save_dir, f'{Path(video_path).stem}_parsing.mp4')
-    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-    out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
+        if face_crop.size == 0:
+            continue
 
-    print(f'Processing video: {video_path} ({total_frames} frames)')
-    frame_count = 0
+        mask = parser.parse(face_crop)
 
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
+        draw_face_parsing(frame, mask, (x1, y1, x2, y2))
 
-        frame_count += 1
-        faces = detector.detect(frame)
-
-        for face in faces:
-            x1, y1, x2, y2 = expand_bbox(face.bbox, frame.shape, expand_ratio=expand_ratio)
-            face_crop = frame[y1:y2, x1:x2]
-
-            if face_crop.size == 0:
-                continue
-
-            mask = parser.parse(face_crop)
-
-            draw_face_parsing(frame, mask, (x1, y1, x2, y2))
-
-        cv2.putText(frame, f'Faces: {len(faces)}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-        out.write(frame)
-
-        if frame_count % 100 == 0:
-            print(f'  Processed {frame_count}/{total_frames} frames...')
-
-    cap.release()
-    out.release()
-    print(f'Done! Output saved: {output_path}')
-
-
-def run_camera(detector, parser, camera_id: int = 0, expand_ratio: float = 0.2):
-    """Run real-time detection on webcam."""
-    cap = cv2.VideoCapture(camera_id)
-    if not cap.isOpened():
-        print(f'Cannot open camera {camera_id}')
-        return
-
-    print("Press 'q' to quit")
-
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-
-        frame = cv2.flip(frame, 1)
-        faces = detector.detect(frame)
-
-        for face in faces:
-            x1, y1, x2, y2 = expand_bbox(face.bbox, frame.shape, expand_ratio=expand_ratio)
-            face_crop = frame[y1:y2, x1:x2]
-
-            if face_crop.size == 0:
-                continue
-
-            mask = parser.parse(face_crop)
-
-            draw_face_parsing(frame, mask, (x1, y1, x2, y2))
-
-        cv2.putText(frame, f'Faces: {len(faces)}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-        cv2.imshow('Face Parsing', frame)
-
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break
-
-    cap.release()
-    cv2.destroyAllWindows()
+    cv2.putText(frame, f'Faces: {len(faces)}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+    return frame
 
 
 def main():
@@ -188,9 +127,9 @@ def main():
     parser_arg.add_argument('--save-dir', type=str, default='outputs', help='Output directory')
     parser_arg.add_argument(
         '--model',
-        type=ParsingWeights,
-        default=ParsingWeights.RESNET18,
-        choices=list(ParsingWeights),
+        type=str,
+        default=ParsingWeights.RESNET18.value,
+        choices=[w.value for w in (*ParsingWeights, *SegFormerWeights)],
     )
     parser_arg.add_argument(
         '--expand-ratio',
@@ -201,12 +140,12 @@ def main():
     args = parser_arg.parse_args()
 
     detector = RetinaFace()
-    parser = BiSeNet(model_name=args.model)
+    parser = build_parser(args.model)
 
     source_type = get_source_type(args.source)
 
     if source_type == 'camera':
-        run_camera(detector, parser, int(args.source), expand_ratio=args.expand_ratio)
+        run_camera(int(args.source), 'Face Parsing', process_frame, detector, parser, args.expand_ratio)
     elif source_type == 'image':
         if not os.path.exists(args.source):
             print(f'Error: Image not found: {args.source}')
@@ -216,7 +155,7 @@ def main():
         if not os.path.exists(args.source):
             print(f'Error: Video not found: {args.source}')
             return
-        process_video(detector, parser, args.source, args.save_dir, expand_ratio=args.expand_ratio)
+        process_video(args.source, args.save_dir, 'parsing', process_frame, detector, parser, args.expand_ratio)
     else:
         print(f"Error: Unknown source type for '{args.source}'")
         print('Supported formats: images (.jpg, .png, ...), videos (.mp4, .avi, ...), or camera ID (0, 1, ...)')

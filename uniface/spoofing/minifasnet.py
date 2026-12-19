@@ -35,7 +35,6 @@ class MiniFASNet(BaseSpoofer):
     and predicts whether it's a real or spoofed face.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Reference:
@@ -208,10 +207,10 @@ class MiniFASNet(BaseSpoofer):
             SpoofingResult: Result containing is_real flag and confidence score.
         """
         probs = softmax(outputs)
-        label_idx = int(np.argmax(probs))
-        confidence = float(probs[0, label_idx])
+        p_real = float(probs[0, 1])
+        is_real = p_real > 0.5  # Classes 0 and 2 are both fake: together they must not outweigh real
 
-        return SpoofingResult(is_real=(label_idx == 1), confidence=confidence)
+        return SpoofingResult(is_real=is_real, confidence=p_real if is_real else 1 - p_real)
 
     def predict(self, image: np.ndarray, bbox: list | np.ndarray) -> SpoofingResult:
         """Perform end-to-end anti-spoofing prediction on a face.

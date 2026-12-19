@@ -40,16 +40,11 @@
   <a href="https://yakhyo.github.io/uniface/"><img src="https://img.shields.io/badge/%E5%AE%8C%E6%95%B4%E6%96%87%E6%A1%A3-30363d?style=for-the-badge&logoColor=white" alt="完整文档"></a>
 </p>
 
-<div align="center">
-  <picture>
-    <source srcset="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" type="image/avif">
-    <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.webp" width="100%" alt="UniFace 在视频上运行人脸检测、关键点、人脸网格、跟踪、识别、属性、头部姿态、人脸解析和匿名化">
-  </picture>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" width="100%" alt="UniFace 在视频上运行人脸检测、关键点、人脸网格、跟踪、识别、属性、头部姿态、人脸解析和匿名化">
   <br>
   <sub>十五项任务中的九项，同一个库。所有叠加效果均为 UniFace 逐帧输出。</sub>
-</div>
-
-<br>
+</p>
 
 ```bash
 pip install "uniface[cpu]"          # CPU 和 Apple Silicon
@@ -85,7 +80,7 @@ for face in analyzer.analyze(cv2.imread("photo.jpg")):
 | 人脸识别 | AdaFace, ArcFace, AuraFace, EdgeFace, HyperFace, MobileFace, SphereFace |
 | 人脸跟踪 | BYTETracker, 视频帧之间保持一致的 ID |
 | 人脸关键点 | 2d106det (106), PIPNet (98 / 68), Face Mesh (468 / 478, 3D) |
-| 人脸解析 | BiSeNet (19 个类别), XSeg 掩码生成 |
+| 人脸解析 | BiSeNet, SegFormer (19 个类别), XSeg 掩码生成 |
 | 人像抠图 | MODNet, PP-Matting (v1 HRNet-W18, v2 STDC1), 无需三分图 |
 | 视线估计 | MobileGaze (ResNet-18 / 34 / 50, MobileNetV2, MobileOne-S0) |
 | 头部姿态 | 6D 旋转表示，俯仰 / 偏航 / 翻滚 |
@@ -105,91 +100,110 @@ for face in analyzer.analyze(cv2.imread("photo.jpg")):
 
 ### 检测人脸并测量特征
 
-**人脸检测** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/detection/)
-
+<p>
+<b>人脸检测</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/detection/">文档</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/detection.jpg" width="100%">
+</p>
 
-**人脸关键点** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/landmarks/)
-
+<p>
+<b>人脸关键点</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/landmarks/">文档</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/landmarks.jpg" width="100%">
+</p>
 
-**人脸网格** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/landmarks/#face-mesh-468-or-478-points-3d)
-
+<p>
+<b>人脸网格</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/landmarks/#face-mesh-468-or-478-points-3d">文档</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_mesh.jpg" width="100%">
+</p>
 
-**人脸质量** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/quality/)
-
+<p>
+<b>人脸质量</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/quality/">文档</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/quality.jpg" width="100%">
+</p>
 
 ### 分割人脸与人像
 
-**人脸解析** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/parsing/)
-
+<p>
+<b>人脸解析</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/parsing/">文档</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/parsing.jpg" width="100%">
+</p>
 
-**人脸分割** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/parsing/#xseg)
-
-<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/segmentation.jpg" width="100%">
-
+<p>
+<b>人脸分割</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/parsing/#xseg">文档</a><br>
+<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/segmentation.jpg" width="100%"><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/segmentation_occluded.jpg" width="100%">
+</p>
 
-**人像抠图** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/matting/)
-
-<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/matting.jpg" width="100%">
-
+<p>
+<b>人像抠图</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/matting/">文档</a><br>
+<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/matting.jpg" width="100%"><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/matting_alt.jpg" width="100%">
+</p>
 
 ### 估计头部朝向与视线方向
 
-**头部姿态** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/headpose/)
-
+<p>
+<b>头部姿态</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/headpose/">文档</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/headpose.jpg" width="100%">
+</p>
 
-**视线估计** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/gaze/)
-
+<p>
+<b>视线估计</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/gaze/">文档</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/gaze.jpg" width="100%">
+</p>
 
 ### 分析人脸属性
 
-**年龄与性别** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/attributes/)
-
+<p>
+<b>年龄与性别</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/attributes/">文档</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/demography.jpg" width="100%">
+</p>
 
-**情绪** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/attributes/#emotion)
-
+<p>
+<b>情绪</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/attributes/#emotion">文档</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/emotion.jpg" width="100%">
+</p>
 
-**人脸状态** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/attributes/#faceattribnet)
-
-<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states.jpg" width="100%">
-
+<p>
+<b>人脸状态</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/attributes/#faceattribnet">文档</a><br>
+<img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states.jpg" width="100%"><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states_alt.jpg" width="100%">
+</p>
 
 ### 区分真实人脸与回放攻击
 
-**人脸防伪** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/spoofing/)
-
+<p>
+<b>人脸防伪</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/spoofing/">文档</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/spoofing.jpg" width="100%">
+</p>
 
 ### 匹配人脸或进行匿名化处理
 
-**人脸识别** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/recognition/)
-
+<p>
+<b>人脸识别</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/recognition/">文档</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/verification.jpg" width="100%">
+</p>
 
-**人脸匿名化** &nbsp;·&nbsp; [文档](https://yakhyo.github.io/uniface/modules/privacy/)
-
+<p>
+<b>人脸匿名化</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/privacy/">文档</a><br>
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/anonymization.jpg" width="100%">
+</p>
 
 <br>
 
+---
+
 <div align="center">
 
-[参与贡献](CONTRIBUTING.md) &nbsp;·&nbsp;
+[文档](https://yakhyo.github.io/uniface/) &nbsp;·&nbsp;
+[模型库](https://yakhyo.github.io/uniface/models/) &nbsp;·&nbsp;
+[更新日志](https://github.com/yakhyo/uniface/blob/main/CHANGELOG.md) &nbsp;·&nbsp;
+[参与贡献](https://github.com/yakhyo/uniface/blob/main/CONTRIBUTING.md) &nbsp;·&nbsp;
 [问题反馈](https://github.com/yakhyo/uniface/issues)
 
-UniFace 使用 [MIT](LICENSE) 许可证；部分预训练权重采用其他许可证，因此在商业发布前请查看
-[许可证说明](https://yakhyo.github.io/uniface/license-attribution/)。<br>
-本项目与 Rocket Software 的 [Uniface](https://uniface.com/) 无关。
+<sub>
+UniFace 使用 <a href="https://github.com/yakhyo/uniface/blob/main/LICENSE">MIT</a> 许可证；部分预训练权重采用其他许可证，因此在商业发布前请查看
+<a href="https://yakhyo.github.io/uniface/license-attribution/">许可证说明</a>。<br>
+本项目与 Rocket Software 的 <a href="https://uniface.com/">Uniface</a> 无关。
+</sub>
 
 </div>

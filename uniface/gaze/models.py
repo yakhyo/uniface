@@ -30,7 +30,6 @@ class MobileGaze(BaseGazeEstimator):
     in radians.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Reference:
@@ -61,6 +60,8 @@ class MobileGaze(BaseGazeEstimator):
         ...     bbox = face.bbox
         ...     x1, y1, x2, y2 = map(int, bbox[:4])
         ...     face_crop = image[y1:y2, x1:x2]
+        ...     if face_crop.size == 0:
+        ...         continue
         ...     result = gaze_estimator.estimate(face_crop)
         ...     print(f'Gaze: pitch={np.degrees(result.pitch):.1f}°, yaw={np.degrees(result.yaw):.1f}°')
     """
@@ -177,9 +178,6 @@ class MobileGaze(BaseGazeEstimator):
 
     def estimate(self, face_image: np.ndarray) -> GazeResult:
         """Perform end-to-end gaze estimation on a face image.
-
-        This method orchestrates the full pipeline: preprocessing the input,
-        running inference, and postprocessing to return the gaze direction.
 
         Args:
             face_image (np.ndarray): A cropped face image in BGR format with shape (H, W, 3).

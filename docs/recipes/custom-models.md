@@ -2,8 +2,9 @@
 
 Add your own ONNX models to UniFace.
 
-!!! note "Work in Progress"
-    This page contains example code patterns for advanced users. Test thoroughly before using in production.
+::: info Work in Progress
+This page contains example code patterns for advanced users. Test thoroughly before using in production.
+:::
 
 ---
 

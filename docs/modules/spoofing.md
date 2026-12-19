@@ -2,18 +2,17 @@
 
 Face anti-spoofing detects whether a face is real (live) or fake (photo, video replay, mask).
 
----
-
-<figure markdown="span">
-  ![Anti-spoofing on a live capture and two replays](https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/spoofing.jpg){ width="100%" }
+<figure>
+  <img src="@figures/spoofing.jpg" alt="Anti-spoofing on a live capture and two replays">
   <figcaption>MiniFASNet: the same setup captured live, then re-presented as a printed photo and on a tablet screen</figcaption>
 </figure>
 
-!!! info "Frames must come from the same setup"
+::: info Frames must come from the same setup
 
-    MiniFASNet judges presentation, not identity: it asks whether the camera saw a face or a
-    picture of one. A photograph found online is a replay by definition, so it is out of domain.
-    The figure above uses a live capture and two deliberate replays of it.
+MiniFASNet judges presentation, not identity: it asks whether the camera saw a face or a
+picture of one. A photograph found online is a replay by definition, so it is out of domain.
+The figure above uses a live capture and two deliberate replays of it.
+:::
 
 ---
 
@@ -22,7 +21,7 @@ Face anti-spoofing detects whether a face is real (live) or fake (photo, video r
 | Model | Size |
 |-------|------|
 | MiniFASNet V1SE | 1.7 MB |
-| **MiniFASNet V2** :material-check-circle: | 1.7 MB |
+| MiniFASNet V2 <Badge type="tip" text="default" /> | 1.7 MB |
 
 ---
 
@@ -76,13 +75,13 @@ spoofer = MiniFASNet(model_name=MiniFASNetWeights.V1SE)
 | Variant | Size | Scale Factor |
 |---------|------|--------------|
 | V1SE | 1.7 MB | 4.0 |
-| **V2** :material-check-circle: | 1.7 MB | 2.7 |
+| V2 <Badge type="tip" text="default" /> | 1.7 MB | 2.7 |
 
 ---
 
 ## Confidence Thresholds
 
-`result.is_real` is based on the model's top predicted class (argmax). If you want stricter behavior,
+`result.is_real` is `True` when the model's probability of a real face is above 0.5. If you want stricter behavior,
 apply your own confidence threshold:
 
 ```python
@@ -95,7 +94,7 @@ if result.is_real and result.confidence > HIGH_THRESHOLD:
 else:
     print("Suspicious")
 
-# Balanced (argmax decision)
+# Balanced (default decision)
 if result.is_real:
     print("Real")
 else:
@@ -244,10 +243,11 @@ MiniFASNet can detect various spoof attacks:
 | Paper masks | ✅ |
 | 3D masks | Limited |
 
-!!! warning "Limitations"
-    - High-quality 3D masks may not be detected
-    - Performance varies with lighting and image quality
-    - Always combine with other verification methods for high-security applications
+::: warning Limitations
+- High-quality 3D masks may not be detected
+- Performance varies with lighting and image quality
+- Always combine with other verification methods for high-security applications
+:::
 
 ---
 

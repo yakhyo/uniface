@@ -16,7 +16,7 @@ import argparse
 import os
 from pathlib import Path
 
-from _common import get_source_type
+from _common import get_source_type, process_video, run_camera
 import cv2
 import numpy as np
 
@@ -83,111 +83,28 @@ def process_image(
     print(f'Mask saved: {mask_path}')
 
 
-def process_video(
-    detector: RetinaFace,
-    parser: XSeg,
-    video_path: str,
-    save_dir: str = 'outputs',
-) -> None:
-    """Process a video file."""
-    cap = cv2.VideoCapture(video_path)
-    if not cap.isOpened():
-        print(f"Error: Cannot open video file '{video_path}'")
-        return
+def process_frame(frame, detector: RetinaFace, parser: XSeg):
+    """Process a single video or webcam frame."""
+    faces = detector.detect(frame)
 
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    # Accumulate masks from all faces
+    full_mask = np.zeros((frame.shape[0], frame.shape[1]), dtype=np.float32)
+    for face in faces:
+        if face.landmarks is None:
+            continue
+        mask = parser.parse(frame, landmarks=face.landmarks)
+        full_mask = np.maximum(full_mask, mask)
 
-    os.makedirs(save_dir, exist_ok=True)
-    output_path = os.path.join(save_dir, f'{Path(video_path).stem}_xseg.mp4')
-    fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-    out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
+    # Apply visualization
+    result_frame = apply_mask_visualization(frame, full_mask)
 
-    print(f'Processing video: {video_path} ({total_frames} frames)')
-    frame_count = 0
+    # Draw bounding boxes
+    for face in faces:
+        x1, y1, x2, y2 = map(int, face.bbox[:4])
+        cv2.rectangle(result_frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
 
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-
-        frame_count += 1
-        faces = detector.detect(frame)
-
-        # Accumulate masks from all faces
-        full_mask = np.zeros((frame.shape[0], frame.shape[1]), dtype=np.float32)
-        for face in faces:
-            if face.landmarks is None:
-                continue
-            mask = parser.parse(frame, landmarks=face.landmarks)
-            full_mask = np.maximum(full_mask, mask)
-
-        # Apply visualization
-        result_frame = apply_mask_visualization(frame, full_mask)
-
-        # Draw bounding boxes
-        for face in faces:
-            x1, y1, x2, y2 = map(int, face.bbox[:4])
-            cv2.rectangle(result_frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
-
-        cv2.putText(result_frame, f'Faces: {len(faces)}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-        out.write(result_frame)
-
-        if frame_count % 100 == 0:
-            print(f'  Processed {frame_count}/{total_frames} frames...')
-
-    cap.release()
-    out.release()
-    print(f'Done! Output saved: {output_path}')
-
-
-def run_camera(
-    detector: RetinaFace,
-    parser: XSeg,
-    camera_id: int = 0,
-) -> None:
-    """Run real-time detection on webcam."""
-    cap = cv2.VideoCapture(camera_id)
-    if not cap.isOpened():
-        print(f'Cannot open camera {camera_id}')
-        return
-
-    print("Press 'q' to quit")
-
-    while True:
-        ret, frame = cap.read()
-        if not ret:
-            break
-
-        frame = cv2.flip(frame, 1)
-        faces = detector.detect(frame)
-
-        # Accumulate masks from all faces
-        full_mask = np.zeros((frame.shape[0], frame.shape[1]), dtype=np.float32)
-        for face in faces:
-            if face.landmarks is None:
-                continue
-            mask = parser.parse(frame, landmarks=face.landmarks)
-            full_mask = np.maximum(full_mask, mask)
-
-        # Apply visualization
-        result_frame = apply_mask_visualization(frame, full_mask)
-
-        # Draw bounding boxes
-        for face in faces:
-            x1, y1, x2, y2 = map(int, face.bbox[:4])
-            cv2.rectangle(result_frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
-
-        cv2.putText(result_frame, f'Faces: {len(faces)}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-        cv2.imshow('XSeg Face Segmentation', result_frame)
-
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break
-
-    cap.release()
-    cv2.destroyAllWindows()
+    cv2.putText(result_frame, f'Faces: {len(faces)}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
+    return result_frame
 
 
 def main() -> None:
@@ -215,7 +132,7 @@ def main() -> None:
     source_type = get_source_type(args.source)
 
     if source_type == 'camera':
-        run_camera(detector, parser, int(args.source))
+        run_camera(int(args.source), 'XSeg Face Segmentation', process_frame, detector, parser)
     elif source_type == 'image':
         if not os.path.exists(args.source):
             print(f'Error: Image not found: {args.source}')
@@ -225,7 +142,7 @@ def main() -> None:
         if not os.path.exists(args.source):
             print(f'Error: Video not found: {args.source}')
             return
-        process_video(detector, parser, args.source, args.save_dir)
+        process_video(args.source, args.save_dir, 'xseg', process_frame, detector, parser)
     else:
         print(f"Error: Unknown source type for '{args.source}'")
         print('Supported formats: images (.jpg, .png, ...), videos (.mp4, .avi, ...), or camera ID (0, 1, ...)')

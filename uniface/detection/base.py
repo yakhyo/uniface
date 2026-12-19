@@ -51,7 +51,14 @@ class BaseDetector(ABC):
 
         Args:
             image: Input image as numpy array with shape (H, W, C) in BGR format.
-            **kwargs: Additional detection parameters.
+            **kwargs: Detection options. Every built-in detector accepts:
+
+                - max_num: Maximum number of detections to return. 0 returns all. Defaults to 0.
+                - metric: How to rank detections when `max_num` cuts the list. 'max' ranks by
+                  box area. 'default' ranks by box area minus a penalty for distance from
+                  the image center. Defaults to 'max'.
+                - center_weight: Weight of that distance penalty under the 'default' metric.
+                  Defaults to 2.0.
 
         Returns:
             List of detected Face objects, each containing:

@@ -11,7 +11,12 @@ UniFace is a Python library for face detection, recognition, tracking, landmark 
 - Python 3.11+ with type hints
 - Line length: 120
 - Single quotes for strings, double quotes for docstrings
-- Google-style docstrings
+- Google-style docstrings, kept short:
+  - A public class gets a summary, `Args`, `Raises`, and one short example
+  - A method gets one line, unless it does something a caller would not guess
+  - No types in docstrings, the signature has them: `image: ...`, not `image (np.ndarray): ...`
+  - A method that overrides a base-class method gets a docstring only when it behaves differently
+  - `Raises` lists only the errors the class or function raises itself
 - Formatter/linter: Ruff (config in `pyproject.toml`)
 - Run `ruff format uniface tests tools` and `ruff check . --fix` before committing (`ruff format .` would also rewrite the Markdown docs)
 
@@ -57,7 +62,7 @@ uniface/            # Main package
   recognition/      # Face recognition/verification (AdaFace, ArcFace, AuraFace, EdgeFace, HyperFace, MobileFace, SphereFace)
   landmark/         # Facial landmark models
   tracking/         # Object tracking (ByteTrack)
-  parsing/          # Face parsing/segmentation (BiSeNet, XSeg)
+  parsing/          # Face parsing/segmentation (BiSeNet, SegFormer, XSeg)
   gaze/             # Gaze estimation
   headpose/         # Head pose estimation
   attribute/        # Age, gender, emotion, race, face states
@@ -73,7 +78,7 @@ uniface/            # Main package
 tests/              # Unit tests
 tools/              # CLI scripts
 examples/           # Jupyter notebooks (outputs are auto-stripped)
-docs/               # MkDocs documentation
+docs/               # VitePress documentation site (preview: cd docs && npm install && npm run dev)
 ```
 
 ## Key Conventions

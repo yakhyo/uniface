@@ -1,174 +1,88 @@
 ---
-hide:
-  - toc
-  - navigation
-  - edit
-template: home.html
+layout: home
+title: 'UniFace: face detection, recognition and analysis in Python'
+titleTemplate: false
+description: Python library for face detection, recognition, landmarks, parsing, attributes, gaze, head pose, tracking and anonymization on ONNX Runtime.
+
+hero:
+  # The wordmark logo is drawn by theme/HeroInfo.vue.
+  tagline: A Unified Face Analysis Library for Python
+  actions:
+    - theme: brand
+      text: Get Started
+      link: /quickstart
+    - theme: alt
+      text: View on GitHub
+      link: https://github.com/yakhyo/uniface
+
+groups:
+  - title: Find faces
+    details: Locate every face, its landmarks, and a stable ID across video frames.
+    image: /assets/home/detection.webp
+    alt: Detection boxes and confidence scores on nine people around a meeting table
+    links:
+      - { text: Detection, link: /modules/detection }
+      - { text: Landmarks, link: /modules/landmarks }
+      - { text: Tracking, link: /modules/tracking }
+  - title: Identify
+    details: Embed a face, check that it is live and sharp, and search many identities.
+    image: /assets/home/recognition.webp
+    alt: One of three friends matched to an enrolled photo, the other two marked unknown
+    links:
+      - { text: Recognition, link: /modules/recognition }
+      - { text: Anti-spoofing, link: /modules/spoofing }
+      - { text: Face quality, link: /modules/quality }
+      - { text: Vector store, link: /modules/stores }
+  - title: Read the face
+    details: Age, gender, race, emotion and face states, plus gaze and head pose.
+    image: /assets/home/attributes.webp
+    alt: Emotion, gender and age range shown under two smiling faces
+    links:
+      - { text: Attributes, link: /modules/attributes }
+      - { text: Gaze, link: /modules/gaze }
+      - { text: Head pose, link: /modules/headpose }
+  - title: Segment
+    details: Label 19 facial regions, mask the face, or cut out the portrait.
+    image: /assets/home/parsing.webp
+    alt: Hair, brows, eyes, nose and lips colored by face parsing
+    links:
+      - { text: Face parsing, link: /modules/parsing }
+      - { text: Matting, link: /modules/matting }
+  - title: Protect
+    details: Anonymize faces with five blur methods, from Gaussian to pixelate.
+    image: /assets/home/privacy.webp
+    alt: Pixelated faces on people walking down a city street
+    links:
+      - { text: Privacy, link: /modules/privacy }
 ---
 
-<div class="hero" markdown>
+<div class="home-section home-code">
+<div class="home-code-text">
 
-# UniFace { .hero-title }
+## From a photo to every face in it
 
-<p class="hero-subtitle">A Unified Face Analysis Library for Python</p>
+`FaceAnalyzer` runs detection, alignment and recognition in one call. Pass attribute models as `predictors=` and their fields appear on every face. Each model downloads on first use and is checked against its SHA256.
 
-[![PyPI Version](https://img.shields.io/pypi/v/uniface.svg?label=Version)](https://pypi.org/project/uniface/)
-[![PyPI Downloads](https://static.pepy.tech/personalized-badge/uniface?period=total&units=INTERNATIONAL_SYSTEM&left_color=GRAY&right_color=BLUE&left_text=Downloads)](https://pepy.tech/projects/uniface)
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![Github Build Status](https://github.com/yakhyo/uniface/actions/workflows/ci.yml/badge.svg)](https://github.com/yakhyo/uniface/actions)
-
-[:material-rocket-launch: Get Started](quickstart.md){ .md-button .md-button--primary }
-[:material-github: View on GitHub](https://github.com/yakhyo/uniface){ .md-button }
+[Read the quickstart](/quickstart)
 
 </div>
 
-<figure class="hero-demo">
-  <picture>
-    <source srcset="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" type="image/avif">
-    <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.webp" width="1920" height="1080" alt="UniFace running face detection, landmarks, face mesh, tracking, recognition, attributes, head pose, face parsing and anonymization on video">
-  </picture>
-  <figcaption>Nine of the fifteen tasks, one library. Every overlay is UniFace output, rendered frame by frame.</figcaption>
-</figure>
+```python
+import cv2
+from uniface import FaceAnalyzer, FairFace
 
-<div class="feature-grid" markdown>
+analyzer = FaceAnalyzer(predictors=[FairFace()])
 
-<div class="feature-card" markdown>
-### :material-face-recognition: Face Detection
-RetinaFace, SCRFD, CenterFace, and YOLO detectors with 5-point landmarks, plus BlazeFace for short-range MediaPipe parity.
-<a class="feature-card-link" href="modules/detection/" aria-label="Face Detection"></a>
-</div>
-
-<div class="feature-card" markdown>
-### :material-account-check: Face Recognition
-AdaFace, ArcFace, AuraFace, EdgeFace, HyperFace, MobileFace, and SphereFace embeddings for identity verification.
-<a class="feature-card-link" href="modules/recognition/" aria-label="Face Recognition"></a>
-</div>
-
-<div class="feature-card" markdown>
-### :material-map-marker: Landmarks
-Dense facial landmark localization — 106-point (2d106det), 98 / 68-point (PIPNet), and 468/478-point 3D mesh (Face Mesh, the 478 variant adding irises) variants.
-<a class="feature-card-link" href="modules/landmarks/" aria-label="Landmarks"></a>
-</div>
-
-<div class="feature-card" markdown>
-### :material-account-details: Attributes
-Age, gender, race (FairFace), emotion, and face states (FaceAttribNet) from faces.
-<a class="feature-card-link" href="modules/attributes/" aria-label="Attributes"></a>
-</div>
-
-<div class="feature-card" markdown>
-### :material-face-man-shimmer: Face Parsing
-BiSeNet semantic segmentation with 19 facial component classes, plus XSeg face masking.
-<a class="feature-card-link" href="modules/parsing/" aria-label="Face Parsing"></a>
-</div>
-
-<div class="feature-card" markdown>
-### :material-image-off: Portrait Matting
-Trimap-free alpha matte with MODNet, PP-Matting, or RobustVideoMatting for background removal and video compositing.
-<a class="feature-card-link" href="modules/matting/" aria-label="Portrait Matting"></a>
-</div>
-
-<div class="feature-card" markdown>
-### :material-eye: Gaze Estimation
-Real-time gaze direction prediction with MobileGaze models.
-<a class="feature-card-link" href="modules/gaze/" aria-label="Gaze Estimation"></a>
-</div>
-
-<div class="feature-card" markdown>
-### :material-axis-arrow: Head Pose
-3D head orientation (pitch, yaw, roll) estimation with 6D rotation models.
-<a class="feature-card-link" href="modules/headpose/" aria-label="Head Pose"></a>
-</div>
-
-<div class="feature-card" markdown>
-### :material-motion-play: Tracking
-Multi-object tracking with BYTETracker for persistent face IDs across video frames.
-<a class="feature-card-link" href="modules/tracking/" aria-label="Tracking"></a>
-</div>
-
-<div class="feature-card" markdown>
-### :material-shield-check: Anti-Spoofing
-Face liveness detection with MiniFASNet to prevent fraud.
-<a class="feature-card-link" href="modules/spoofing/" aria-label="Anti-Spoofing"></a>
-</div>
-
-<div class="feature-card" markdown>
-### :material-star-check: Face Quality
-eDifFIQA scalar quality score to filter or rank faces before recognition.
-<a class="feature-card-link" href="modules/quality/" aria-label="Face Quality"></a>
-</div>
-
-<div class="feature-card" markdown>
-### :material-blur: Privacy
-Face anonymization with 5 blur methods for privacy protection.
-<a class="feature-card-link" href="modules/privacy/" aria-label="Privacy"></a>
-</div>
-
-<div class="feature-card" markdown>
-### :material-database-search: Vector Indexing
-FAISS-backed embedding store for fast multi-identity face search.
-<a class="feature-card-link" href="modules/stores/" aria-label="Vector Indexing"></a>
-</div>
-
-</div>
-
----
-
-## Installation
-
-UniFace runs out of the box on macOS, Linux, and Windows, with automatic hardware acceleration on Apple Silicon, NVIDIA CUDA, and CPU. Inference runs on **ONNX Runtime**, installed by the extra you choose below. The Emotion model also needs **PyTorch** (`pip install torch`), which no extra installs.
-
-**CPU / Apple Silicon**
-```bash
-pip install "uniface[cpu]"
+for face in analyzer.analyze(cv2.imread("photo.jpg")):
+    print(face.bbox, face.sex, face.age_group)
 ```
 
-**GPU (NVIDIA CUDA)**
-```bash
-pip install "uniface[gpu]"
-```
-
-**From Source**
-```bash
-git clone https://github.com/yakhyo/uniface.git
-cd uniface
-pip install -e ".[cpu]"   # or .[gpu] for CUDA
-```
-
----
-
-## Next Steps
-
-<div class="next-steps-grid" markdown>
-
-<div class="feature-card" markdown>
-### :material-rocket-launch: Quickstart
-Get up and running in 5 minutes with common use cases.
-<a class="feature-card-link" href="quickstart/" aria-label="Quickstart"></a>
 </div>
 
-<div class="feature-card" markdown>
-### :material-school: Tutorials
-Step-by-step examples for common workflows.
-<a class="feature-card-link" href="recipes/image-pipeline/" aria-label="Tutorials"></a>
-</div>
+<div class="home-section">
 
-<div class="feature-card" markdown>
-### :material-api: API Reference
-Explore individual modules and their APIs.
-<a class="feature-card-link" href="modules/detection/" aria-label="API Reference"></a>
-</div>
+## Thirteen tasks in one package
 
-<div class="feature-card" markdown>
-### :material-book-open-variant: Guides
-Learn about the architecture and design principles.
-<a class="feature-card-link" href="concepts/overview/" aria-label="Guides"></a>
-</div>
+<FeatureGroups />
 
 </div>
-
----
-
-## License
-
-UniFace is released under the [MIT License](https://opensource.org/licenses/MIT).

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import math
+import sys
 from typing import Literal
 
 import cv2
@@ -27,7 +28,7 @@ class SCRFD(BaseDetector):
 
     Title: "Sample and Computation Redistribution for Efficient Face Detection"
     Paper: https://arxiv.org/abs/2105.04714
-    Code: https://github.com/insightface/insightface
+    Code: https://github.com/yakhyo/scrfd-pytorch
 
     Args:
         model_name (SCRFDWeights): Predefined model enum (e.g., `SCRFD_10G_KPS`).
@@ -36,23 +37,22 @@ class SCRFD(BaseDetector):
         nms_threshold (float): Non-Maximum Suppression threshold. Defaults to 0.4.
         input_size (tuple[int, int]): Input image size (width, height). Both values must be
             multiples of 8. Defaults to (640, 640).
-            Note: Non-default sizes may cause slower inference and CoreML compatibility issues.
         providers (list[str] | None): ONNX Runtime execution providers. If None, auto-detects
             the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
+            On macOS, SCRFD always runs on the CPU.
 
     Attributes:
         model_name (SCRFDWeights): Selected model variant.
         confidence_threshold (float): Threshold used to filter low-confidence detections.
         nms_threshold (float): Threshold used during NMS to suppress overlapping boxes.
         input_size (tuple[int, int]): Image size to which inputs are resized before inference.
-        _num_feature_maps (int): Number of feature map levels used in the model.
         _feat_stride_fpn (list[int]): Feature map strides corresponding to each detection level.
         _num_anchors (int): Number of anchors per feature location.
-        _center_cache (Dict): Cached anchor centers for efficient forward passes.
+        _center_cache (Dict): Cached anchor centers and strides per input size.
         _model_path (str): Absolute path to the downloaded/verified model weights.
 
     Raises:
-        ValueError: If the model weights are invalid or not found, or `input_size` is not a multiple of 8.
+        ValueError: If `input_size` is not a positive multiple of 8.
         RuntimeError: If the ONNX model fails to load or initialize.
     """
 
@@ -68,6 +68,10 @@ class SCRFD(BaseDetector):
         input_size: tuple[int, int] = (640, 640),
         providers: list[str] | None = None,
     ) -> None:
+        # shortcut: the scrfd-pytorch export fails on CoreML, so SCRFD uses the CPU on macOS; remove once it runs there
+        if sys.platform == 'darwin':
+            providers = ['CPUExecutionProvider']
+
         super().__init__(
             model_name=model_name,
             confidence_threshold=confidence_threshold,
@@ -86,7 +90,6 @@ class SCRFD(BaseDetector):
         self.providers = providers
 
         # ------- SCRFD model params ------
-        self._num_feature_maps = 3
         self._feat_stride_fpn = [8, 16, 32]
         self._num_anchors = 2
         self._center_cache = {}
@@ -150,62 +153,61 @@ class SCRFD(BaseDetector):
         """
         return self.session.run(self.output_names, {self.input_names: input_tensor})
 
+    def _anchors(self, height: int, width: int) -> tuple[np.ndarray, np.ndarray]:
+        """Build the anchor centers and strides for one input size.
+
+        Anchors follow the model's output order: level, row, column, anchor.
+
+        Args:
+            height: Height of the model input.
+            width: Width of the model input.
+
+        Returns:
+            Tuple of (centers, strides) with shapes (n, 2) as [x, y] and (n, 1).
+        """
+        cache_key = (height, width)
+        if cache_key in self._center_cache:
+            return self._center_cache[cache_key]
+
+        centers, strides = [], []
+        for stride in self._feat_stride_fpn:
+            fm_height, fm_width = math.ceil(height / stride), math.ceil(width / stride)
+            y, x = np.mgrid[:fm_height, :fm_width]
+            level = (np.stack((x, y), axis=-1).astype(np.float32) * stride).reshape(-1, 2)
+            level = np.repeat(level, self._num_anchors, axis=0)
+            centers.append(level)
+            strides.append(np.full((len(level), 1), stride, dtype=np.float32))
+
+        anchors = (np.concatenate(centers), np.concatenate(strides))
+        if len(self._center_cache) < 100:
+            self._center_cache[cache_key] = anchors
+        return anchors
+
     def postprocess(
         self,
         outputs: list[np.ndarray],
         image_size: tuple[int, int],
-    ) -> tuple[list[np.ndarray], list[np.ndarray], list[np.ndarray]]:
-        """Process model outputs into detection results.
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Decode model outputs and keep the anchors above the confidence threshold.
 
         Args:
-            outputs: Raw outputs from the detection model.
-            image_size: Size of the input image as (height, width).
+            outputs: Raw model outputs as [loc (1, n, 4), conf (1, n, 1), landmarks (1, n, 10)].
+            image_size: Size of the model input as (height, width).
 
         Returns:
-            Tuple of (scores_list, bboxes_list, landmarks_list).
+            Tuple of (scores, bboxes, landmarks) with shapes (k,), (k, 4) and (k, 5, 2),
+            in model-input pixels.
         """
-        scores_list: list[np.ndarray] = []
-        bboxes_list = []
-        kpss_list = []
+        loc, conf, kps = (output[0] for output in outputs)
+        centers, strides = self._anchors(*image_size)
 
-        num_feature_maps = self._num_feature_maps
-        for idx, stride in enumerate(self._feat_stride_fpn):
-            scores = outputs[idx]
-            bbox_preds = outputs[num_feature_maps + idx] * stride
-            kps_preds = outputs[2 * num_feature_maps + idx] * stride
+        scores = conf[:, 0]
+        keep = scores >= self.confidence_threshold
 
-            # Generate anchors
-            fm_height = math.ceil(image_size[0] / stride)
-            fm_width = math.ceil(image_size[1] / stride)
-            cache_key = (fm_height, fm_width, stride)
+        bboxes = distance2bbox(centers, loc * strides)
+        landmarks = distance2kps(centers, kps * strides).reshape(-1, 5, 2)
 
-            if cache_key in self._center_cache:
-                anchor_centers = self._center_cache[cache_key]
-            else:
-                y, x = np.mgrid[:fm_height, :fm_width]
-                anchor_centers = np.stack((x, y), axis=-1).astype(np.float32)
-                anchor_centers = (anchor_centers * stride).reshape(-1, 2)
-
-                if self._num_anchors > 1:
-                    anchor_centers = np.tile(anchor_centers[:, None, :], (1, self._num_anchors, 1)).reshape(-1, 2)
-
-                if len(self._center_cache) < 100:
-                    self._center_cache[cache_key] = anchor_centers
-
-            pos_indices = np.where(scores >= self.confidence_threshold)[0]
-            if len(pos_indices) == 0:
-                continue
-
-            bboxes = distance2bbox(anchor_centers, bbox_preds)[pos_indices]
-            scores_selected = scores[pos_indices]
-            scores_list.append(scores_selected)
-            bboxes_list.append(bboxes)
-
-            landmarks = distance2kps(anchor_centers, kps_preds)
-            landmarks = landmarks.reshape((landmarks.shape[0], -1, 2))
-            kpss_list.append(landmarks[pos_indices])
-
-        return scores_list, bboxes_list, kpss_list
+        return scores[keep], bboxes[keep], landmarks[keep]
 
     def detect(
         self,
@@ -215,56 +217,27 @@ class SCRFD(BaseDetector):
         metric: Literal['default', 'max'] = 'max',
         center_weight: float = 2.0,
     ) -> list[Face]:
-        """Perform face detection on an input image and return bounding boxes and facial landmarks.
-
-        Args:
-            image (np.ndarray): Input image as a NumPy array of shape (H, W, C).
-            max_num (int): Maximum number of detections to return. Use 0 to return all detections. Defaults to 0.
-            metric (Literal["default", "max"]): Metric for ranking detections when `max_num` is limited.
-                - "default": Prioritize detections closer to the image center.
-                - "max": Prioritize detections with larger bounding box areas.
-            center_weight (float): Weight for penalizing detections farther from the image center
-                when using the "default" metric. Defaults to 2.0.
-
-        Returns:
-            list[Face]: List of Face objects, each containing:
-                - bbox (np.ndarray): Bounding box coordinates with shape (4,) as [x1, y1, x2, y2]
-                - confidence (float): Detection confidence score (0.0 to 1.0)
-                - landmarks (np.ndarray): 5-point facial landmarks with shape (5, 2)
-
-        Example:
-            >>> faces = detector.detect(image)
-            >>> for face in faces:
-            ...     bbox = face.bbox  # np.ndarray with shape (4,)
-            ...     confidence = face.confidence  # float
-            ...     landmarks = face.landmarks  # np.ndarray with shape (5, 2)
-            ...     # Can pass landmarks directly to recognition
-            ...     embedding = recognizer.get_normalized_embedding(image, face.landmarks)
-        """
-
         original_height, original_width = image.shape[:2]
 
-        image, resize_factor = resize_image(image, target_shape=self.input_size)
+        image, resize_factors = resize_image(image, target_shape=self.input_size)
 
         image_tensor = self.preprocess(image)
 
         outputs = self.inference(image_tensor)
 
         # Postprocessing
-        scores_list, bboxes_list, kpss_list = self.postprocess(outputs, image_size=image.shape[:2])
+        scores, bboxes, landmarks = self.postprocess(outputs, image_size=image.shape[:2])
 
         # Handle case when no faces are detected
-        if not scores_list:
+        if len(scores) == 0:
             return []
 
-        scores = np.vstack(scores_list)
-        scores_ravel = scores.ravel()
-        order = scores_ravel.argsort()[::-1]
+        order = scores.argsort()[::-1]
 
-        bboxes = np.vstack(bboxes_list) / resize_factor
-        landmarks = np.vstack(kpss_list) / resize_factor
+        bboxes = bboxes / np.tile(resize_factors, 2)
+        landmarks = landmarks / resize_factors
 
-        pre_det = np.hstack((bboxes, scores)).astype(np.float32, copy=False)
+        pre_det = np.hstack((bboxes, scores[:, None])).astype(np.float32, copy=False)
         pre_det = pre_det[order, :]
 
         keep = non_max_suppression(pre_det, threshold=self.nms_threshold)

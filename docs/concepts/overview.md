@@ -8,59 +8,27 @@ UniFace is designed as a modular, production-ready face analysis library. This p
 
 UniFace follows a modular architecture where each face analysis task is handled by a dedicated module:
 
-```mermaid
-graph TB
-    subgraph Input
-        IMG[Image/Frame]
-    end
-
-    subgraph Detection
-        DET[RetinaFace / SCRFD / CenterFace / YOLOv5Face / YOLOv8Face / BlazeFace]
-    end
-
-    subgraph Analysis
-        REC[Recognition]
-        LMK[Landmarks]
-        ATTR[Attributes]
-        GAZE[Gaze]
-        HPOSE[Head Pose]
-        PARSE[Parsing]
-        SPOOF[Anti-Spoofing]
-        QUAL[Quality]
-        MATT[Matting]
-        PRIV[Privacy]
-    end
-
-    subgraph Tracking
-        TRK[BYTETracker]
-    end
-
-    subgraph Stores
-        IDX[FAISS Vector Store]
-    end
-
-    subgraph Output
-        FACE[Face Objects]
-    end
-
-    IMG --> DET
-    IMG --> MATT
-    DET --> REC
-    DET --> LMK
-    DET --> ATTR
-    DET --> GAZE
-    DET --> HPOSE
-    DET --> PARSE
-    DET --> SPOOF
-    DET --> QUAL
-    DET --> PRIV
-    DET --> TRK
-    REC --> IDX
-    REC --> FACE
-    LMK --> FACE
-    ATTR --> FACE
-    TRK --> FACE
-```
+<div class="pipeline" role="group" aria-label="UniFace architecture">
+  <div class="pipeline-row">
+    <div class="pipeline-node"><strong>Input</strong>Image or video frame</div>
+  </div>
+  <div class="pipeline-row split pipeline-arrows" aria-hidden="true"><span>↓</span><span>↓</span></div>
+  <div class="pipeline-row split">
+    <div class="pipeline-node"><strong>Detection</strong>RetinaFace · SCRFD · CenterFace · YOLOv5Face · YOLOv8Face · BlazeFace</div>
+    <div class="pipeline-node pipeline-side"><strong>Whole frame</strong>Matting</div>
+  </div>
+  <div class="pipeline-row split pipeline-arrows" aria-hidden="true"><span>↓</span></div>
+  <div class="pipeline-row">
+    <div class="pipeline-node"><strong>Per detected face</strong>
+      <div class="pipeline-chips"><span>Recognition</span><span>Landmarks</span><span>Attributes</span><span>Gaze</span><span>Head Pose</span><span>Parsing</span><span>Anti-Spoofing</span><span>Quality</span><span>Privacy</span><span>Tracking (BYTETracker)</span></div>
+    </div>
+  </div>
+  <div class="pipeline-row outputs pipeline-arrows" aria-hidden="true"><span>↓</span><span>↓</span></div>
+  <div class="pipeline-row outputs">
+    <div class="pipeline-node"><strong>Face objects</strong>bbox, landmarks, embedding, attributes, track ID</div>
+    <div class="pipeline-node"><strong>FAISS vector store</strong>Recognition embeddings, for search</div>
+  </div>
+</div>
 
 ---
 
@@ -81,7 +49,6 @@ Core dependencies are kept minimal:
 ```
 numpy         # Array operations
 opencv-python # Image processing
-scikit-image  # Geometric transforms (face alignment)
 scipy         # Scientific computing
 requests      # Model download
 tqdm          # Progress bars

@@ -21,9 +21,8 @@ __all__ = ['AgeGender']
 class AgeGender(BaseAttribute):
     """Age and gender prediction model using ONNX Runtime.
 
-    This class inherits from the `BaseAttribute` base class and implements the
-    functionality for predicting age (in years) and gender ID (0 for Female,
-    1 for Male) from a face image. It requires a bounding box to locate the face.
+    Predicts age (in years) and gender ID (0 for Female, 1 for Male) from a face
+    image. It requires a bounding box to locate the face.
 
     Args:
         model_name (AgeGenderWeights): The enum specifying the model weights to load.
@@ -34,7 +33,6 @@ class AgeGender(BaseAttribute):
             the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
     """
 
@@ -45,15 +43,6 @@ class AgeGender(BaseAttribute):
         input_size: tuple[int, int] | None = None,
         providers: list[str] | None = None,
     ) -> None:
-        """Initializes the AgeGender prediction model.
-
-        Args:
-            model_name (AgeGenderWeights): The enum specifying the model weights to load.
-            input_size (tuple[int, int] | None): Input size (height, width).
-                If None, automatically detected from model metadata. Defaults to None.
-            providers (list[str] | None): ONNX Runtime execution providers. If None, auto-detects
-                the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
-        """
         Logger.info(f'Initializing AgeGender with model={model_name.name}')
         self.model_path = verify_model_weights(model_name)
         # Normalized to a tuple so a [224, 224] list still compares equal to the ONNX metadata.

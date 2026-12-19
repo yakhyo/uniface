@@ -26,7 +26,7 @@ from __future__ import annotations
 
 __license__ = 'MIT'
 __author__ = 'Yakhyokhuja Valikhujaev'
-__version__ = '4.4.0'
+__version__ = '4.6.2'
 
 from uniface.face_utils import compute_similarity, face_alignment
 from uniface.log import Logger, enable_logging
@@ -39,7 +39,7 @@ from .gaze import MobileGaze
 from .headpose import HeadPose
 from .landmark import FaceMesh, Landmark106, PIPNet
 from .matting import MODNet, PPMatting, RobustVideoMatting
-from .parsing import BiSeNet, XSeg
+from .parsing import BiSeNet, SegFormer, XSeg
 from .privacy import BlurFace
 from .quality import EDifFIQA
 from .recognition import AdaFace, ArcFace, AuraFace, EdgeFace, HyperFace, MobileFace, SphereFace
@@ -101,6 +101,7 @@ __all__ = [
     'RobustVideoMatting',
     # Parsing models
     'BiSeNet',
+    'SegFormer',
     'XSeg',
     # Attribute models
     'AgeGender',

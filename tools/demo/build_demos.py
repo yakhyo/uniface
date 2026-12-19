@@ -2,8 +2,8 @@
 
     python3 tools/demo/build_demos.py assets
 
-Companion modules `demo_render.py` (drawing primitives) and `strip.py` (face crops and tile
-strips) sit alongside this file and are imported by name.
+Companion modules `demo_render.py` (drawing primitives and the figure layout) and `strip.py` (face
+crops) sit alongside this file and are imported by name.
 
 Reads `<root>/source/` by filename convention and writes `<root>/demo/`. Missing sources are
 skipped with a warning rather than failing the run, so a partial set still produces figures.
@@ -13,20 +13,40 @@ import os
 import sys
 
 import cv2
-from demo_render import ACCENT, AMBER, MATCH, PAPER, REJECT, VIOLET, Canvas, font, to_bgr, to_pil
+from demo_render import (
+    ACCENT,
+    AMBER,
+    BOX,
+    CANVAS,
+    CAPTION_GAP,
+    CAPTION_H,
+    DISPLAY,
+    FIG_W,
+    INK,
+    MATCH,
+    MUTED,
+    PT_LABEL,
+    PT_SUB,
+    REJECT,
+    STATS_H,
+    TEXT,
+    VIOLET,
+    Canvas,
+    G,
+    M,
+    caption,
+    font,
+    paste_card,
+    pill,
+    tint,
+    to_pil,
+)
 import numpy as np
 from PIL import Image
 import strip
 
 CPU = ['CPUExecutionProvider']
-
-# One type scale for every figure so captions match across the set.
-PT_FOOTER = 20  # the single grey line at the bottom
-PT_LABEL = 22  # panel and tile captions
-PT_VALUE = 38  # the big number or class name
-PT_SUB = 19  # secondary line under a value
-PT_LEGEND = 26  # parsing class legend
-FOOT_GAP = 34  # clear space above the footer line
+EN_DASH, MINUS = '\N{EN DASH}', '\N{MINUS SIGN}'
 ROOT = sys.argv[1].rstrip('/')
 SRC, OUT = f'{ROOT}/source', f'{ROOT}/demo'
 os.makedirs(OUT, exist_ok=True)
@@ -72,55 +92,79 @@ def facesub(crop, b, pad_frac=0.2):
     return crop[max(0, y1 - p) : min(H, y2 + p), max(0, x1 - p) : min(W, x2 + p)]
 
 
-def sheet(panels, name, footer, cols=None):
-    """Panels in a row, or wrapped into rows of `cols` when given."""
+# ----------------------------------------------------------------- layout
+def card_w(cols, gap=G):
+    """Width of one card when `cols` cards share a row."""
+    return (FIG_W - 2 * M - gap * (cols - 1)) // cols
+
+
+def px_for(width, shown):
+    """Canvas `px` for an image `width` pixels wide that ends up `shown` pixels wide in the figure."""
+    return width / shown * FIG_W / DISPLAY
+
+
+def fit(img, w):
+    im = img if isinstance(img, Image.Image) else to_pil(img)
+    return im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+
+
+def layout(rows, extra_h=0):
+    """Rows of captioned cards on the light canvas; returns the canvas and the y below the last row.
+
+    `rows` is a list of `(panels, cols)`; a panel is `(image, label, extra)` as `caption` takes them,
+    and a row of `cols` cards is sized to the figure width. `extra_h` leaves room below for a legend.
+    """
+    fitted = [([(fit(img, card_w(cols)), lab, ext) for img, lab, ext in panels], cols) for panels, cols in rows]
+    heights = [
+        max(im.height for im, _, _ in panels)
+        + (STATS_H if any(isinstance(lab, list) for _, lab, _ in panels) else CAPTION_H)
+        for panels, _ in fitted
+    ]
+    H = M + sum(heights) + G * (len(rows) - 1) + extra_h + M - 12
+    c = Canvas(Image.new('RGB', (FIG_W, H), CANVAS))
+    y = M
+    for (panels, cols), h in zip(fitted, heights, strict=True):
+        w = card_w(cols)
+        for k, (im, lab, ext) in enumerate(panels):
+            x = M + k * (w + G)
+            paste_card(c.base, im, (x, y))
+            caption(c, x, y + im.height + CAPTION_GAP, w, lab, ext)
+        y += h + G
+    return c, y - G
+
+
+def save(c, name, note=''):
+    c.save(f'{OUT}/{name}.jpg', quality=88)
+    print(f'  {name:<22} {c.size}  {note}')
+
+
+def sheet(panels, name, cols=None, note=''):
+    """Captioned cards in one row, or wrapped into rows of `cols`."""
     cols = cols or len(panels)
-    rows = (len(panels) + cols - 1) // cols
-    h = panels[0][0].shape[0]
-    PAD, G = 20, 12
-    ROWCAP = 12 + PT_LABEL + 10
-    CAP = 12 + PT_LABEL + FOOT_GAP + PT_FOOTER + 14
-    widest = max(sum(p[0].shape[1] for p in panels[r * cols : (r + 1) * cols]) + G * (cols - 1) for r in range(rows))
-    W = PAD * 2 + widest
-    H = PAD + rows * h + (rows - 1) * ROWCAP + CAP
-    c = Canvas(Image.new('RGB', (W, H), (26, 30, 38)))
-    for i, (img, label) in enumerate(panels):
-        r, k = divmod(i, cols)
-        x = PAD + sum(p[0].shape[1] + G for p in panels[r * cols : r * cols + k])
-        y = PAD + r * (h + ROWCAP)
-        c.base.paste(to_pil(img), (x, y))
-        c.draw.text((x + 6, y + h + 12), label, font=font(PT_LABEL), fill=(*PAPER, 255))
-    c.draw.text(
-        (PAD + 6, PAD + rows * h + (rows - 1) * ROWCAP + 12 + PT_LABEL + FOOT_GAP),
-        footer,
-        font=font(PT_FOOTER),
-        fill=(150, 158, 170, 255),
-    )
-    p = f'{OUT}/{name}.jpg'
-    c.save(p)
-    print(f'  {name:<16} {c.size}  ratio={c.size[0] / c.size[1]:.2f}')
+    c, _ = layout([(panels[i : i + cols], cols) for i in range(0, len(panels), cols)])
+    save(c, name, note)
 
 
 # ----------------------------------------------------------------- detection
-def detection(src='detect_group.jpg', out='detection'):
+def detection(src='detect_group.jpg', out='detection', scores=True):
     if not has(src):
         return
     from uniface.constants import SCRFDWeights
     from uniface.detection import SCRFD
 
     img = strip.load(f'{SRC}/{src}', long=1500)
-    det = SCRFD(
-        model_name=SCRFDWeights.SCRFD_10G_KPS, confidence_threshold=0.35, input_size=(1280, 1280), providers=CPU
-    )
+    det = SCRFD(model_name=SCRFDWeights.SCRFD_10G_KPS, confidence_threshold=0.5, input_size=(1280, 1280), providers=CPU)
     faces = det.detect(img)
-    c = Canvas(img.copy())
+    c = Canvas(img.copy(), px=px_for(img.shape[1], card_w(1)))
     for f in faces:
-        col = MATCH if f.confidence >= 0.7 else (ACCENT if f.confidence >= 0.5 else AMBER)
-        c.corner_box(f.bbox, color=col)
-        c.points(f.landmarks, color=col, radius=max(1.4, (f.bbox[2] - f.bbox[0]) * 0.03))
-    c.banner(f'Face Detection - SCRFD-10G  ·  box + 5 keypoints  ·  {len(faces)} faces', size=40 * c.scale())
-    c.save(f'{OUT}/{out}.jpg')
-    print(f'  {out:<16} {c.size}  {len(faces)} faces')
+        x1, y1, x2, y2 = f.bbox
+        face = min(x2 - x1, y2 - y1)
+        c.corner_box(f.bbox)
+        c.points(f.landmarks, color=BOX, radius=c.dot(face))
+        if scores:
+            size = c.px * float(np.clip(0.27 * (x2 - x1) / c.px, 8, 12))
+            c.chip(f'{f.confidence:.2f}', (x1, y1 - c.px * 3), color=BOX, text_color=INK, size=size)
+    sheet([(c.result(), 'SCRFD 10G', f'{len(faces)} faces, box and 5 keypoints')], out, note=f'{len(faces)} faces')
 
 
 # ----------------------------------------------------------------- landmarks + mesh
@@ -133,14 +177,10 @@ def landmarks(src='landmarks_face.jpg', out='landmarks'):
     crop, _, _ = sq(f'{SRC}/{src}', size=560, margin=0.55)
     box = np.array([0, 0, crop.shape[1], crop.shape[0]], dtype=np.float32)
     sets = [
-        ('106-point · 2d106det', Landmark106(providers=CPU).get_landmarks(crop, box), ACCENT),
+        ('2d106det', Landmark106(providers=CPU).get_landmarks(crop, box), ACCENT),
+        ('PIPNet WFLW', PIPNet(model_name=PIPNetWeights.WFLW_98, providers=CPU).get_landmarks(crop, box), VIOLET),
         (
-            '98-point · PIPNet WFLW',
-            PIPNet(model_name=PIPNetWeights.WFLW_98, providers=CPU).get_landmarks(crop, box),
-            VIOLET,
-        ),
-        (
-            '68-point · PIPNet 300W',
+            'PIPNet 300W',
             PIPNet(model_name=PIPNetWeights.DW300_CELEBA_68, providers=CPU).get_landmarks(crop, box),
             MATCH,
         ),
@@ -148,16 +188,16 @@ def landmarks(src='landmarks_face.jpg', out='landmarks'):
     panels = []
     for nm, pts, col in sets:
         p = np.asarray(pts, dtype=float).reshape(-1, 2)
-        cv = Canvas(crop.copy())
-        cv.points(p, color=col, radius=2.8)
-        panels.append((to_bgr(cv.result()), f'{nm}  ·  {len(p)} pts'))
-    sheet(panels, out, 'Facial Landmarks - 2d106det, PIPNet  ·  106 / 98 / 68 points')
+        cv = Canvas(crop.copy(), px=px_for(crop.shape[1], card_w(3)))
+        cv.points(p, color=col, radius=cv.px * 1.4)  # dense sets: a fixed small dot, or neighbours merge
+        panels.append((cv.result(), nm, f'{len(p)} points'))
+    sheet(panels, out)
 
 
 def mesh(src='mesh_face.jpg', out='face_mesh', wire=True):
     """468 beside 478 points.
 
-    `wire` adds a third panel in `full` mode, which draws the dense tessellation as edges only,
+    `wire` adds a second row in `full` mode, which draws the dense tessellation as edges only,
     with no landmark dots.
     """
     if not has(src):
@@ -167,7 +207,7 @@ def mesh(src='mesh_face.jpg', out='face_mesh', wire=True):
     from uniface.landmark import FaceMesh
 
     crop, b, lm = sq(f'{SRC}/{src}', size=900, margin=0.6)
-    variants = [('468-point', FaceMeshWeights.V1_468), ('478-point, with irises', FaceMeshWeights.V2_478)]
+    variants = [('468', FaceMeshWeights.V1_468), ('478', FaceMeshWeights.V2_478)]
     pts = {}
     for nm, w in variants:
         pts[nm] = FaceMesh(model_name=w, providers=CPU).predict(crop, bboxes=[b], keypoints=[lm])[0].landmarks
@@ -175,72 +215,74 @@ def mesh(src='mesh_face.jpg', out='face_mesh', wire=True):
     # BGR.  cyan throughout: the rows differ by what is drawn, dots against edges, not by hue.
     # The library draws iris points in a fixed red, which stays legible against it.
     DOT_EDGE, DOT_PT = (120, 90, 30), (238, 211, 34)
-    WIRE = DOT_PT
 
-    top = []
+    panels = []
     for nm, _ in variants:
         panel = crop.copy()
         draw_mesh(panel, pts[nm], mode='partial', color=DOT_EDGE, point_color=DOT_PT, point_radius=3)
-        top.append((panel, f'{nm}  ·  {len(pts[nm])} pts'))
-    if not wire:
-        sheet(top, out, 'Face Mesh - MediaPipe  ·  468 / 478 points, irises in the 478')
-        return
-
-    bottom = []
-    for nm, _ in variants:
-        panel = crop.copy()
-        draw_mesh(panel, pts[nm], mode='full', color=WIRE)
-        bottom.append((panel, nm))
-    sheet(top + bottom, out, 'Face Mesh - MediaPipe  ·  468 / 478 points, irises in the 478', cols=2)
+        panels.append((panel, f'{nm} points', 'with irises' if nm == '478' else None))
+    if wire:
+        for nm, _ in variants:
+            panel = crop.copy()
+            draw_mesh(panel, pts[nm], mode='full', color=DOT_PT)
+            panels.append((panel, f'{nm}-point mesh', None))
+    sheet(panels, out, cols=2)
 
 
 # ----------------------------------------------------------------- parsing / xseg / matting
+_PARTS = {
+    'skin': 'Skin',
+    'l_brow': 'Left brow',
+    'r_brow': 'Right brow',
+    'l_eye': 'Left eye',
+    'r_eye': 'Right eye',
+    'eye_g': 'Glasses',
+    'l_ear': 'Left ear',
+    'r_ear': 'Right ear',
+    'ear_r': 'Earring',
+    'nose': 'Nose',
+    'mouth': 'Mouth',
+    'u_lip': 'Upper lip',
+    'l_lip': 'Lower lip',
+    'neck': 'Neck',
+    'neck_l': 'Necklace',
+    'cloth': 'Clothes',
+    'hair': 'Hair',
+    'hat': 'Hat',
+}
+
+
 def parsing():
     if not has('parse_face.jpg'):
         return
-    from uniface.constants import ParsingWeights
+    from uniface.constants import SegFormerWeights
     from uniface.draw import FACE_PARSING_COLORS, FACE_PARSING_LABELS, vis_parsing_maps
-    from uniface.parsing import BiSeNet
+    from uniface.parsing import SegFormer
 
     crop, _, _ = sq(f'{SRC}/parse_face.jpg', size=900, margin=0.6)
-    mask = BiSeNet(model_name=ParsingWeights.RESNET34, providers=CPU).parse(crop)
+    mask = SegFormer(model_name=SegFormerWeights.B2, providers=CPU).parse(crop)
     over = vis_parsing_maps(crop, mask)
-    present = [i for i in np.unique(mask) if i != 0]
-    PAD = 20
-    W = PAD * 2 + crop.shape[1] * 2 + 12
-    # dry pass: how many rows will the legend wrap to?
-    _m = Canvas(Image.new('RGB', (W, 10), (0, 0, 0)))
-    _fl = font(PT_LEGEND)
-    _x, _rows = PAD, 1
+    present = [int(i) for i in np.unique(mask) if i != 0]
+
+    # legend under the cards: a swatch and a name per class, wrapped to the figure width
+    fl, SW, GAP, ROWH = font(PT_SUB), 22, 34, PT_SUB + 22
+    entries, x, rows = [], M, 1
     for cid in present:
-        _tw = _m.draw.textbbox((0, 0), FACE_PARSING_LABELS[cid], font=_fl)[2]
-        if _x + 34 + _tw > W - PAD:
-            _x, _rows = PAD, _rows + 1
-        _x += 34 + _tw + 22
-    ROWH, GAP_TOP, FOOT = PT_LEGEND + 14, 22, FOOT_GAP + PT_FOOTER + 14
-    LEG = GAP_TOP + _rows * ROWH + FOOT
-    c = Canvas(Image.new('RGB', (W, PAD + crop.shape[0] + LEG), (26, 30, 38)))
-    c.base.paste(to_pil(crop), (PAD, PAD))
-    c.base.paste(to_pil(over), (PAD + crop.shape[1] + 12, PAD))
-    fl = _fl
-    x, y = PAD, PAD + crop.shape[0] + GAP_TOP
-    for cid in present:
-        lab = FACE_PARSING_LABELS[cid]
-        bgr = FACE_PARSING_COLORS[cid]
-        tw = c.draw.textbbox((0, 0), lab, font=fl)[2]
-        if x + 34 + tw > W - PAD:
-            x, y = PAD, y + ROWH
-        c.draw.rounded_rectangle([x, y + 5, x + 24, y + 29], 6, fill=(bgr[2], bgr[1], bgr[0], 255))
-        c.draw.text((x + 32, y), lab, font=fl, fill=(*PAPER, 255))
-        x += 34 + tw + 22
-    c.draw.text(
-        (PAD, PAD + crop.shape[0] + GAP_TOP + _rows * ROWH + FOOT_GAP - 12),
-        'Face Parsing - BiSeNet ResNet-34  ·  19 classes',
-        font=font(PT_FOOTER),
-        fill=(150, 158, 170, 255),
-    )
-    c.save(f'{OUT}/parsing.jpg')
-    print(f'  parsing          {c.size}  {len(present)} classes')
+        lab = _PARTS.get(FACE_PARSING_LABELS[cid], FACE_PARSING_LABELS[cid])
+        w = SW + 12 + fl.getlength(lab)
+        if x + w > FIG_W - M:
+            x, rows = M, rows + 1
+        entries.append((cid, lab, x, rows - 1))
+        x += w + GAP
+
+    c, y = layout([([(crop, 'Input', None), (over, 'SegFormer B2', f'{len(present)} of 19 classes')], 2)], ROWH * rows)
+    y += 12
+    for cid, lab, x, r in entries:
+        b, g, r_ = FACE_PARSING_COLORS[cid]
+        top = y + r * ROWH
+        c.draw.rounded_rectangle([x, top + 2, x + SW, top + 2 + SW], 6, fill=(r_, g, b))
+        c.draw.text((x + SW + 12, top), lab, font=fl, fill=TEXT)
+    save(c, 'parsing', f'{len(present)} classes')
 
 
 def _board(shape, cell_div=20):
@@ -267,9 +309,7 @@ def segmentation(name='seg_face.jpg', out='segmentation'):
     tint[:] = (200, 220, 60)
     over = (crop * (1 - 0.45 * a) + tint * (0.45 * a)).astype(np.uint8)
     cut = (crop * a + _board(crop.shape) * (1 - a)).astype(np.uint8)
-    sheet(
-        [(crop, 'input'), (over, 'XSeg mask'), (cut, 'cut out')], out, 'Face Segmentation - XSeg  ·  binary face mask'
-    )
+    sheet([(crop, 'Input', None), (over, 'XSeg mask', None), (cut, 'Cut out', None)], out)
 
 
 def matting(src='matte_face.jpg', out='matting'):
@@ -286,11 +326,7 @@ def matting(src='matte_face.jpg', out='matting'):
     a = m[..., None].astype(np.float32)
     cut = (crop * a + _board(crop.shape, 22) * (1 - a)).astype(np.uint8)
     comp = (crop * a + np.full_like(crop, (64, 177, 0)) * (1 - a)).astype(np.uint8)
-    sheet(
-        [(crop, 'input'), (cut, 'alpha matte'), (comp, 'composite')],
-        out,
-        'Portrait Matting - MODNet  ·  trimap-free alpha matte',
-    )
+    sheet([(crop, 'Input', None), (cut, 'MODNet alpha', None), (comp, 'Composite', None)], out)
 
 
 # ----------------------------------------------------------------- pose / gaze
@@ -306,36 +342,32 @@ def pose_or_gaze(kind, srcs=None, out=None):
     if not has(*trio):
         return
     from uniface.constants import GazeWeights, HeadPoseWeights
-    from uniface.draw import draw_gaze, draw_head_pose
     from uniface.gaze import MobileGaze
     from uniface.headpose import HeadPose
 
     hp = HeadPose(model_name=HeadPoseWeights.RESNET34, providers=CPU) if kind == 'headpose' else None
     gz = MobileGaze(model_name=GazeWeights.RESNET18, providers=CPU) if kind == 'gaze' else None
+
+    def deg(v):
+        return '0°' if round(v) == 0 else f'{v:+.0f}°'.replace('-', MINUS)
+
     panels = []
     for n in trio:
-        crop, b, _ = sq(f'{SRC}/{n}', size=600, margin=0.85 if kind == 'headpose' else 0.42)
+        crop, b, lm = sq(f'{SRC}/{n}', size=600, margin=0.85 if kind == 'headpose' else 0.42)
+        c = Canvas(crop.copy(), px=px_for(crop.shape[1], card_w(len(trio))))
+        width = c.stroke(min(b[2] - b[0], b[3] - b[1]))
         if kind == 'headpose':
-            # exactly as tools/headpose.py: estimate on the unpadded bbox crop, draw the cube
+            # exactly as tools/headpose.py: estimate on the unpadded bbox crop
             x1, y1, x2, y2 = [int(v) for v in b]
             r = hp.estimate(crop[y1:y2, x1:x2])
-            draw_head_pose(crop, b, r.pitch, r.yaw, r.roll, draw_type='cube', draw_angles=False)
-            # Past roughly 60 deg of yaw the pitch and roll heads become unreliable -- a level
-            # head reads back 60-80 deg of tilt -- so only quote them where they are trustworthy.
-            lab = f'yaw {r.yaw:+.0f}°'
-            if abs(r.yaw) < 60:
-                lab += f'   pitch {r.pitch:+.0f}°   roll {r.roll:+.0f}°'
-            panels.append((crop, lab))
+            c.cube(b, r.pitch, r.yaw, r.roll, width=width)
+            stats = [('Yaw', deg(r.yaw)), ('Pitch', deg(r.pitch)), ('Roll', deg(r.roll))]
         else:
             r = gz.estimate(facesub(crop, b))
-            draw_gaze(crop, b, r.pitch, r.yaw, draw_bbox=False, draw_angles=False)
-            panels.append((crop, f'gaze yaw {np.degrees(r.yaw):+.0f}°   pitch {np.degrees(r.pitch):+.0f}°'))
-    foot = (
-        'Head Pose - ResNet-34  ·  pitch, yaw, roll'
-        if kind == 'headpose'
-        else 'Gaze Estimation - MobileGaze ResNet-18  ·  pitch, yaw'
-    )
-    sheet(panels, out, foot)
+            c.gaze(lm[:2], r.pitch, r.yaw, length=(b[2] - b[0]) * 0.7, width=width)
+            stats = [('Yaw', deg(np.degrees(r.yaw))), ('Pitch', deg(np.degrees(r.pitch)))]
+        panels.append((c.result(), stats, None))
+    sheet(panels, out)
 
 
 # ----------------------------------------------------------------- attribute strips
@@ -354,9 +386,10 @@ def demography():
         img = strip.load(f'{SRC}/{n}')
         f = strip.biggest(img)
         r = ff.predict(img, f)
-        items.append((strip.tile(img, f, size=440), r.age_group, r.sex, VIOLET if r.sex == 'Female' else ACCENT))
-    items.sort(key=lambda it: int(str(it[1]).split('-')[0].rstrip('+')))
-    strip.render(items, f'{OUT}/demography.jpg', 'Age and Sex - FairFace  ·  9 age buckets', size=440)
+        sex = (r.sex, VIOLET if r.sex == 'Female' else ACCENT)
+        items.append((strip.tile(img, f, size=440), f'Age {str(r.age_group).replace("-", EN_DASH)}', sex))
+    items.sort(key=lambda it: int(it[1].split()[1].split(EN_DASH)[0].rstrip('+')))
+    sheet(items, 'demography', note='  '.join(f'{lab} {s}' for _, lab, (s, _) in items))
 
 
 def emotion():
@@ -394,8 +427,8 @@ def emotion():
         f = strip.biggest(img)
         r = em.predict(img, f)
         lab = str(r).split("'")[1]
-        items.append((strip.tile(img, f, size=440, margin=0.45), lab, f'p = {r.confidence:.2f}', COL.get(lab, ACCENT)))
-    strip.render(items, f'{OUT}/emotion.jpg', 'Emotion - AffectNet-8  ·  8 classes', cols=4, size=440)
+        items.append((strip.tile(img, f, size=440, margin=0.45), lab, (f'{r.confidence:.2f}', COL.get(lab, ACCENT))))
+    sheet(items, 'emotion', cols=4)
 
 
 def face_states(setname='state', out='face_states', open_src='emotion_happy.jpg', second_src=None):
@@ -410,57 +443,47 @@ def face_states(setname='state', out='face_states', open_src='emotion_happy.jpg'
     from uniface.attribute import FaceAttribNet
 
     order = [
-        (open_src, 0),
-        (second_src or f'{setname}_closed.jpg', 0),
-        (f'{setname}_glasses.jpg', 0),
-        (f'{setname}_sunglasses.jpg', 0),
-        (f'{setname}_mask.jpg', 0),
+        open_src,
+        second_src or f'{setname}_closed.jpg',
+        f'{setname}_glasses.jpg',
+        f'{setname}_sunglasses.jpg',
+        f'{setname}_mask.jpg',
     ]
-    spec = [(n, i) for n, i in order if os.path.exists(f'{SRC}/{n}')]
+    spec = [n for n in order if os.path.exists(f'{SRC}/{n}')]
     if len(spec) < 2:
         print('  skip: not enough state_*.jpg sources')
         return
     fa = FaceAttribNet(providers=CPU)
-    TILE, PAD, G, ROWH = 330, 24, 16, PT_SUB + 11
-    LINES = 5
-    W = PAD * 2 + TILE * len(spec) + G * (len(spec) - 1)
-    H = PAD + TILE + 16 + ROWH * LINES + FOOT_GAP + PT_FOOTER
-    c = Canvas(Image.new('RGB', (W, H), (26, 30, 38)))
-    for k, (n, idx) in enumerate(spec):
+    W, ROWH = card_w(len(spec)), PT_SUB + 24
+    c = Canvas(Image.new('RGB', (FIG_W, M + W + CAPTION_GAP + 5 * ROWH + M - 20), CANVAS))
+    for k, n in enumerate(spec):
         img = strip.load(f'{SRC}/{n}')
-        fs = sorted(strip._det.detect(img), key=lambda f: -(f.bbox[2] - f.bbox[0]))
-        f = fs[min(idx, len(fs) - 1)]
+        f = strip.biggest(img)
         r = fa.predict(img, f)
-        x = PAD + k * (TILE + G)
-        c.base.paste(to_pil(strip.tile(img, f, size=TILE, margin=0.7)), (x, PAD))
+        x = M + k * (W + G)
+        paste_card(c.base, fit(strip.tile(img, f, size=440, margin=0.7), W), (x, M))
         rows = [
-            ('eye L open', r.left_eye_open, 'open'),
-            ('eye R open', r.right_eye_open, 'open'),
-            ('eyeglasses', r.eyeglasses, 'pos'),
-            ('sunglasses', r.sunglasses, 'pos'),
-            ('mask', r.mask, 'pos'),
+            ('Left eye open', r.left_eye_open, MATCH),
+            ('Right eye open', r.right_eye_open, MATCH),
+            ('Glasses', r.eyeglasses, ACCENT),
+            ('Sunglasses', r.sunglasses, ACCENT),
+            ('Mask', r.mask, ACCENT),
         ]
-        y = PAD + TILE + 16
-        for name, val, kind in rows:
+        y = M + W + CAPTION_GAP
+        for name, val, col in rows:
             hot = val >= 0.5  # each head is an independent binary decision at 0.5
-            col = (MATCH if kind == 'open' else ACCENT) if hot else (122, 130, 145)
-            c.draw.text((x + 4, y), name, font=font(PT_SUB), fill=(180, 188, 200, 255))
             c.draw.text(
-                (x + TILE - 62, y), 'True' if hot else 'False', font=font(PT_SUB), fill=(*col, 255), anchor='ra'
+                (x + 2, y), name, font=font(PT_SUB, 'Medium' if hot else 'Regular'), fill=TEXT if hot else MUTED
             )
-            c.draw.text((x + TILE - 4, y), f'{val:.2f}', font=font(PT_SUB - 2), fill=(112, 120, 134, 255), anchor='ra')
+            if hot:
+                pill(c.draw, f'{val:.2f}', (x + W, y - 4), col, size=PT_SUB - 2)
+            else:
+                c.draw.text((x + W - 2, y), f'{val:.2f}', font=font(PT_SUB), fill=MUTED, anchor='ra')
             y += ROWH
         print(
             f'    {n:<24} eyes {r.left_eye_open:.2f}/{r.right_eye_open:.2f}  glasses {r.eyeglasses:.2f}  shades {r.sunglasses:.2f}  mask {r.mask:.2f}'
         )
-    c.draw.text(
-        (PAD, H - PT_FOOTER - 8),
-        'Face States - FaceAttribNet  ·  5 independent binary heads',
-        font=font(PT_FOOTER),
-        fill=(150, 158, 170, 255),
-    )
-    c.save(f'{OUT}/{out}.jpg')
-    print(f'  {out:<16} {c.size}')
+    save(c, out)
 
 
 def quality():
@@ -486,6 +509,9 @@ def quality():
         print('  skip: fewer than four faces to rank')
         return
 
+    def grade(sc):
+        return ('Good', MATCH) if sc >= 0.6 else (('Fair', AMBER) if sc >= 0.35 else ('Poor', REJECT))
+
     # source panel, cropped to the band the faces occupy so no space goes to legs and floor
     b = np.array([f.bbox for _, f in scored])
     fh = float(np.median(b[:, 3] - b[:, 1]))
@@ -493,35 +519,14 @@ def quality():
     x1_ = min(img.shape[1], int(b[:, 2].max() + fh * 0.8))
     y0 = max(0, int(b[:, 1].min() - fh * 1.1))
     y1_ = min(img.shape[0], int(b[:, 3].max() + fh * 1.6))
-    src = Canvas(img[y0:y1_, x0:x1_].copy())
+    src = Canvas(img[y0:y1_, x0:x1_].copy(), px=px_for(x1_ - x0, card_w(1)))
     for sc, f in scored:
-        col = MATCH if sc >= 0.6 else (AMBER if sc >= 0.35 else REJECT)
-        bb = np.array(f.bbox, dtype=np.float32) - [x0, y0, x0, y0]
-        src.corner_box(bb, color=col)
-    src_bgr = to_bgr(src.result())
+        src.corner_box(np.array(f.bbox, dtype=np.float32) - [x0, y0, x0, y0], color=grade(sc)[1])
 
-    TILE, PAD, G, CAP = 430, 22, 14, PT_VALUE + FOOT_GAP + PT_FOOTER + 8
     picks = [scored[0], scored[len(scored) // 3], scored[2 * len(scored) // 3], scored[-1]]
-    W = PAD * 2 + TILE * 4 + G * 3
-    sw = W - PAD * 2
-    sh = round(src_bgr.shape[0] * sw / src_bgr.shape[1])
-    src_bgr = cv2.resize(src_bgr, (sw, sh), interpolation=cv2.INTER_AREA)
-    H = PAD + sh + G + TILE + CAP
-    c = Canvas(Image.new('RGB', (W, H), (26, 30, 38)))
-    c.base.paste(to_pil(src_bgr), (PAD, PAD))
-    for i, (sc, f) in enumerate(picks):
-        x, y = PAD + i * (TILE + G), PAD + sh + G
-        c.base.paste(to_pil(strip.tile(img, f, size=TILE, margin=0.45)), (x, y))
-        col = MATCH if sc >= 0.6 else (AMBER if sc >= 0.35 else REJECT)
-        c.draw.text((x + TILE / 2, y + TILE + 22), f'{sc:.3f}', font=font(PT_VALUE), fill=(*col, 255), anchor='mm')
-    c.draw.text(
-        (PAD, H - PT_FOOTER - 8),
-        f'Face Quality - eDifFIQA(L)  ·  one score per face  ·  {len(faces)} faces',
-        font=font(PT_FOOTER),
-        fill=(150, 158, 170, 255),
-    )
-    c.save(f'{OUT}/quality.jpg')
-    print(f'  quality          {c.size}  {len(faces)} faces  {picks[0][0]:.3f} .. {picks[-1][0]:.3f}')
+    tiles = [(strip.tile(img, f, size=440, margin=0.45), grade(sc)[0], (f'{sc:.2f}', grade(sc)[1])) for sc, f in picks]
+    c, _ = layout([([(src.result(), 'eDifFIQA (L)', f'{len(faces)} faces scored')], 1), (tiles, 4)])
+    save(c, 'quality', f'{len(faces)} faces  {picks[0][0]:.3f} .. {picks[-1][0]:.3f}')
 
 
 def anonymization():
@@ -531,29 +536,9 @@ def anonymization():
 
     img = strip.load(f'{SRC}/anon_group.jpg', long=1500)
     faces = strip._det.detect(img)
-    outs = [
-        (BlurFace(method=m).anonymize(img.copy(), faces), m) for m in ['pixelate', 'gaussian', 'elliptical', 'blackout']
-    ]
-    # one row of four: matches the other strips' proportions and puts the methods side by side
-    PW = 460
-    s = PW / img.shape[1]
-    ph = round(img.shape[0] * s)
-    small = [(cv2.resize(p_, (PW, ph), interpolation=cv2.INTER_AREA), m) for p_, m in outs]
-    PAD, G, CAP = 20, 12, 12 + PT_LABEL + FOOT_GAP + PT_FOOTER + 14
-    W = PAD * 2 + PW * 4 + G * 3
-    c = Canvas(Image.new('RGB', (W, PAD + ph + CAP), (26, 30, 38)))
-    for i, (p_, m) in enumerate(small):
-        x = PAD + i * (PW + G)
-        c.base.paste(to_pil(p_), (x, PAD))
-        c.draw.text((x + 6, PAD + ph + 12), m, font=font(PT_LABEL), fill=(*PAPER, 255))
-    c.draw.text(
-        (PAD + 6, PAD + ph + 12 + PT_LABEL + FOOT_GAP),
-        'Face Anonymization - BlurFace  ·  4 of 5 methods',
-        font=font(PT_FOOTER),
-        fill=(150, 158, 170, 255),
-    )
-    c.save(f'{OUT}/anonymization.jpg')
-    print(f'  anonymization    {c.size}  {len(faces)} faces')
+    methods = ['pixelate', 'gaussian', 'elliptical', 'blackout']
+    panels = [(BlurFace(method=m).anonymize(img.copy(), faces), m.capitalize(), None) for m in methods]
+    sheet(panels, 'anonymization', cols=2, note=f'{len(faces)} faces')
 
 
 def verification(
@@ -561,9 +546,9 @@ def verification(
     pat_b='verify_nowb_*.jpg',
     out='verification',
     pat_c='verify_nowc_*.jpg',
-    name_a='person A',
-    name_b='person B',
-    name_c='person C',
+    name_a='Person A',
+    name_b='Person B',
+    name_c='Person C',
 ):
     """Same person across years, plus unrelated negatives.
 
@@ -590,11 +575,11 @@ def verification(
 
     rec = AdaFace(model_name=AdaFaceWeights.IR_101, providers=CPU)
 
-    def one(path, tile=340):
+    def one(path):
         img = strip.load(path)
         f = max(strip._det.detect(img), key=lambda x: (x.bbox[2] - x.bbox[0]) * (x.bbox[3] - x.bbox[1]))
         a, _ = face_alignment(img, np.asarray(f.landmarks, dtype=np.float32))
-        return rec.get_embedding(a), strip.tile(img, f, size=tile)
+        return rec.get_embedding(a), strip.tile(img, f, size=440)
 
     def yr(path):
         d = ''.join(ch for ch in os.path.basename(path) if ch.isdigit())[:4]
@@ -628,8 +613,8 @@ def verification(
                 'same',
             )
         )
-        rows.append((S[-1], name_a, C[0], name_c, 'different people', 'diff'))
-        rows.append((S[-1], name_a, OTH[0], name_b, 'different people', 'diff'))
+        rows.append((S[-1], name_a, C[0], name_c, 'Different people', 'diff'))
+        rows.append((S[-1], name_a, OTH[0], name_b, 'Different people', 'diff'))
     else:
         if len(S) > 2:
             rows.append(
@@ -642,45 +627,39 @@ def verification(
                     'same',
                 )
             )
-        rows.append((S[-1], f'{name_a}, {yr(same[-1])}', OTH[0], name_b, 'different people', 'diff'))
+        rows.append((S[-1], f'{name_a}, {yr(same[-1])}', OTH[0], name_b, 'Different people', 'diff'))
         if len(OTH) > 1:
-            rows.append((OTH[0], name_b, OTH[1], name_c, 'different people', 'diff'))
+            rows.append((OTH[0], name_b, OTH[1], name_c, 'Different people', 'diff'))
 
-    TH, TILE, MID, PADX, PADY, CAP, CG, RG = 0.40, 340, 210, 30, 28, 44, 58, 26
-    cols = 2
-    nrows = (len(rows) + 1) // cols
-    pw = TILE * 2 + MID
-    W = PADX * 2 + pw * cols + CG
-    c = Canvas(Image.new('RGB', (W, PADY * 2 + (TILE + CAP) * nrows + RG * (nrows - 1) + 52), (26, 30, 38)))
+    # Two pairs per row, each in its own white panel: face, a two-headed arrow carrying the score, face. The panel
+    # and the arrow say which two faces are compared, without the reader having to infer it from spacing.
+    TH, PG, PAD, MID = 0.40, 40, 22, 176
+    pw = (FIG_W - 2 * M - PG) // 2
+    t = (pw - 2 * PAD - MID) // 2
+    ph = PAD + t + CAPTION_H + PAD - 18
+    nrows = (len(rows) + 1) // 2
+    c = Canvas(Image.new('RGB', (FIG_W, M + nrows * ph + (nrows - 1) * G + M), CANVAS))
+    white = Image.new('RGB', (pw, ph), (255, 255, 255))
     for i, ((ea, ta), na, (eb, tb), nb, note, exp) in enumerate(rows):
-        r, k = divmod(i, cols)
+        r, k = divmod(i, 2)
         sc = float(compute_similarity(ea, eb))
         ok = sc >= TH
         wrong = (exp == 'same' and not ok) or (exp == 'diff' and ok)
         col = AMBER if wrong else (MATCH if ok else REJECT)
-        x0, y = PADX + k * (pw + CG), PADY + r * (TILE + CAP + RG)
-        for t, nm, x in ((ta, na, x0), (tb, nb, x0 + TILE + MID)):
-            c.base.paste(to_pil(t), (x, y))
-            c.draw.text((x, y + TILE + 10), nm, font=font(PT_LABEL), fill=(*PAPER, 255))
-        cx = x0 + TILE + MID / 2
-        c.draw.text((cx, y + TILE * 0.32), f'{sc:+.3f}', font=font(PT_VALUE + 6), fill=(*col, 255), anchor='mm')
-        c.draw.text(
-            (cx, y + TILE * 0.50),
-            ('MATCH' if ok else 'NO MATCH') + ('  x' if wrong else ''),
-            font=font(PT_LABEL),
-            fill=(*col, 255),
-            anchor='mm',
-        )
-        c.draw.text((cx, y + TILE * 0.63), note, font=font(PT_SUB), fill=(150, 158, 170, 255), anchor='mm')
+        x0, y0 = M + k * (pw + PG), M + r * (ph + G)
+        paste_card(c.base, white, (x0, y0), radius=22)
+        xa, xb, y = x0 + PAD, x0 + PAD + t + MID, y0 + PAD
+        for tile, nm, x in ((ta, na, xa), (tb, nb, xb)):
+            paste_card(c.base, fit(tile, t), (x, y), radius=14, shadow=0)
+            caption(c, x, y + t + CAPTION_GAP - 4, t, nm)
+        cx, cy = xa + t + MID / 2, y + t * 0.42
+        c.arrow((xa + t + 12, cy), (xb - 12, cy), color=col, width=4, both=True)
+        pill(c.draw, f'{sc:.2f}'.replace('-', MINUS), (cx, cy), col, size=PT_LABEL, anchor='center')
+        verdict = 'Unexpected' if wrong else ('Match' if ok else 'No match')
+        c.draw.text((cx, cy + 34), verdict, font=font(PT_SUB, 'Medium'), fill=tint(col)[1], anchor='ma')
+        c.draw.text((cx, cy + 34 + PT_SUB + 8), note, font=font(PT_SUB - 4), fill=MUTED, anchor='ma')
         print(f'    {sc:+.3f} {"MATCH" if ok else "NO MATCH":<9} {note}')
-    c.draw.text(
-        (PADX, c.size[1] - PT_FOOTER - 12),
-        'Face Recognition - AdaFace IR-101  ·  cosine similarity, threshold 0.40',
-        font=font(PT_FOOTER),
-        fill=(150, 158, 170, 255),
-    )
-    c.save(f'{OUT}/{out}.jpg')
-    print(f'  {out:<16} {c.size}')
+    save(c, out)
 
 
 # ----------------------------------------------------------------- anti-spoofing
@@ -691,9 +670,9 @@ def spoofing():
     found photograph is out of domain by definition.
     """
     order = [
-        ('spoof_live.jpg', 'live capture'),
-        ('spoof_print.jpg', 'printed photo'),
-        ('spoof_screen.jpg', 'screen replay'),
+        ('spoof_live.jpg', 'Live capture'),
+        ('spoof_print.jpg', 'Printed photo'),
+        ('spoof_screen.jpg', 'Screen replay'),
     ]
     avail = [(n, lab) for n, lab in order if has(n)]
     if len(avail) < 2:
@@ -707,31 +686,27 @@ def spoofing():
         img = strip.load(f'{SRC}/{n}', long=900)
         f = strip.biggest(img)
         r = sp.predict(img, f.bbox)
-        col = MATCH if r.is_real else REJECT
-        c = Canvas(img.copy())
-        c.corner_box(f.bbox, color=col)
-        panel = cv2.resize(to_bgr(c.result()), (600, 800), interpolation=cv2.INTER_AREA)
+        c = Canvas(img.copy(), px=px_for(img.shape[1], card_w(len(avail))))
+        c.corner_box(f.bbox, color=MATCH if r.is_real else REJECT)
         verdict = 'Real' if r.is_real else 'Fake'
-        panels.append((panel, f'{lab}  ·  {verdict} {r.confidence:.2f}'))
+        panels.append((c.result(), lab, (f'{verdict}  {r.confidence:.2f}', MATCH if r.is_real else REJECT)))
         print(f'    {n:<20} {verdict:<5} {r.confidence:.4f}')
-    sheet(panels, 'spoofing', 'Anti-Spoofing - MiniFASNet  ·  real or replayed')
+    sheet(panels, 'spoofing')
 
 
 def extras():
     """Additional variants of components that benefit from a second example."""
+    import glob
+
     if os.path.exists(f'{SRC}/seg_occluded.jpg'):
         segmentation('seg_occluded.jpg', 'segmentation_occluded')
     if os.path.exists(f'{SRC}/matte_hair.jpg'):
         matting('matte_hair.jpg', 'matting_alt')
     if os.path.exists(f'{SRC}/detect_crowd.jpg'):
-        detection('detect_crowd.jpg', 'detection_alt')
-    import glob as _g0
-
-    if _g0.glob(f'{SRC}/state_b_*.jpg'):
+        detection('detect_crowd.jpg', 'detection_alt', scores=False)
+    if glob.glob(f'{SRC}/state_b_*.jpg'):
         face_states('state_b', 'face_states_alt', open_src='age_adult.jpg', second_src='mesh_face.jpg')
-    import glob as _g
-
-    if _g.glob(f'{SRC}/verify_einstein_*.jpg'):
+    if glob.glob(f'{SRC}/verify_einstein_*.jpg'):
         verification(
             'verify_einstein_*.jpg',
             'verify_curie*.jpg',
@@ -745,6 +720,7 @@ def extras():
 
 if __name__ == '__main__':
     print(f'building {OUT} from {SRC}')
+    only = set(sys.argv[2:])  # optional figure-function names, to rebuild a few
     for fn in (
         detection,
         landmarks,
@@ -763,6 +739,8 @@ if __name__ == '__main__':
         verification,
         extras,
     ):
+        if only and getattr(fn, '__name__', '') not in only:
+            continue
         try:
             fn()
         except Exception as e:

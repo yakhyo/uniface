@@ -5,12 +5,16 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+
 import numpy as np
 import pytest
 
 from uniface import compute_similarity, face_alignment
 from uniface.common import letterbox_resize, resize_image
-from uniface.face_utils import estimate_norm
+from uniface.face_utils import bbox_center_alignment, estimate_norm
 
 
 @pytest.fixture
@@ -250,7 +254,7 @@ def test_estimate_norm_rejects_six_points():
     """A 6-keypoint layout (e.g. BlazeFace) cannot be fitted to the alignment template.
 
     Must raise ValueError, not AssertionError: asserts are stripped under `python -O`,
-    which would let the mismatch fall through to an opaque scikit-image matmul error.
+    which would let the mismatch fall through to an opaque NumPy matmul error.
     """
     six_points = np.zeros((6, 2), dtype=np.float32)
 
@@ -275,16 +279,62 @@ def test_resize_helpers_handle_extreme_aspect_ratios(shape):
     """A side that would round down to 0 pixels is kept at 1 pixel instead of crashing cv2.resize."""
     thin = np.zeros(shape, dtype=np.uint8)
 
-    canvas, factor = resize_image(thin, target_shape=(640, 640))
+    canvas, factors = resize_image(thin, target_shape=(640, 640))
     assert canvas.shape == (640, 640, 3)
-    assert factor > 0
+    assert min(factors) > 0
 
     blob, scale, _ = letterbox_resize(thin, target_size=640)
     assert blob.shape == (1, 3, 640, 640)
     assert scale > 0
 
 
+def test_resize_image_reports_the_scale_of_each_axis():
+    """Width and height are rounded separately, so a wide image is not scaled equally on both axes."""
+    _, (scale_x, scale_y) = resize_image(np.zeros((1000, 6000, 3), dtype=np.uint8), target_shape=(640, 640))
+
+    assert scale_x == 640 / 6000
+    assert scale_y == 106 / 1000
+
+
+@pytest.mark.filterwarnings('error')
 def test_estimate_norm_rejects_degenerate_landmarks():
     """Five points at one spot have no similarity transform."""
     with pytest.raises(ValueError, match='degenerate'):
         estimate_norm(np.zeros((5, 2), dtype=np.float32))
+    # The float32 mean of this spot is not exact, so the points do not cancel out to zero
+    with pytest.raises(ValueError, match='degenerate'):
+        estimate_norm(np.full((5, 2), [0.7, 0.48999998], dtype=np.float32))
+
+
+def test_estimate_norm_matches_reference_values():
+    """The alignment matrix of a fixed face must not drift. The expected values come from scikit-image."""
+    landmarks = np.array(
+        [[320.5, 240.25], [392.0, 251.5], [351.75, 289.0], [318.0, 322.5], [379.25, 331.0]], dtype=np.float32
+    )
+
+    matrix, inverse_matrix = estimate_norm(landmarks)
+
+    expected = [[0.488481453, 0.0594953216, -133.132082], [-0.0594953216, 0.488481453, -47.2599270]]
+    expected_inverse = [[2.01723618, -0.245692266, 256.947454], [0.245692266, 2.01723618, 128.043957]]
+    np.testing.assert_allclose(matrix, expected, rtol=1e-7)
+    np.testing.assert_allclose(inverse_matrix, expected_inverse, rtol=1e-7)
+
+
+def test_bbox_center_alignment_matrix():
+    """The center lands in the middle of the crop, and the matrix carries the scale and rotation."""
+    image = np.zeros((480, 640, 3), dtype=np.uint8)
+
+    cropped, matrix = bbox_center_alignment(image, (200.0, 150.0), 192, scale=1.5, rotation=30.0)
+
+    cos, sin = np.cos(np.pi / 6), np.sin(np.pi / 6)
+    assert cropped.shape == (192, 192, 3)
+    np.testing.assert_allclose(matrix @ [200.0, 150.0, 1.0], [96.0, 96.0], atol=1e-9)
+    np.testing.assert_allclose(matrix[:, :2], [[1.5 * cos, -1.5 * sin], [1.5 * sin, 1.5 * cos]])
+
+
+def test_import_uniface_does_not_load_torch(tmp_path):
+    # An empty stand-in named torch, so the check also means something where torch is not installed
+    (tmp_path / 'torch.py').write_text('')
+    env = {**os.environ, 'PYTHONPATH': os.pathsep.join([str(tmp_path), *sys.path])}
+    code = "import sys, uniface; assert 'torch' not in sys.modules"
+    subprocess.run([sys.executable, '-c', code], env=env, check=True)

@@ -2,8 +2,9 @@
 
 Blur faces in real-time video streams for privacy protection.
 
-!!! note "Work in Progress"
-    This page contains example code patterns. Test thoroughly before using in production.
+::: info Work in Progress
+This page contains example code patterns. Test thoroughly before using in production.
+:::
 
 ---
 
@@ -90,10 +91,10 @@ cv2.imwrite("anonymized.jpg", result)
 | Method | Usage |
 |--------|-------|
 | Pixelate | `BlurFace(method='pixelate', pixel_blocks=15)` |
-| Gaussian | `BlurFace(method='gaussian', blur_strength=3.0)` |
+| Gaussian | `BlurFace(method='gaussian', blur_strength=5.0)` |
 | Blackout | `BlurFace(method='blackout', color=(0,0,0))` |
 | Elliptical | `BlurFace(method='elliptical', margin=20)` |
-| Median | `BlurFace(method='median', blur_strength=3.0)` |
+| Median | `BlurFace(method='median', blur_strength=5.0)` |
 
 ---
 

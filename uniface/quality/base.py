@@ -24,28 +24,11 @@ class BaseQualityEstimator(ABC):
 
     @abstractmethod
     def _initialize_model(self) -> None:
-        """Initialize the underlying model for inference.
-
-        This method should handle loading model weights, creating the
-        inference session (e.g., ONNX Runtime), and any necessary
-        setup procedures to prepare the model for prediction. Implementations
-        raise RuntimeError if the model fails to load or initialize.
-        """
-        raise NotImplementedError('Subclasses must implement the _initialize_model method.')
+        """Load model weights and create the inference session."""
 
     @abstractmethod
     def preprocess(self, aligned_face: np.ndarray) -> np.ndarray:
-        """Preprocess an aligned face crop for model inference.
-
-        Args:
-            aligned_face: An aligned face crop in BGR format, sized to the
-                model's expected input (typically 112x112).
-
-        Returns:
-            The preprocessed image tensor ready for inference,
-            typically with shape (1, C, H, W).
-        """
-        raise NotImplementedError('Subclasses must implement the preprocess method.')
+        """Convert an aligned BGR face crop (typically 112x112) into the model input, typically (1, C, H, W)."""
 
     @abstractmethod
     def score_aligned(self, aligned_face: np.ndarray) -> QualityResult:
@@ -60,7 +43,6 @@ class BaseQualityEstimator(ABC):
         Returns:
             QualityResult with the predicted score.
         """
-        raise NotImplementedError('Subclasses must implement the score_aligned method.')
 
     @abstractmethod
     def predict(self, image: np.ndarray, landmarks: np.ndarray) -> QualityResult:
@@ -75,7 +57,6 @@ class BaseQualityEstimator(ABC):
         Returns:
             QualityResult with the predicted score.
         """
-        raise NotImplementedError('Subclasses must implement the predict method.')
 
     def __call__(self, image: np.ndarray, landmarks: np.ndarray) -> QualityResult:
         """Callable shortcut for `predict`."""

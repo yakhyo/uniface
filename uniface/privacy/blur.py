@@ -14,24 +14,42 @@ if TYPE_CHECKING:
 
 __all__ = ['BlurFace', 'EllipticalBlur']
 
+_MAX_BLOCKS_ACROSS = 8
+_BLUR_SIDE = 64
 
-def _gaussian_blur(region: np.ndarray, strength: float = 3.0) -> np.ndarray:
+
+def _blur_shrunk(region: np.ndarray, kernel_size: int, median: bool = False) -> np.ndarray:
+    """Blur a copy of the region shrunk to a short side of ``_BLUR_SIDE`` pixels, then scale it back up.
+
+    The result looks like a blur at full size, but its cost no longer grows with the region and the kernel.
+    """
+    h, w = region.shape[:2]
+    scale = max(1.0, min(h, w) / _BLUR_SIDE)
+    small = cv2.resize(region, (max(1, round(w / scale)), max(1, round(h / scale))), interpolation=cv2.INTER_AREA)
+    k = max(3, round(kernel_size / scale)) | 1
+    small = cv2.medianBlur(small, k) if median else cv2.GaussianBlur(small, (k, k), 0)
+    return cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
+
+
+def _gaussian_blur(region: np.ndarray, strength: float = 5.0) -> np.ndarray:
     """Apply Gaussian blur to a region."""
     h, w = region.shape[:2]
     kernel_size = max(3, int((min(h, w) / 7) * strength)) | 1
-    return cv2.GaussianBlur(region, (kernel_size, kernel_size), 0)
+    return _blur_shrunk(region, kernel_size)
 
 
-def _median_blur(region: np.ndarray, strength: float = 3.0) -> np.ndarray:
+def _median_blur(region: np.ndarray, strength: float = 5.0) -> np.ndarray:
     """Apply median blur to a region."""
     h, w = region.shape[:2]
     kernel_size = max(3, int((min(h, w) / 7) * strength)) | 1
-    return cv2.medianBlur(region, kernel_size)
+    return _blur_shrunk(region, kernel_size, median=True)
 
 
 def _pixelate_blur(region: np.ndarray, blocks: int = 10) -> np.ndarray:
     """Apply pixelation to a region."""
     h, w = region.shape[:2]
+    # Face recognition still matches a face shown in more blocks than this
+    blocks = max(blocks, min(h, w) // _MAX_BLOCKS_ACROSS)
     temp_h, temp_w = max(1, h // blocks), max(1, w // blocks)
     temp = cv2.resize(region, (temp_w, temp_h), interpolation=cv2.INTER_LINEAR)
     return cv2.resize(temp, (w, h), interpolation=cv2.INTER_NEAREST)
@@ -49,11 +67,11 @@ class EllipticalBlur:
     the natural oval shape of faces, using the image around each face for proper blending.
 
     Args:
-        blur_strength (float): Blur intensity multiplier. Defaults to 3.0.
+        blur_strength (float): Blur intensity multiplier. Defaults to 5.0.
         margin (int): Extra pixels to extend ellipse beyond bbox. Defaults to 20.
     """
 
-    def __init__(self, *, blur_strength: float = 3.0, margin: int = 20):
+    def __init__(self, *, blur_strength: float = 5.0, margin: int = 20):
         self.blur_strength = blur_strength
         self.margin = margin
 
@@ -67,7 +85,6 @@ class EllipticalBlur:
             image = image.copy()
 
         h, w = image.shape[:2]
-        feather = 25  # radius of the (51, 51) blur that softens the mask edge
 
         for bbox in bboxes:
             x1, y1, x2, y2 = map(int, bbox)
@@ -75,29 +92,23 @@ class EllipticalBlur:
             axes_x = (x2 - x1) // 2 + self.margin
             axes_y = (y2 - y1) // 2 + self.margin
             kernel_size = max(3, int((min(axes_y, axes_x) * 2 / 7) * self.blur_strength)) | 1
+            # Radius of the blur that softens the mask edge: wider on large faces, so it fades out fully
+            feather = max(25, min(axes_x, axes_y) // 8)
 
             # Only the ellipse and its feathered edge can change, so work on that region alone
             rx1, ry1 = max(0, center_x - abs(axes_x) - feather), max(0, center_y - abs(axes_y) - feather)
             rx2, ry2 = min(w, center_x + abs(axes_x) + feather + 1), min(h, center_y + abs(axes_y) + feather + 1)
             if rx2 <= rx1 or ry2 <= ry1:
                 continue
+            region = image[ry1:ry2, rx1:rx2]
 
             # Create soft elliptical mask
-            mx1, my1 = max(0, rx1 - feather), max(0, ry1 - feather)
-            mx2, my2 = min(w, rx2 + feather), min(h, ry2 + feather)
-            mask = np.zeros((my2 - my1, mx2 - mx1), dtype=np.float32)
-            cv2.ellipse(mask, (center_x - mx1, center_y - my1), (axes_x, axes_y), 0, 0, 360, 255, -1)
-            mask = cv2.GaussianBlur(mask, (51, 51), 0) / 255.0
-            mask = mask[ry1 - my1 : ry2 - my1, rx1 - mx1 : rx2 - mx1, np.newaxis]
+            mask = np.zeros(region.shape[:2], dtype=np.float32)
+            cv2.ellipse(mask, (center_x - rx1, center_y - ry1), (axes_x, axes_y), 0, 0, 360, 1.0, -1)
+            mask = _blur_shrunk(mask, 2 * feather + 1)
 
-            pad = kernel_size // 2
-            bx1, by1 = max(0, rx1 - pad), max(0, ry1 - pad)
-            bx2, by2 = min(w, rx2 + pad), min(h, ry2 + pad)
-            blurred = cv2.GaussianBlur(image[by1:by2, bx1:bx2], (kernel_size, kernel_size), 0)
-            blurred = blurred[ry1 - by1 : ry2 - by1, rx1 - bx1 : rx2 - bx1]
-
-            region = image[ry1:ry2, rx1:rx2]
-            image[ry1:ry2, rx1:rx2] = (blurred * mask + region * (1 - mask)).astype(np.uint8)
+            blurred = _blur_shrunk(region, kernel_size)
+            image[ry1:ry2, rx1:rx2] = cv2.blendLinear(blurred, region, mask, 1 - mask)
 
         return image
 
@@ -108,8 +119,9 @@ class BlurFace:
     Args:
         method (str): Blur method - 'gaussian', 'pixelate', 'blackout', 'elliptical', or 'median'.
             Defaults to 'pixelate'.
-        blur_strength (float): Intensity for gaussian/elliptical/median. Defaults to 3.0.
-        pixel_blocks (int): Block size in pixels for pixelate. Defaults to 15.
+        blur_strength (float): Intensity for gaussian/elliptical/median. Defaults to 5.0.
+        pixel_blocks (int): Smallest block size in pixels for pixelate. Larger faces get larger
+            blocks, so that at most 8 span the face. Defaults to 15.
         color (tuple[int, int, int]): Fill color (BGR) for blackout. Defaults to (0, 0, 0).
         margin (int): Edge margin for elliptical. Defaults to 20.
 
@@ -124,7 +136,7 @@ class BlurFace:
         self,
         *,
         method: str = 'pixelate',
-        blur_strength: float = 3.0,
+        blur_strength: float = 5.0,
         pixel_blocks: int = 15,
         color: tuple[int, int, int] = (0, 0, 0),
         margin: int = 20,
@@ -163,7 +175,7 @@ class BlurFace:
 
         Args:
             image (np.ndarray): Input image (BGR format).
-            faces (list[Face]): Face detections with 'bbox' key containing [x1, y1, x2, y2].
+            faces (list[Face]): Detected faces. Each face's `bbox` [x1, y1, x2, y2] is anonymized.
             inplace (bool): Modify image in-place if True. Defaults to False.
 
         Returns:

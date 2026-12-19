@@ -3,11 +3,18 @@ title: Brand Assets
 description: Download the official UniFace logo and icon in SVG and PNG formats.
 ---
 
+<script setup>
+import { withBase } from 'vitepress'
+
+// Brand files live in public/assets/brand and keep their URLs, since other projects' READMEs embed them.
+const asset = (path) => withBase(`/assets/brand/${path}`)
+</script>
+
 # Brand Assets
 
 Official UniFace logos and icons. Use them freely when you write about UniFace, link to it, or show that your project uses it.
 
-[Download all assets (.zip)](assets/brand/uniface-brand-assets.zip){ .md-button .md-button--primary download }
+<a class="brand-button" :href="asset('uniface-brand-assets.zip')" download>Download all assets (.zip)</a>
 
 ---
 
@@ -15,36 +22,33 @@ Official UniFace logos and icons. Use them freely when you write about UniFace, 
 
 Use the **light** version on white or light backgrounds and the **dark** version on black or dark backgrounds.
 
-<div class="grid" markdown>
+<div class="brand-grid">
+<div>
 
-<div markdown>
-
-<div style="background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;padding:40px 24px;text-align:center">
-  <img src="../assets/brand/logo/uniface-logo-light.svg" alt="UniFace logo for light backgrounds" width="300">
+<div class="brand-tile" style="background:#ffffff;border-color:#e5e7eb">
+  <img :src="asset('logo/uniface-logo-light.svg')" alt="UniFace logo for light backgrounds" width="300">
 </div>
 
 **For light backgrounds**
 
-[SVG](assets/brand/logo/uniface-logo-light.svg){ download } ·
-[PNG 1200 px](assets/brand/logo/uniface-logo-light-1200.png){ download } ·
-[PNG 2400 px](assets/brand/logo/uniface-logo-light-2400.png){ download }
+<a :href="asset('logo/uniface-logo-light.svg')" download>SVG</a> ·
+<a :href="asset('logo/uniface-logo-light-1200.png')" download>PNG 1200 px</a> ·
+<a :href="asset('logo/uniface-logo-light-2400.png')" download>PNG 2400 px</a>
 
 </div>
+<div>
 
-<div markdown>
-
-<div style="background:#0d1117;border:1px solid #0d1117;border-radius:12px;padding:40px 24px;text-align:center">
-  <img src="../assets/brand/logo/uniface-logo-dark.svg" alt="UniFace logo for dark backgrounds" width="300">
+<div class="brand-tile" style="background:#0d1117;border-color:#0d1117">
+  <img :src="asset('logo/uniface-logo-dark.svg')" alt="UniFace logo for dark backgrounds" width="300">
 </div>
 
 **For dark backgrounds**
 
-[SVG](assets/brand/logo/uniface-logo-dark.svg){ download } ·
-[PNG 1200 px](assets/brand/logo/uniface-logo-dark-1200.png){ download } ·
-[PNG 2400 px](assets/brand/logo/uniface-logo-dark-2400.png){ download }
+<a :href="asset('logo/uniface-logo-dark.svg')" download>SVG</a> ·
+<a :href="asset('logo/uniface-logo-dark-1200.png')" download>PNG 1200 px</a> ·
+<a :href="asset('logo/uniface-logo-dark-2400.png')" download>PNG 2400 px</a>
 
 </div>
-
 </div>
 
 ---
@@ -53,20 +57,20 @@ Use the **light** version on white or light backgrounds and the **dark** version
 
 Use the icon alone where space is small: avatars, app icons, favicons.
 
-<div style="background:#f6f8fa;border-radius:12px;padding:32px 24px;text-align:center">
-  <img src="../assets/brand/icon/uniface-icon.svg" alt="UniFace icon" width="128">&nbsp;&nbsp;&nbsp;
-  <img src="../assets/brand/icon/uniface-icon.svg" alt="" width="64">&nbsp;&nbsp;&nbsp;
-  <img src="../assets/brand/icon/uniface-icon.svg" alt="" width="32">&nbsp;&nbsp;&nbsp;
-  <img src="../assets/brand/icon/uniface-icon.svg" alt="" width="16">
+<div class="brand-tile" style="background:#f6f8fa;border-color:#f6f8fa">
+  <img :src="asset('icon/uniface-icon.svg')" alt="UniFace icon" width="128">
+  <img :src="asset('icon/uniface-icon.svg')" alt="" width="64">
+  <img :src="asset('icon/uniface-icon.svg')" alt="" width="32">
+  <img :src="asset('icon/uniface-icon.svg')" alt="" width="16">
 </div>
 
 | File | Size | Best for |
 |---|---|---|
-| [uniface-icon.svg](assets/brand/icon/uniface-icon.svg){ download } | Any size | Websites, documents |
-| [uniface-icon-1024.png](assets/brand/icon/uniface-icon-1024.png){ download } | 1024 × 1024 | Large displays, print |
-| [uniface-icon-512.png](assets/brand/icon/uniface-icon-512.png){ download } | 512 × 512 | Avatars (GitHub, PyPI, Hugging Face) |
-| [uniface-icon-180.png](assets/brand/icon/uniface-icon-180.png){ download } | 180 × 180 | Phone home-screen icon |
-| [favicon.ico](assets/brand/icon/favicon.ico){ download } | 16, 32, 48, 64 px | Browser tabs |
+| <a :href="asset('icon/uniface-icon.svg')" download>uniface-icon.svg</a> | Any size | Websites, documents |
+| <a :href="asset('icon/uniface-icon-1024.png')" download>uniface-icon-1024.png</a> | 1024 × 1024 | Large displays, print |
+| <a :href="asset('icon/uniface-icon-512.png')" download>uniface-icon-512.png</a> | 512 × 512 | Avatars (GitHub, PyPI, Hugging Face) |
+| <a :href="asset('icon/uniface-icon-180.png')" download>uniface-icon-180.png</a> | 180 × 180 | Phone home-screen icon |
+| <a :href="asset('icon/favicon.ico')" download>favicon.ico</a> | 16, 32, 48, 64 px | Browser tabs |
 
 ---
 
@@ -84,12 +88,12 @@ Use the icon alone where space is small: avatars, app icons, favicons.
 
 | Color | Hex | Used for |
 |---|---|---|
-| <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#EE5A2F;vertical-align:middle"></span> UniFace orange | `#EE5A2F` | Icon tile, upper half |
-| <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#C9431F;vertical-align:middle"></span> Deep orange | `#C9431F` | Icon tile, lower half |
-| <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#FFFFFF;border:1px solid #d0d7de;vertical-align:middle"></span> White | `#FFFFFF` | Icon plate, upper half |
-| <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#FFD9CC;vertical-align:middle"></span> Peach | `#FFD9CC` | Icon plate, lower half |
-| <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#0B0F17;vertical-align:middle"></span> Ink | `#0B0F17` | Name on light backgrounds |
-| <span style="display:inline-block;width:14px;height:14px;border-radius:3px;background:#F0F3F6;border:1px solid #d0d7de;vertical-align:middle"></span> Off-white | `#F0F3F6` | Name on dark backgrounds |
+| <span class="swatch" style="background:#EE5A2F"></span> UniFace orange | `#EE5A2F` | Icon tile, upper half |
+| <span class="swatch" style="background:#C9431F"></span> Deep orange | `#C9431F` | Icon tile, lower half |
+| <span class="swatch" style="background:#FFFFFF;border:1px solid #d0d7de"></span> White | `#FFFFFF` | Icon plate, upper half |
+| <span class="swatch" style="background:#FFD9CC"></span> Peach | `#FFD9CC` | Icon plate, lower half |
+| <span class="swatch" style="background:#0B0F17"></span> Ink | `#0B0F17` | Name on light backgrounds |
+| <span class="swatch" style="background:#F0F3F6;border:1px solid #d0d7de"></span> Off-white | `#F0F3F6` | Name on dark backgrounds |
 
 ---
 

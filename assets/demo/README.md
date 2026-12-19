@@ -9,7 +9,7 @@ python3 tools/demo/build_demos.py assets
 
 The emotion figure needs PyTorch (`pip install torch`). A component that fails is reported and skipped.
 
-46 source photographs (16 MB), 20 figures (5.9 MB). Every number below is measured by that script,
+46 source photographs (16 MB), 20 figures (5.4 MB). Every number below is measured by that script,
 not quoted from a paper. Rerun it after changing a source and update this file from its output.
 
 ## Naming
@@ -24,7 +24,7 @@ name is what tells you which.
 | Source                                       | Feeds                 | Notes                                                                                                  |
 | -------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------ |
 | `detect_group.jpg`                         | detection, quality    | 7 faces                                                                                                |
-| `detect_crowd.jpg`                         | detection_alt         | 29 faces, 37–46px each                                                                                |
+| `detect_crowd.jpg`                         | detection_alt         | 29 faces, 36–46px each                                                                                |
 | `anon_group.jpg`                           | anonymization         | 5 faces                                                                                                |
 | `landmarks_face.jpg`                       | landmarks             |                                                                                                        |
 | `mesh_face.jpg`                            | face_mesh             |                                                                                                        |
@@ -33,8 +33,8 @@ name is what tells you which.
 | `seg_occluded.jpg`                         | segmentation_occluded | headscarf, so only the exposed region masks                                                            |
 | `matte_face.jpg`                           | matting               |                                                                                                        |
 | `matte_hair.jpg`                           | matting_alt           | flyaway hair against a plain background                                                                |
-| `pose_left/center/right.jpg`               | headpose              | yaw −78° / +9° / +40°                                                                              |
-| `gaze_away/averted/right.jpg`              | gaze                  | yaw −30° / −19° / +23°, so not left/centre/right                                                  |
+| `pose_left/center/right.jpg`               | headpose              | yaw −78° / +8° / +40°                                                                              |
+| `gaze_away/averted/right.jpg`              | gaze                  | yaw −34° / −18° / +24°, so not left/centre/right                                                  |
 | `age_child/adult/middle/senior.jpg`        | demography            | 3-9, 20-29, 40-49, 60-69; sorted by prediction, not filename                                           |
 | `emotion_*.jpg` (8)                        | emotion               | one per AffectNet-8 class                                                                              |
 | `state_closed/glasses/sunglasses/mask.jpg` | face_states           | `emotion_happy` fills the eyes-open slot                                                             |
@@ -52,25 +52,25 @@ Missing names are skipped with a warning rather than failing the run, so a parti
 | File                      | Model                | Measured                                                                  |
 | ------------------------- | -------------------- | ------------------------------------------------------------------------- |
 | detection.jpg             | SCRFD-10G            | 7 faces                                                                   |
-| detection_alt.jpg         | SCRFD-10G            | 29 faces, 37–46px wide, weakest score 0.73                               |
+| detection_alt.jpg         | SCRFD-10G            | 29 faces, 36–46px wide, weakest score 0.74                               |
 | landmarks.jpg             | 2d106det, PIPNet     | 106 / 98 / 68 points                                                      |
 | face_mesh.jpg             | MediaPipe            | 468 and 478 points; landmarks above, 2556-edge tessellation below         |
-| parsing.jpg               | BiSeNet ResNet-34    | 13 of 19 classes present                                                  |
+| parsing.jpg               | SegFormer B2         | 13 of 19 classes present                                                  |
 | segmentation.jpg          | XSeg                 | input / mask / cut out                                                    |
 | segmentation_occluded.jpg | XSeg                 | 8.6% of frame masked                                                      |
 | matting.jpg               | MODNet               | input / matte / composite                                                 |
 | matting_alt.jpg           | MODNet               | fine hair, plain background                                               |
-| headpose.jpg              | ResNet-34            | yaw −78° / +9° / +40°                                                 |
-| gaze.jpg                  | MobileGaze ResNet-18 | yaw −30° / −19° / +23°                                               |
+| headpose.jpg              | ResNet-34            | yaw −78° / +8° / +40°                                                 |
+| gaze.jpg                  | MobileGaze ResNet-18 | yaw −34° / −18° / +24°                                               |
 | demography.jpg            | FairFace             | 3-9, 20-29, 40-49, 60-69                                                  |
-| emotion.jpg               | AffectNet-8          | all 8 classes, p 0.75–0.99                                               |
-| face_states.jpg           | FaceAttribNet        | glasses 0.74, shades 1.00, mask 1.00                                      |
+| emotion.jpg               | AffectNet-8          | all 8 classes, p 0.53–1.00                                               |
+| face_states.jpg           | FaceAttribNet        | glasses 0.95, shades 1.00, mask 1.00                                      |
 | face_states_alt.jpg       | FaceAttribNet        | glasses 1.00, shades 1.00, mask 1.00                                      |
-| quality.jpg               | eDifFIQA(L)          | 0.398 … 0.749 across 7 faces                                             |
-| spoofing.jpg              | MiniFASNet           | live Real 1.00; print Fake 0.66, screen Fake 0.99                         |
+| quality.jpg               | eDifFIQA(L)          | 0.410 … 0.754 across 7 faces                                             |
+| spoofing.jpg              | MiniFASNet           | live Real 1.00; print Fake 0.99, screen Fake 0.98                         |
 | anonymization.jpg         | BlurFace             | 4 of 5 methods, 5 faces                                                   |
-| verification.jpg          | AdaFace IR-101       | +0.746 at 4 yr, +0.721 at 10 yr; −0.049 and −0.040 reject               |
-| verification_alt.jpg      | AdaFace IR-101       | Einstein +0.583 at 26 yr, Bohr +0.689 at 25 yr; +0.001 and −0.031 reject |
+| verification.jpg          | AdaFace IR-101       | +0.751 at 4 yr, +0.730 at 10 yr; −0.052 and −0.048 reject               |
+| verification_alt.jpg      | AdaFace IR-101       | Einstein +0.580 at 26 yr, Bohr +0.680 at 25 yr; +0.020 and −0.047 reject |
 
 Not covered: **tracking** needs video, and the **FAISS store** needs a database rather than an
 image. Anti-spoofing is covered now, but only because the three frames come from one capture setup:
@@ -81,24 +81,29 @@ MiniFASNet judges presentation, so a found photograph is a replay by definition.
 - **Gaze uses ResNet-18.** Against ResNet-34/50 and MobileNetV2 on the same three subjects it was
   the only backbone returning a positive yaw on the third face, so the row reads leftward to
   rightward instead of all-leftward.
-- **Gaze subjects are not left/centre/right.** Measured at −30°, −19° and +23°, the middle face is
+- **Gaze subjects are not left/centre/right.** Measured at −34°, −18° and +24°, the middle face is
   still looking left, which is why the filenames say `away` and `averted`.
 - **Demography uses FairFace, not AgeGender.** AgeGender put a child at 30 and called an elderly
   woman Male; FairFace's buckets order correctly. The figure sorts by predicted bucket, so filename
   order does not matter.
-- **Head pose follows `tools/headpose.py`**: angles estimated on the unpadded bbox crop, drawn with
-  `draw_head_pose(draw_type='cube')`.
-- **Head pose prints pitch and roll only below 60° of yaw.** Past that this model returns 35–82° of
-  tilt on a level head, so `pose_left` at −78° shows yaw alone.
-- **Parsing crops to the face first.** BiSeNet trains on CelebAMask-HQ, which is face-centred crops,
+- **Head pose follows `tools/headpose.py`**: angles estimated on the unpadded bbox crop, and the cube
+  has the geometry of `draw_head_pose(draw_type='cube')`.
+- **Every pose and gaze card lists the same angles**, in one bar under the photo. On `pose_left`, at
+  −78° of yaw, the model returns pitch 0° and roll +4°, which fits the level head. Past about 60° of
+  yaw pitch and roll are often wrong (35–82° on other level profiles, as the head pose page warns), so
+  recheck that card after changing the model or the photo.
+- **Parsing crops to the face first.** SegFormer trains on CelebAMask-HQ, which is face-centred crops,
   so a full-body portrait leaves the face too small for eyes, brows and lips to resolve.
 - **Quality runs on one photograph and shows it.** Pooling faces from several sources made the count
   unverifiable, since the reader never saw where they came from.
 - **Verification avoids twins.** An identical-twin pair scored above a genuine same-person match,
   which reads as a bug rather than a demonstration. Negatives are man-vs-man so the reject is not
   trivially separable by sex.
-- **One type scale** across the set: footer 20, label 22, value 38, sub 19, legend 26, with a 34px
-  clear band above every footer.
+- **One layout across the set**, after the SCRFD README demo: every figure 1600 px wide on a `#f4f6f7`
+  canvas, photos as rounded cards with a soft shadow, captions 28 px and secondary text 24 px (about
+  12.5 and 11 px at the 720 px a page shows them), results as tinted pills, no title bars or footers.
+- **Line weight follows the face on screen**, not the image: thicker for a close-up, thinner in a
+  crowd, held between 1.2 and 2.4 screen pixels (`Canvas.stroke` and `Canvas.dot`).
 
 ## Credits
 

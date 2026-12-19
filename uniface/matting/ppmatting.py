@@ -34,7 +34,7 @@ class PPMatting(BaseMatting):
     - `V1`: PP-Matting with an HRNet-W18 backbone, more accurate but slower.
 
     Raises:
-        ValueError: If the model weights are invalid or not found, or `max_short` is below 32.
+        ValueError: If `max_short` is below 32.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Reference:

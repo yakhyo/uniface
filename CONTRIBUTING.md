@@ -172,7 +172,7 @@ When adding a new model or feature:
 3. **Export in `__init__.py`** files at both module and package levels
 4. **Write tests** in `tests/` directory
 5. **Add example usage** in `tools/` or update existing notebooks
-6. **Update documentation** if needed
+6. **Update documentation** if needed: pages live in `docs/` (a VitePress site); preview them with `cd docs && npm install && npm run dev` (Node 18 or newer)
 
 ## Examples
 
@@ -202,21 +202,24 @@ Releases are fully automated via GitHub Actions. Only maintainers with branch-pr
 
 ### Cutting a release
 
-1. Go to **Actions → Release Pipeline → Run workflow** on GitHub.
-2. Enter the version following [PEP 440](https://peps.python.org/pep-0440/):
-   - Stable: `0.7.0`, `1.0.0`
-   - Pre-release: `0.7.0rc1`, `0.7.0b1`, `0.7.0a1`, `0.7.0.dev1`
-3. Click **Run workflow**.
+1. List the changes under `## Unreleased` in `CHANGELOG.md`.
+2. Go to **Actions → Release Pipeline → Run workflow** on GitHub and keep the branch on `main`.
+3. Pick the release type. It counts from the last stable release, so from `4.5.0`:
+   - `patch`: bug fixes only, releases `4.5.1`
+   - `minor`: new features or models that keep existing code working, releases `4.6.0`
+   - `major`: changes that break existing code, releases `5.0.0`
+4. To publish a test version first, tick **Release candidate**. The number goes up on its own: the first run releases `4.6.0rc1`, the next `4.6.0rc2`. When it is ready, run again with the same release type and the box unticked to release `4.6.0`. Use a release candidate before every major release, and before a release that changes what existing models return.
+5. Click **Run workflow**.
 
 ### What happens automatically
 
 The `Release Pipeline` workflow runs all stages in sequence:
 
-1. **Validate** — checks the version string against PEP 440 and confirms the tag does not already exist.
-2. **Test** — runs the test suite on Python 3.11–3.14.
-3. **Release** — updates `pyproject.toml`, `uniface/__init__.py` and `uv.lock`, commits `chore: Release vX.Y.Z` to `main`, creates and pushes tag `vX.Y.Z`.
-4. **Publish** — builds the package, uploads to PyPI, and creates a GitHub Release (flagged as pre-release for `a`/`b`/`rc`/`.dev` versions).
-5. **Deploy docs** — runs only for **stable** versions. Pre-releases do not update the live documentation site.
+1. **Validate**: stops unless the run is on `main`, works out the version, and confirms the tag does not already exist. A stable release also needs entries under `## Unreleased` in `CHANGELOG.md`.
+2. **Test**: runs the test suite on Python 3.11–3.14.
+3. **Release**: updates `pyproject.toml`, `uniface/__init__.py` and `uv.lock`, renames `## Unreleased` in `CHANGELOG.md` to the version and date (stable releases only), commits `chore: Release vX.Y.Z` to `main`, creates and pushes tag `vX.Y.Z`.
+4. **Publish**: builds the package, uploads to PyPI, and creates a GitHub Release with the changelog section as its notes (marked as a pre-release for release candidates).
+5. **Deploy docs**: runs only for **stable** versions. Release candidates do not update the live documentation site.
 
 ### Verifying a release
 
@@ -224,13 +227,13 @@ The `Release Pipeline` workflow runs all stages in sequence:
 - GitHub Releases: <https://github.com/yakhyo/uniface/releases>
 - Docs (stable only): <https://yakhyo.github.io/uniface/>
 
-### Installing a pre-release
+### Installing a release candidate
 
-End users can opt in to pre-releases with the `--pre` flag:
+End users can opt in to release candidates with the `--pre` flag:
 
 ```bash
-pip install uniface --pre                # latest pre-release
-pip install uniface==0.7.0rc1            # specific pre-release
+pip install uniface --pre                # latest release candidate
+pip install uniface==4.6.0rc1            # specific release candidate
 ```
 
 Without `--pre`, `pip install uniface` always resolves to the latest stable version.

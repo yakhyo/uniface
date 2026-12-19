@@ -26,7 +26,7 @@ detector = RetinaFace()
 recognizer = ArcFace()
 
 ref_image = cv2.imread("reference.jpg")
-ref_faces = detector.detect(ref_image)
+ref_faces = detector.detect(ref_image, max_num=1)  # largest face only
 ref_embedding = recognizer.get_normalized_embedding(ref_image, ref_faces[0].landmarks)
 
 query_image = cv2.imread("group_photo.jpg")
@@ -54,10 +54,11 @@ python tools/search.py --reference ref.jpg --source 0  # webcam
 For identifying faces against a database of many known people, use the
 [`FAISS`](../modules/stores.md) vector store.
 
-!!! info "Install extra"
-    ```bash
-    pip install faiss-cpu
-    ```
+::: info Install extra
+```bash
+pip install faiss-cpu
+```
+:::
 
 ### Build an index
 
@@ -91,7 +92,7 @@ for person_dir in sorted(Path("dataset").iterdir()):
         continue
     for img_path in person_dir.glob("*.jpg"):
         image = cv2.imread(str(img_path))
-        faces = detector.detect(image)
+        faces = detector.detect(image, max_num=1)  # largest face only
         if faces:
             emb = recognizer.get_normalized_embedding(image, faces[0].landmarks)
             store.add(emb, {"person_id": person_dir.name, "source": str(img_path)})

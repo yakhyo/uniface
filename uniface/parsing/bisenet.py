@@ -30,7 +30,6 @@ class BiSeNet(BaseFaceParser):
     - Background, skin, eyebrows, eyes, nose, mouth, lips, ears, hair, etc.
 
     Raises:
-        ValueError: If the model weights are invalid or not found.
         RuntimeError: If the ONNX model fails to load or initialize.
 
     Reference:
@@ -62,6 +61,8 @@ class BiSeNet(BaseFaceParser):
         ...     bbox = face.bbox
         ...     x1, y1, x2, y2 = map(int, bbox[:4])
         ...     face_crop = image[y1:y2, x1:x2]
+        ...     if face_crop.size == 0:
+        ...         continue
         ...     mask = parser.parse(face_crop)
         ...     print(f'Mask shape: {mask.shape}, unique classes: {np.unique(mask)}')
         ...     print(f'Output type: {parser.mask_type}')  # "class_ids"
@@ -159,9 +160,6 @@ class BiSeNet(BaseFaceParser):
 
     def parse(self, image: np.ndarray, *, landmarks: np.ndarray | None = None) -> np.ndarray:
         """Perform end-to-end face parsing on a face image.
-
-        This method orchestrates the full pipeline: preprocessing the input,
-        running inference, and postprocessing to return the segmentation mask.
 
         BiSeNet operates on face crops and does not require landmarks.
         The `landmarks` parameter is accepted for API compatibility but ignored.
