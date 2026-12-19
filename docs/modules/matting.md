@@ -14,7 +14,7 @@ Portrait matting produces a soft alpha matte separating the foreground (person) 
 | MODNet Webcam | WEBCAM | 25 MB | Real-time webcam feeds |
 | PP-MattingV2 <Badge type="tip" text="default" /> | V2 | 34.2 MB | Default `PPMatting` variant, faster |
 | PP-Matting | V1 | 93.8 MB | More accurate, slower |
-| **RobustVideoMatting** :material-check-circle: | MOBILENETV3 | 15 MB | Temporal video matting (real-time) |
+| RobustVideoMatting <Badge type="tip" text="default" /> | MOBILENETV3 | 15 MB | Temporal video matting (real-time) |
 | RobustVideoMatting | RESNET50 | 107 MB | Temporal video matting (higher capacity) |
 
 ---
@@ -122,8 +122,9 @@ for frame in video_frames:
 | `downsample_ratio` | `None` | Internal working resolution ratio in `(0, 1]`; `None` selects `min(512 / max(H, W), 1.0)` |
 | `providers` | `None` | ONNX Runtime execution providers |
 
-!!! warning "GPL-3.0 Weights"
-    Upstream RobustVideoMatting weights are licensed under GPL-3.0. Review [Licenses & Attribution](../license-attribution.md) before commercial use.
+::: warning GPL-3.0 Weights
+Upstream RobustVideoMatting weights are licensed under GPL-3.0. Review [Licenses & Attribution](../license-attribution.md) before commercial use.
+:::
 
 ---
 
