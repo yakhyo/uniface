@@ -11,12 +11,10 @@
   <a href="https://github.com/yakhyo/uniface/blob/main/README.md">English</a> · <a href="https://github.com/yakhyo/uniface/blob/main/README.zh-CN.md">简体中文</a> · <b>한국어</b> · <a href="https://github.com/yakhyo/uniface/blob/main/README.uz.md">Oʻzbekcha</a>
 </p>
 
-<p align="center"><sub>이 페이지는 <a href="https://github.com/yakhyo/uniface/blob/main/README.md">영문 README</a>의 한국어 번역입니다. 링크된 문서는 주로 영어로 제공됩니다. 번역을 수정할 때는 영문 버전과 내용을 맞춰 주세요.</sub></p>
-
 <div align="center">
 
 [![PyPI Version](https://img.shields.io/pypi/v/uniface.svg?label=Version)](https://pypi.org/project/uniface/)
-[![Python Version](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
+[![Python Version](https://img.shields.io/badge/Python-3.11%E2%80%933.14-blue)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![GitHub Build Status](https://github.com/yakhyo/uniface/actions/workflows/ci.yml/badge.svg)](https://github.com/yakhyo/uniface/actions)
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/uniface?period=total&units=INTERNATIONAL_SYSTEM&left_color=GRAY&right_color=BLUE&left_text=Downloads)](https://pepy.tech/projects/uniface)
@@ -26,8 +24,8 @@
 </div>
 
 <p align="center">
-  UniFace는 가볍고 프로덕션 환경에서 사용할 수 있는 Python 라이브러리로, 얼굴 검출, 인식,<br>
-  추적, 랜드마크, 페이스 메시, 얼굴 파싱, 시선, 얼굴 속성, 안티스푸핑 등을 지원합니다.
+  UniFace는 얼굴 검출, 인식, 추적을 위한 Python 라이브러리입니다.<br>
+  랜드마크, 페이스 메시, 얼굴 파싱, 시선 추정, 얼굴 속성 분석, 안티스푸핑도 지원합니다.
 </p>
 
 <p align="center">
@@ -43,34 +41,45 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" width="100%" alt="얼굴 검출, 랜드마크, 페이스 메시, 추적, 인식, 속성, 머리 자세, 얼굴 파싱, 익명화를 동영상에서 실행하는 UniFace">
   <br>
-  <sub>15개 작업 중 9개를 하나의 라이브러리로. 모든 오버레이는 UniFace가 프레임마다 직접 그린 결과입니다.</sub>
+  <sub>모든 오버레이는 UniFace가 프레임마다 직접 그린 결과입니다.</sub>
 </p>
+
+실행 환경에 맞는 명령 하나를 선택하세요.
 
 ```bash
 pip install "uniface[cpu]"          # CPU 및 Apple Silicon
+```
+
+```bash
 pip install "uniface[gpu]"          # NVIDIA CUDA
-pip install --pre "uniface[cpu]"    # 최신 사전 릴리스
 ```
 
 ### 첫 번째 예제
 
-`FaceAnalyzer`는 한 번의 호출로 검출, 정렬 및 인식을 수행합니다. 속성 모델은 필요할 때 명시적으로 추가합니다.
+작업 폴더에 사진을 `photo.jpg`로 저장하세요. `FaceAnalyzer`는 기본적으로 RetinaFace로 얼굴을 검출하고
+EdgeFace로 임베딩을 추출합니다. 이 예제에서는 얼굴 속성을 예측하기 위해 FairFace를 추가합니다.
 
 ```python
 import cv2
 from uniface import FaceAnalyzer, FairFace
 
-analyzer = FaceAnalyzer(predictors=[FairFace()])
+image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 
-for face in analyzer.analyze(cv2.imread("photo.jpg")):
-    print(face.bbox, face.sex, face.age_group, face.embedding.shape)
+analyzer = FaceAnalyzer(predictors=[FairFace()])
+faces = analyzer.analyze(image)
+for face in faces:
+    shape = face.embedding.shape if face.embedding is not None else None
+    print(face.bbox, face.sex, face.age_group, shape)
 ```
 
-`bbox`, `confidence`, `landmarks`는 항상 설정되며, `embedding`은 인식 모델이 실행될 때(기본 동작) 설정됩니다. 나이, 성별, 인종, 감정
-및 얼굴 상태는 해당 값을 채우는 예측 모델을 전달하기 전까지 `None`으로 유지됩니다.
+검출된 얼굴마다 `bbox`, `confidence`, `landmarks`가 있습니다. 얼굴이 검출되지 않으면 `faces`는 빈 리스트입니다.
+기본 임베딩의 형태는 `(512,)`입니다. 인식을 끄거나 검출기가 정렬용 랜드마크를 제공하지 않거나 추출에 실패하면
+`embedding`은 `None`일 수 있습니다. 속성 예측에 실패한 경우에도 해당 필드가 `None`으로 남을 수 있습니다.
 
 <details>
-<summary><b>15가지 작업과 각 작업에 사용되는 모델</b></summary>
+<summary><b>UniFace의 기능과 모델</b></summary>
 
 <br>
 
@@ -89,7 +98,7 @@ for face in analyzer.analyze(cv2.imread("photo.jpg")):
 | 얼굴 상태 | FaceAttribNet: 눈 상태, 안경, 선글라스, 마스크 |
 | 얼굴 품질 | eDifFIQA (T / S / M / L) |
 | 얼굴 위조 방지 | MiniFASNet 생체 감지 |
-| 익명화 | 5가지 블러 방식 |
+| 익명화 | 검출된 얼굴을 가리는 5가지 방식 |
 | 벡터 저장소 | FAISS 기반 임베딩 검색 |
 
 CPU, Apple Silicon 및 CUDA에서 실행됩니다. 모델 가중치는 처음 사용할 때 다운로드됩니다.
@@ -169,7 +178,7 @@ CPU, Apple Silicon 및 CUDA에서 실행됩니다. 모델 가중치는 처음 �
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states_alt.jpg" width="100%">
 </p>
 
-### 실제 얼굴과 재생 공격 구분
+### 재생 공격 징후 확인
 
 <p>
 <b>얼굴 위조 방지</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/spoofing/">문서</a><br>

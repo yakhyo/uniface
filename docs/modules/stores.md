@@ -16,9 +16,10 @@ pip install faiss-cpu
 from uniface.stores import FAISS
 ```
 
-A thin wrapper around a FAISS `IndexFlatIP` (inner-product) index. Vectors
-**must** be L2-normalised before adding so that inner product equals cosine
-similarity. The store does not normalise internally.
+UniFace uses a [FAISS `IndexFlatIP` index](https://github.com/yakhyo/uniface/tree/main/uniface/stores)
+to compare vectors by inner product. For cosine similarity, normalize both the stored vectors and the query
+to unit length. Call `get_normalized_embedding` with the same recognizer for both.
+The store does not normalize inputs.
 
 Each vector is paired with a metadata `dict` that can carry any
 JSON-serialisable payload (person ID, name, source path, etc.).
@@ -48,7 +49,7 @@ store.add(embedding, {"person_id": "alice", "source": "photo.jpg"})
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `embedding` | `np.ndarray` | L2-normalised embedding vector |
+| `embedding` | `np.ndarray` | L2-normalized embedding vector |
 | `metadata` | `dict[str, Any]` | Arbitrary JSON-serialisable key-value pairs |
 
 ---
@@ -59,22 +60,22 @@ Find the closest match for a query embedding.
 
 ```python
 result, similarity = store.search(query_embedding, threshold=0.4)
-if result:
+if result is not None:
     print(result["person_id"], similarity)
 ```
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `embedding` | `np.ndarray` | — | L2-normalised query vector |
-| `threshold` | `float` | `0.4` | Minimum cosine similarity to accept a match |
+| `embedding` | `np.ndarray` | — | L2-normalized query vector |
+| `threshold` | `float` | `0.4` | The best cosine similarity must be strictly greater than this value |
 
-**Returns:** `(metadata, similarity)` if a match is found, or `(None, similarity)` when below threshold or the index is empty.
+**Returns:** `(metadata, similarity)` if a match is found, or `(None, similarity)` when the best score is at or below the threshold. An empty index returns `(None, 0.0)`.
 
 ---
 
 #### `remove(key, value)`
 
-Remove all entries where `metadata[key] == value` and rebuild the index.
+Remove all entries where `metadata[key] == value` and remove the corresponding vectors from the index.
 
 ```python
 removed = store.remove("person_id", "bob")
@@ -111,12 +112,12 @@ Load a previously saved index and metadata.
 
 ```python
 store = FAISS(db_path="./vector_index")
-loaded = store.load()  # True if files exist
+loaded = store.load()  # False if either file is missing
 ```
 
 **Returns:** `True` if loaded successfully, `False` if files are missing.
 
-**Raises:** `RuntimeError` if files exist but cannot be read.
+**Raises:** `RuntimeError` if the files cannot be read, the embedding dimension differs or the number of metadata entries differs from the index size.
 
 ---
 
@@ -131,6 +132,9 @@ loaded = store.load()  # True if files exist
 
 ## Example: End-to-End
 
+Provide `alice.jpg` and `unknown.jpg` in the working directory. Each call uses the largest detected face.
+The example saves an index in `my_index/`. Choose an unused directory to avoid replacing an existing index.
+
 ```python
 import cv2
 from uniface.detection import RetinaFace
@@ -144,21 +148,30 @@ recognizer = ArcFace()
 store = FAISS(db_path="./my_index")
 
 image = cv2.imread("alice.jpg")
+if image is None:
+    raise FileNotFoundError("alice.jpg")
 faces = detector.detect(image, max_num=1)  # largest face only
+if not faces:
+    raise ValueError("No face detected in the image.")
 embedding = recognizer.get_normalized_embedding(image, faces[0].landmarks)
 store.add(embedding, {"person_id": "alice"})
 store.save()
 
 # Search
 store2 = FAISS(db_path="./my_index")
-store2.load()
+if not store2.load():
+    raise FileNotFoundError("No saved index in ./my_index")
 
 query = cv2.imread("unknown.jpg")
+if query is None:
+    raise FileNotFoundError("unknown.jpg")
 faces = detector.detect(query, max_num=1)  # largest face only
+if not faces:
+    raise ValueError("No face detected in the query.")
 emb = recognizer.get_normalized_embedding(query, faces[0].landmarks)
 
 result, sim = store2.search(emb)
-if result:
+if result is not None:
     print(f"Matched: {result['person_id']} (similarity: {sim:.3f})")
 else:
     print(f"No match (similarity: {sim:.3f})")

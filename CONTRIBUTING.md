@@ -89,6 +89,13 @@ def process(items: List[str], config: Optional[Dict[str, int]] = None) -> Tuple[
 Use [Google-style docstrings](https://google.github.io/styleguide/pyguide.html#38-comments-and-docstrings) for all public APIs:
 
 ```python
+from typing import Any
+
+import numpy as np
+
+from uniface import Face
+
+
 def detect(self, image: np.ndarray, **kwargs: Any) -> list[Face]:
     """Detect faces in an image.
 
@@ -162,6 +169,31 @@ pytest tests/ -v
 # Run specific test file
 pytest tests/test_scrfd.py
 ```
+
+## Verifying documentation
+
+- Check each default, input shape, unit and comparison against the implementation and its tests.
+- For a published result, link the original table beside the claim. Identify the weights, dataset,
+  split, metric and evaluation settings. Mark missing information explicitly or omit the claim.
+- For a local measurement, record the inputs, command, preprocessing, runtime, providers and rounding.
+  Separate demo observations from benchmark results. Check code, weight and dataset terms separately.
+- Run changed examples in a fresh session with representative inputs and empty results. Label snippets
+  that reuse variables. Keep the quickstart and translated READMEs in sync.
+
+Run these checks before publishing.
+
+```bash
+npm --prefix docs ci
+npm --prefix docs run build
+python3 tools/check_docs_links.py
+```
+
+### Translated READMEs
+
+`README.md` is the source for `README.zh-CN.md`, `README.ko.md` and `README.uz.md`. When you change it,
+update all three translations in the same pull request so their content matches the English version.
+Keep the language selector at the top of each file. The first Python example in every README must match
+the first Python example in `docs/quickstart.md`.
 
 ## Adding New Features
 

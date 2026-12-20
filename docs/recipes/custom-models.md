@@ -2,9 +2,9 @@
 
 Add your own ONNX models to UniFace.
 
-::: info Work in Progress
-This page contains example code patterns for advanced users. Test thoroughly before using in production.
-:::
+These are implementation templates. Supply a model file, preprocessing and output decoding for your model.
+The `...` and `NotImplementedError` lines mark the parts to implement. The detector and predictor
+templates assume a single input tensor. The final example imports your classes from `my_module.py`.
 
 ---
 
@@ -32,10 +32,9 @@ class MyDetector(BaseDetector):
     # Opt in if your detector fills Face.landmarks.
     supports_landmarks = True
 
-    # Opt in only if those landmarks ARE the 5-point alignment template
+    # Set this only for the five alignment landmarks
     # (left eye, right eye, nose, left mouth corner, right mouth corner).
-    # Left False, FaceAnalyzer disables recognition instead of producing
-    # broken embeddings.
+    # With supports_alignment=False, FaceAnalyzer skips recognition.
     supports_alignment = True
 
     def __init__(self, model_path: str, confidence_threshold: float = 0.5):
@@ -58,7 +57,8 @@ class MyDetector(BaseDetector):
         input_tensor = self.preprocess(image)
 
         # 2. Run inference
-        outputs = self.session.run(None, {'input': input_tensor})
+        name = self.session.get_inputs()[0].name
+        outputs = self.session.run(None, {name: input_tensor})
 
         # 3. Postprocess outputs to Face objects
         return self.postprocess(outputs, image.shape)
@@ -118,8 +118,9 @@ analyzer = FaceAnalyzer(predictors=[MyPredictor()])
 faces = analyzer.analyze(image)
 ```
 
-`FaceAnalyzer` catches an exception raised inside a predictor, logs a warning and leaves the field at
-`None`. The warning is printed to stderr unless your application sends the `uniface` logger somewhere else.
+[`FaceAnalyzer`](https://github.com/yakhyo/uniface/blob/main/uniface/analyzer.py) logs a warning if a
+predictor raises an exception and continues with the remaining predictors. Fields that the predictor
+did not assign retain their previous values.
 
 ---
 
@@ -134,7 +135,8 @@ recognizer = MyRecognizer("path/to/recognition_model.onnx")
 
 # Use like built-in models
 faces = detector.detect(image)
-embedding = recognizer.get_normalized_embedding(image, faces[0].landmarks)
+for face in faces:
+    embedding = recognizer.get_normalized_embedding(image, face.landmarks)
 ```
 
 ---

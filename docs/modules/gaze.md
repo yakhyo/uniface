@@ -8,23 +8,8 @@ Gaze estimation predicts where a person is looking (pitch and yaw angles).
 
 ## Available Models
 
-| Model | Backbone | Size | MAE* |
-|-------|----------|------|------|
-| ResNet18 | ResNet18 | 43 MB | 12.84° |
-| ResNet34 <Badge type="tip" text="default" /> | ResNet34 | 82 MB | 11.33° |
-| ResNet50 | ResNet50 | 91 MB | 11.34° |
-| MobileNetV2 | MobileNetV2 | 9.6 MB | 13.07° |
-| MobileOne-S0 | MobileOne | 4.8 MB | 12.58° |
-
-*MAE = Mean Absolute Error on Gaze360 test set (lower is better)
-
-::: info The default is ResNet-34
-
-`MobileGaze()` loads ResNet-34. Backbones can disagree by more than their average error
-suggests: on one of the sample faces, yaw ranged from 0° with MobileOne-S0 to +28° with
-ResNet-18. Test yours on faces like your own.
-:::
-
+`MobileGaze()` uses ResNet-34 by default. See [MobileGaze results](../models.md#mobilegaze-family)
+for the published errors in degrees. The API returns radians.
 
 ---
 
@@ -40,22 +25,27 @@ detector = RetinaFace()
 gaze_estimator = MobileGaze()
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 for face in faces:
     # Crop face
     x1, y1, x2, y2 = map(int, face.bbox)
+    h, w = image.shape[:2]
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(w, x2), min(h, y2)
+    if x2 <= x1 or y2 <= y1:
+        continue
     face_crop = image[y1:y2, x1:x2]
+    # Estimate gaze
+    result = gaze_estimator.estimate(face_crop)
 
-    if face_crop.size > 0:
-        # Estimate gaze
-        result = gaze_estimator.estimate(face_crop)
+    # Convert to degrees
+    pitch_deg = np.degrees(result.pitch)
+    yaw_deg = np.degrees(result.yaw)
 
-        # Convert to degrees
-        pitch_deg = np.degrees(result.pitch)
-        yaw_deg = np.degrees(result.yaw)
-
-        print(f"Pitch: {pitch_deg:.1f}°, Yaw: {yaw_deg:.1f}°")
+    print(f"Pitch: {pitch_deg:.1f}°, Yaw: {yaw_deg:.1f}°")
 ```
 
 ---
@@ -66,13 +56,13 @@ for face in faces:
 from uniface.gaze import MobileGaze
 from uniface.constants import GazeWeights
 
-# Default (ResNet34, recommended)
+# Default (ResNet34)
 gaze = MobileGaze()
 
 # Lightweight for mobile/edge
 gaze = MobileGaze(model_name=GazeWeights.MOBILEONE_S0)
 
-# Largest backbone (accuracy on par with ResNet34)
+# ResNet50
 gaze = MobileGaze(model_name=GazeWeights.RESNET50)
 ```
 
@@ -120,13 +110,16 @@ faces = detector.detect(image)
 
 for face in faces:
     x1, y1, x2, y2 = map(int, face.bbox)
+    h, w = image.shape[:2]
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(w, x2), min(h, y2)
+    if x2 <= x1 or y2 <= y1:
+        continue
     face_crop = image[y1:y2, x1:x2]
+    result = gaze_estimator.estimate(face_crop)
 
-    if face_crop.size > 0:
-        result = gaze_estimator.estimate(face_crop)
-
-        # Draw gaze arrow on image
-        draw_gaze(image, face.bbox, result.pitch, result.yaw, landmarks=face.landmarks)
+    # Draw gaze arrow on image
+    draw_gaze(image, face.bbox, result.pitch, result.yaw, landmarks=face.landmarks)
 
 cv2.imwrite("gaze_output.jpg", image)
 ```
@@ -188,23 +181,26 @@ while True:
 
     for face in faces:
         x1, y1, x2, y2 = map(int, face.bbox)
+        h, w = frame.shape[:2]
+        x1, y1 = max(0, x1), max(0, y1)
+        x2, y2 = min(w, x2), min(h, y2)
+        if x2 <= x1 or y2 <= y1:
+            continue
         face_crop = frame[y1:y2, x1:x2]
+        result = gaze_estimator.estimate(face_crop)
 
-        if face_crop.size > 0:
-            result = gaze_estimator.estimate(face_crop)
+        # Draw bounding box
+        cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
 
-            # Draw bounding box
-            cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
+        # Draw gaze
+        draw_gaze(frame, face.bbox, result.pitch, result.yaw, landmarks=face.landmarks)
 
-            # Draw gaze
-            draw_gaze(frame, face.bbox, result.pitch, result.yaw, landmarks=face.landmarks)
-
-            # Display angles
-            pitch_deg = np.degrees(result.pitch)
-            yaw_deg = np.degrees(result.yaw)
-            label = f"P:{pitch_deg:.0f} Y:{yaw_deg:.0f}"
-            cv2.putText(frame, label, (x1, y1 - 10),
-                       cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+        # Display angles
+        pitch_deg = np.degrees(result.pitch)
+        yaw_deg = np.degrees(result.yaw)
+        label = f"P:{pitch_deg:.0f} Y:{yaw_deg:.0f}"
+        cv2.putText(frame, label, (x1, y1 - 10),
+                   cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
 
     cv2.imshow("Gaze Estimation", frame)
 
@@ -219,27 +215,14 @@ cv2.destroyAllWindows()
 
 ## Use Cases
 
-### Attention Detection
-
-```python
-def is_looking_at_camera(result, threshold=15):
-    """Check if person is looking at camera."""
-    pitch_deg = abs(np.degrees(result.pitch))
-    yaw_deg = abs(np.degrees(result.yaw))
-
-    return pitch_deg < threshold and yaw_deg < threshold
-
-# Usage
-result = gaze_estimator.estimate(face_crop)
-if is_looking_at_camera(result):
-    print("Looking at camera")
-else:
-    print("Looking away")
-```
-
 ### Gaze Direction Classification
 
+Use a valid `face_crop` from the detection loop above. This example converts radians to degrees
+and labels directions from the subject's perspective. The 20° cutoff is illustrative.
+
 ```python
+import numpy as np
+
 def classify_gaze_direction(result, threshold=20):
     """Classify gaze into directions."""
     pitch_deg = np.degrees(result.pitch)

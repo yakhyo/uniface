@@ -8,16 +8,8 @@ Head pose estimation predicts the 3D orientation of a person's head (pitch, yaw,
 
 ## Available Models
 
-| Model | Backbone | Size | MAE* |
-|-------|----------|------|------|
-| ResNet18 <Badge type="tip" text="default" /> | ResNet18 | 43 MB | 4.85° |
-| ResNet34 | ResNet34 | 81 MB | 4.54° |
-| ResNet50 | ResNet50 | 90 MB | 4.02° |
-| MobileNetV2 | MobileNetV2 | 8.5 MB | 5.39° |
-| MobileNetV3-Small | MobileNetV3 | 5.8 MB | 7.47° |
-| MobileNetV3-Large | MobileNetV3 | 16 MB | 5.74° |
-
-*MAE = Mean Absolute Error on AFLW2000 test set (lower is better)
+`HeadPose()` uses ResNet-18 by default. See the [AFLW2000 results](../models.md#headpose-family)
+for mean absolute errors in degrees.
 
 ---
 
@@ -32,17 +24,22 @@ detector = RetinaFace()
 head_pose = HeadPose()
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 for face in faces:
     # Crop face
     x1, y1, x2, y2 = map(int, face.bbox)
+    h, w = image.shape[:2]
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(w, x2), min(h, y2)
+    if x2 <= x1 or y2 <= y1:
+        continue
     face_crop = image[y1:y2, x1:x2]
-
-    if face_crop.size > 0:
-        # Estimate head pose
-        result = head_pose.estimate(face_crop)
-        print(f"Pitch: {result.pitch:.1f}°, Yaw: {result.yaw:.1f}°, Roll: {result.roll:.1f}°")
+    # Estimate head pose
+    result = head_pose.estimate(face_crop)
+    print(f"Pitch: {result.pitch:.1f}°, Yaw: {result.yaw:.1f}°, Roll: {result.roll:.1f}°")
 ```
 
 ---
@@ -53,13 +50,13 @@ for face in faces:
 from uniface.headpose import HeadPose
 from uniface.constants import HeadPoseWeights
 
-# Default (ResNet18, recommended balance of speed and accuracy)
+# Default (ResNet18)
 hp = HeadPose()
 
 # Lightweight for mobile/edge
 hp = HeadPose(model_name=HeadPoseWeights.MOBILENET_V3_SMALL)
 
-# Higher accuracy
+# ResNet50
 hp = HeadPose(model_name=HeadPoseWeights.RESNET50)
 ```
 
@@ -95,13 +92,6 @@ roll < 0 = counter-clockwise tilt in the image
 - **Yaw**: Rotation around Y-axis (positive = turned to the subject's own right, which is the left side of the image)
 - **Roll**: Rotation around Z-axis (positive = tilting clockwise as seen in the image)
 
-::: warning Pitch and roll degrade past roughly 60° of yaw
-
-Measured on five profile photographs of level heads, this model returned 35–82° of pitch and
-roll while yaw stayed believable. Treat all three angles as reliable only near frontal poses,
-and yaw alone beyond that.
-:::
-
 ---
 
 ## Visualization
@@ -117,13 +107,16 @@ faces = detector.detect(image)
 
 for face in faces:
     x1, y1, x2, y2 = map(int, face.bbox)
+    h, w = image.shape[:2]
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(w, x2), min(h, y2)
+    if x2 <= x1 or y2 <= y1:
+        continue
     face_crop = image[y1:y2, x1:x2]
+    result = head_pose.estimate(face_crop)
 
-    if face_crop.size > 0:
-        result = head_pose.estimate(face_crop)
-
-        # Draw cube on image (default)
-        draw_head_pose(image, face.bbox, result.pitch, result.yaw, result.roll)
+    # Draw cube on image (default)
+    draw_head_pose(image, face.bbox, result.pitch, result.yaw, result.roll)
 
 cv2.imwrite("headpose_output.jpg", image)
 ```
@@ -178,11 +171,14 @@ while True:
 
     for face in faces:
         x1, y1, x2, y2 = map(int, face.bbox)
+        h, w = frame.shape[:2]
+        x1, y1 = max(0, x1), max(0, y1)
+        x2, y2 = min(w, x2), min(h, y2)
+        if x2 <= x1 or y2 <= y1:
+            continue
         face_crop = frame[y1:y2, x1:x2]
-
-        if face_crop.size > 0:
-            result = head_pose.estimate(face_crop)
-            draw_head_pose(frame, face.bbox, result.pitch, result.yaw, result.roll)
+        result = head_pose.estimate(face_crop)
+        draw_head_pose(frame, face.bbox, result.pitch, result.yaw, result.roll)
 
     cv2.imshow("Head Pose Estimation", frame)
 
@@ -197,34 +193,16 @@ cv2.destroyAllWindows()
 
 ## Use Cases
 
-### Driver Drowsiness Detection
+### Filtering by head angle
+
+For a valid `face_crop`, the following example keeps poses within 20° of zero on all three axes.
+This is an illustrative cutoff. A head angle alone does not establish attention or drowsiness.
 
 ```python
-def is_head_drooping(result, pitch_threshold=-15):
-    """Check if the head is drooping (looking down significantly)."""
-    return result.pitch < pitch_threshold
-
 result = head_pose.estimate(face_crop)
-if is_head_drooping(result):
-    print("Warning: Head drooping detected")
-```
-
-### Attention Monitoring
-
-```python
-def is_facing_forward(result, threshold=20):
-    """Check if the person is facing roughly forward."""
-    return (
-        abs(result.pitch) < threshold
-        and abs(result.yaw) < threshold
-        and abs(result.roll) < threshold
-    )
-
-result = head_pose.estimate(face_crop)
-if is_facing_forward(result):
-    print("Facing forward")
-else:
-    print("Looking away")
+angles = (result.pitch, result.yaw, result.roll)
+if all(abs(angle) < 20 for angle in angles):
+    print("Within 20 degrees on each axis")
 ```
 
 ---

@@ -1,6 +1,6 @@
 # Privacy
 
-Face anonymization protects privacy by blurring or obscuring faces in images and videos.
+`BlurFace` obscures the regions you supply. A missed detection leaves that face visible. Review the result before sharing an image or video.
 
 <DemoVideo name="privacy" label="Faces anonymized on video" />
 
@@ -29,6 +29,8 @@ detector = RetinaFace()
 blurrer = BlurFace(method='gaussian', blur_strength=5.0)
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 anonymized = blurrer.anonymize(image, faces)
 
@@ -70,7 +72,7 @@ blurrer = BlurFace(method='gaussian', blur_strength=5.0)
 
 ### Blackout
 
-Solid color fill for maximum privacy:
+Fill each detected box with one BGR color.
 
 ```python
 blurrer = BlurFace(method='blackout', color=(0, 0, 0))
@@ -118,7 +120,7 @@ blurrer = BlurFace(method='median', blur_strength=5.0)
 
 ## In-Place Processing
 
-Modify image directly (faster, saves memory):
+By default, each method returns a copy. Pass `inplace=True` to modify the input array and return it.
 
 ```python
 blurrer = BlurFace(method='pixelate')
@@ -128,7 +130,7 @@ result = blurrer.anonymize(image, faces, inplace=True)
 # 'image' and 'result' point to the same array
 ```
 
-`method='elliptical'` is the exception: it always returns a new array and leaves the input untouched, so use the return value.
+The [in-place tests](https://github.com/yakhyo/uniface/blob/main/tests/test_privacy.py) cover all five methods, including `elliptical`.
 
 ---
 
@@ -200,9 +202,14 @@ out.release()
 
 ### Exclude Specific Faces
 
+Use a detector that returns five alignment points. Use normalized reference embeddings from the same recognizer.
+A false match can leave a face visible.
+
 ```python
-def anonymize_except(image, all_faces, exclude_embeddings, recognizer, threshold=0.6):
-    """Anonymize all faces except those matching exclude_embeddings."""
+import numpy as np
+
+def anonymize_except(image, all_faces, exclude_embeddings, recognizer, blurrer, threshold):
+    """Obscure detections except those matching exclude_embeddings."""
     faces_to_blur = []
 
     for face in all_faces:
@@ -244,13 +251,15 @@ from uniface.privacy import BlurFace
 
 detector = RetinaFace()
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 methods = ['pixelate', 'gaussian', 'blackout', 'elliptical', 'median']
 
 for method in methods:
     blurrer = BlurFace(method=method)
-    result = blurrer.anonymize(image.copy(), faces)
+    result = blurrer.anonymize(image, faces)
     cv2.imwrite(f"anonymized_{method}.jpg", result)
 ```
 

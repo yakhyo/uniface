@@ -1,12 +1,6 @@
 # Video & Webcam
 
-Real-time face analysis for video streams.
-
-::: info Work in Progress
-This page contains example code patterns. Test thoroughly before using in production.
-:::
-
----
+The webcam examples use camera 0 and an OpenCV display. The file example reads `input.mp4`.
 
 ## Webcam Detection
 
@@ -45,11 +39,15 @@ cv2.destroyAllWindows()
 ```python
 import cv2
 from uniface.detection import RetinaFace
+from uniface.draw import draw_detections
 
 def process_video(input_path, output_path):
     """Process a video file."""
     detector = RetinaFace()
     cap = cv2.VideoCapture(input_path)
+
+    if not cap.isOpened():
+        raise OSError(f"Cannot open {input_path}")
 
     # Get video properties
     fps = cap.get(cv2.CAP_PROP_FPS)
@@ -59,6 +57,9 @@ def process_video(input_path, output_path):
     # Setup output
     fourcc = cv2.VideoWriter_fourcc(*'mp4v')
     out = cv2.VideoWriter(output_path, fourcc, fps, (width, height))
+    if not out.isOpened():
+        cap.release()
+        raise OSError(f"Cannot write {output_path}")
 
     while True:
         ret, frame = cap.read()
@@ -66,7 +67,7 @@ def process_video(input_path, output_path):
             break
 
         faces = detector.detect(frame)
-        # ... process and draw ...
+        draw_detections(image=frame, faces=faces)
 
         out.write(frame)
 
@@ -92,7 +93,7 @@ from uniface.detection import SCRFD
 from uniface.tracking import BYTETracker
 from uniface.draw import draw_tracks
 
-detector = SCRFD()
+detector = SCRFD(confidence_threshold=0.1)
 tracker = BYTETracker(track_thresh=0.5, track_buffer=30)
 cap = cv2.VideoCapture(0)
 
@@ -136,35 +137,15 @@ For more details on tracker parameters and tuning, see [Tracking](../modules/tra
 
 ### Skip Frames
 
-```python
-PROCESS_EVERY_N = 3  # Process every 3rd frame
-frame_count = 0
-last_faces = []
-
-while True:
-    ret, frame = cap.read()
-    if frame_count % PROCESS_EVERY_N == 0:
-        last_faces = detector.detect(frame)
-    frame_count += 1
-    # Draw last_faces...
-```
+To process every third frame, use `for index in itertools.count():` in place of the first webcam
+loop's `while True:` and import `itertools`. After checking `ret`, skip inference with
+`if index % 3: continue`. This also skips display and keyboard handling for those frames.
 
 ### FPS Counter
 
-```python
-import time
-
-prev_time = time.time()
-while True:
-    curr_time = time.time()
-    fps = 1 / (curr_time - prev_time)
-    prev_time = curr_time
-
-    cv2.putText(frame, f"FPS: {fps:.1f}", (10, 30),
-                cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
-```
-
----
+For timing that includes detection and drawing, use the
+[video example](../modules/detection.md#performance-comparison). Record the input resolution,
+detector, weights and execution providers with the result.
 
 ## See Also
 

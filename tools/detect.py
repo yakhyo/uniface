@@ -188,7 +188,10 @@ def main():
         '--model',
         type=str,
         default=None,
-        help="Model weights for the chosen detector (e.g. 'retinaface_r50'). Defaults to the detector's own default.",
+        help=(
+            "Model weights for the chosen detector (e.g. 'retinaface_r50'). Defaults to the detector's own "
+            'default, except yolov5face, which uses yolov5m.'
+        ),
     )
     parser.add_argument('--threshold', type=float, default=0.25, help='Visualization threshold')
     parser.add_argument('--preview', action='store_true', help='Show live preview during video processing')

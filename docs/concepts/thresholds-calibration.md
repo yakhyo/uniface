@@ -1,37 +1,22 @@
 # Thresholds & Calibration
 
-This page explains how to tune detection and recognition thresholds for your use case.
-
----
+A detection score ranks candidate faces. Cosine similarity compares two embeddings. A liveness score describes a
+model prediction. Choose a threshold for the decision you need to make.
 
 ## Detection Thresholds
 
 ### Confidence Threshold
 
-Controls minimum confidence for face detection:
+[RetinaFace](https://github.com/yakhyo/uniface/blob/main/uniface/detection/retinaface.py) keeps scores
+strictly above `confidence_threshold`. [SCRFD](https://github.com/yakhyo/uniface/blob/main/uniface/detection/scrfd.py)
+also keeps scores equal to the threshold. Both default to `0.5`.
+Lower the threshold to retain more candidates, then inspect both missed faces and false detections on your images.
 
 ```python
-from uniface.detection import RetinaFace
+from uniface import RetinaFace
 
-# Default (balanced)
 detector = RetinaFace(confidence_threshold=0.5)
-
-# High precision (fewer false positives)
-detector = RetinaFace(confidence_threshold=0.8)
-
-# High recall (catch more faces)
-detector = RetinaFace(confidence_threshold=0.3)
 ```
-
-**Guidelines:**
-
-| Threshold | Use Case |
-|-----------|----------|
-| 0.3 - 0.4 | Maximum recall (research, analysis) |
-| 0.5 - 0.6 | Balanced (default, general use) |
-| 0.7 - 0.9 | High precision (production, security) |
-
----
 
 ### NMS Threshold
 
@@ -52,133 +37,122 @@ detector = RetinaFace(nms_threshold=0.5)
 
 ### Input Size
 
-Affects detection accuracy and speed:
+`RetinaFace` defaults to `input_size=(640, 640)`. Compare sizes on the same images and hardware.
+For an example with measured results, see [SCRFD on a crowd](../modules/detection.md#scrfd).
 
 ```python
-# Faster, lower accuracy
-detector = RetinaFace(input_size=(320, 320))
+from uniface import RetinaFace
 
-# Balanced (default)
 detector = RetinaFace(input_size=(640, 640))
-
-# Higher accuracy, slower
-detector = RetinaFace(input_size=(1280, 1280))
 ```
-
-::: tip Dynamic Size
-For RetinaFace, enable dynamic input for variable image sizes:
-```python
-detector = RetinaFace(dynamic_size=True)
-```
-:::
-
----
 
 ## Recognition Thresholds
 
 ### Similarity Threshold
 
-For identity verification (same person check):
+`compute_similarity` returns a cosine similarity score. The caller decides what counts as a match.
 
-```python
-import numpy as np
-from uniface.face_utils import compute_similarity
+| Operation | Default rule |
+| --- | --- |
+| [`FAISS.search`](../modules/stores.md), [`search.py`](https://github.com/yakhyo/uniface/blob/main/tools/search.py) and [`faiss_search.py run`](https://github.com/yakhyo/uniface/blob/main/tools/faiss_search.py) | Accept when `score > 0.4` |
+| [`recognize.py`](https://github.com/yakhyo/uniface/blob/main/tools/recognize.py) | Accept when `score > 0.35` |
 
-similarity = compute_similarity(embedding1, embedding2)
-
-# Threshold interpretation
-if similarity > 0.6:
-    print("Same person (high confidence)")
-elif similarity > 0.4:
-    print("Likely the same person")
-else:
-    print("Different people")
-```
-
-**Recommended thresholds:**
-
-| Threshold | Decision | False Accept Rate |
-|-----------|----------|-------------------|
-| 0.4 | Library default (`FAISS.search`, search tools) | Higher FAR |
-| 0.5 | Stricter | Moderate FAR |
-| 0.6 | High security, rejects some genuine pairs with large age gaps | Lower FAR |
-| 0.7 | Very strict | Very low FAR |
-
-Scores depend on the model. AuraFace and HyperFace, for example, work best near 0.3.
-
----
+Equality counts as a rejection. For example, a score of `0.4` fails a strict `> 0.4` comparison and passes
+`> 0.35`. Neither rule establishes a false accept rate. Measure that rate with your model and data.
 
 ### Calibration for Your Dataset
 
-Test on your data to find optimal thresholds:
+Prepare two lists of image path pairs, one for the same person and one for different people.
+Use a detector that returns five alignment landmarks and the recognizer you plan to deploy.
+This example skips a pair if either image is unreadable
+or contains anything other than one detected face. Review the skipped counts before interpreting the result.
+
+Supply at least one candidate threshold. The function selects the candidate with the highest fraction of correctly classified pairs.
+Each pair has equal weight, so the mix of pairs affects the choice. Ties favor the first candidate.
 
 ```python
 import cv2
-import numpy as np
+from uniface import compute_similarity
 
-def calibrate_threshold(same_pairs, diff_pairs, recognizer, detector):
-    """Find optimal threshold for your dataset."""
-    same_scores = []
-    diff_scores = []
 
-    # Compute similarities for same-person pairs
-    for img1_path, img2_path in same_pairs:
-        img1 = cv2.imread(img1_path)
-        img2 = cv2.imread(img2_path)
+def calibrate_threshold(same_pairs, diff_pairs, recognizer, detector, thresholds):
+    def score_pairs(pairs, label):
+        scores = []
+        skipped = 0
+        for first, second in pairs:
+            embeddings = []
+            for path in (first, second):
+                image = cv2.imread(str(path))
+                if image is None:
+                    break
+                faces = detector.detect(image)
+                if len(faces) != 1:
+                    break
+                embeddings.append(recognizer.get_normalized_embedding(image, faces[0].landmarks))
+            if len(embeddings) == 2:
+                scores.append(float(compute_similarity(*embeddings, normalized=True)))
+            else:
+                skipped += 1
+        print(f"{label} pairs scored: {len(scores)}, skipped: {skipped}")
+        return scores
 
-        faces1 = detector.detect(img1)
-        faces2 = detector.detect(img2)
+    same = score_pairs(same_pairs, "Same-person")
+    different = score_pairs(diff_pairs, "Different-person")
+    if not same or not different:
+        raise ValueError("Provide at least one usable pair of each type.")
 
-        if faces1 and faces2:
-            emb1 = recognizer.get_normalized_embedding(img1, faces1[0].landmarks)
-            emb2 = recognizer.get_normalized_embedding(img2, faces2[0].landmarks)
-            same_scores.append(float(np.dot(emb1, emb2)))
+    def accuracy(threshold):
+        accepted = sum(score > threshold for score in same)
+        rejected = sum(score <= threshold for score in different)
+        return (accepted + rejected) / (len(same) + len(different))
 
-    # Compute similarities for different-person pairs
-    for img1_path, img2_path in diff_pairs:
-        # ... similar process
-        diff_scores.append(similarity)
-
-    # Find optimal threshold
-    thresholds = np.arange(0.3, 0.8, 0.05)
-    best_threshold = 0.5
-    best_accuracy = 0
-
-    for thresh in thresholds:
-        tp = sum(1 for s in same_scores if s >= thresh)
-        tn = sum(1 for s in diff_scores if s < thresh)
-        accuracy = (tp + tn) / (len(same_scores) + len(diff_scores))
-
-        if accuracy > best_accuracy:
-            best_accuracy = accuracy
-            best_threshold = thresh
-
-    return best_threshold, best_accuracy
+    best = max(thresholds, key=accuracy)
+    return best, accuracy(best)
 ```
+
+For example, with a repository checkout, run this after the function above. The pairs come from the
+[verification demo](https://github.com/yakhyo/uniface/blob/main/tools/demo/build_demos.py).
+This small example demonstrates the calculation. Use a separate held-out set to estimate performance.
+
+```python
+from pathlib import Path
+from uniface import EdgeFace, RetinaFace
+
+photos = Path("assets/source")
+same_pairs = [(photos / "verify_bohr_1910.jpg", photos / "verify_bohr_1935.jpg")]
+diff_pairs = [(photos / "verify_bohr_1910.jpg", photos / "verify_curie.jpg")]
+threshold, accuracy = calibrate_threshold(
+    same_pairs, diff_pairs, EdgeFace(), RetinaFace(), thresholds=[0.35, 0.4]
+)
+print(threshold, accuracy)
+```
+
+On held-out pairs, report the fraction of different-person pairs accepted and the fraction of
+same-person pairs rejected. Report excluded pairs separately.
 
 ---
 
 ## Anti-Spoofing Thresholds
 
-MiniFASNet returns a label (`is_real`) and the confidence of that label:
+[MiniFASNet](../modules/spoofing.md) sets `is_real=True` only when `P(real) > 0.5`.
+The two spoof classes count together. `confidence` is `P(real)` for a real prediction and
+`1 - P(real)` for a spoof prediction. A high confidence can therefore indicate a spoof.
+
+The [regression test](https://github.com/yakhyo/uniface/blob/main/tests/test_spoofing.py)
+uses logits `[0, 0.25, 0]`. The real class has the highest individual score, yet its probability is
+about 0.39, so the result is `is_real=False` with confidence about 0.61.
+
+To apply an additional cutoff to a detected `face` in `image`, check the label first.
+Here `0.7` is an example chosen by the caller.
 
 ```python
-from uniface.spoofing import MiniFASNet
+from uniface import MiniFASNet
 
-spoofer = MiniFASNet()
-result = spoofer.predict(image, face.bbox)
-
-# Default: the label with the highest probability among the model's three classes
-if result.is_real:
-    print("Real face")
-
-# Stricter: also require a confident "real".
-# confidence is the probability of the predicted label, so check is_real first.
-SPOOF_THRESHOLD = 0.7
-if result.is_real and result.confidence > SPOOF_THRESHOLD:
-    print("Real face (high confidence)")
+result = MiniFASNet().predict(image, face.bbox)
+if result.is_real and result.confidence > 0.7:
+    print("Real prediction above the example cutoff")
 else:
-    print("Potentially fake")
+    print("Below cutoff or predicted spoof")
 ```
 
 ---
@@ -186,6 +160,9 @@ else:
 ## Attribute Model Confidence
 
 ### Emotion
+
+Given an `Emotion` instance named `emotion_predictor` and a detected `face`, this example uses
+an illustrative cutoff of 0.6. The model itself returns the top class and its probability.
 
 ```python
 result = emotion_predictor.predict(image, face)
@@ -218,14 +195,12 @@ draw_detections(
 
 ## Summary
 
-| Parameter | Default | Range | Lower = | Higher = |
-|-----------|---------|-------|---------|----------|
-| `confidence_threshold` | 0.5 (RetinaFace, SCRFD) | 0.1-0.9 | More detections | Fewer false positives |
-| `nms_threshold` | 0.4 (RetinaFace, SCRFD) | 0.1-0.7 | Fewer overlaps | More overlapping boxes |
-| Similarity threshold | 0.4 (`FAISS.search`) | 0.3-0.8 | More matches (FAR↑) | Fewer matches (FRR↑) |
-| Spoof confidence (with `is_real`) | None, label only | 0.5-0.9 | More faces accepted as real | Stricter liveness |
-
----
+| Parameter | Default | Applies to |
+| --- | --- | --- |
+| `confidence_threshold` | 0.5 | Candidate detections in RetinaFace and SCRFD |
+| `nms_threshold` | 0.4 | Overlap suppression in RetinaFace and SCRFD |
+| `FAISS.search(threshold=...)` | 0.4 | Similarity must exceed the threshold |
+| `MiniFASNet` decision | `P(real) > 0.5` | Binary prediction before any caller-defined cutoff |
 
 ## Next Steps
 

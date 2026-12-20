@@ -1,44 +1,39 @@
 # Quickstart
 
-Get up and running with UniFace in 5 minutes. This guide covers the most common use cases.
+[Install UniFace](installation.md) and save an image as `photo.jpg` in your working directory.
+If you cloned the repository, you can use `assets/source/landmarks_face.jpg`. Replace the filenames
+in later examples with your own images. Shorter snippets reuse the variables from the preceding example.
 
----
+## Analyze a photo with FaceAnalyzer {#everything-at-once-faceanalyzer}
 
-## Everything at Once: FaceAnalyzer
-
-`FaceAnalyzer` runs detection, alignment and recognition in a single call, and any attribute
-models you hand it. Start here if you want a whole pipeline rather than one model.
-
-```python
-import cv2
-from uniface import FaceAnalyzer
-
-analyzer = FaceAnalyzer()          # RetinaFace + EdgeFace by default, no arguments needed
-faces = analyzer.analyze(cv2.imread("photo.jpg"))
-
-for face in faces:
-    print(face.bbox, face.confidence, face.embedding.shape)
-```
-
-Attribute models are opt-in. Pass them as `predictors=` and their fields appear on every face:
+`FaceAnalyzer()` uses RetinaFace MobileNetV2 to detect faces and EdgeFace XXS to extract embeddings.
+Pass attribute models in `predictors`. Here FairFace adds predicted labels for sex, age group and race.
 
 ```python
 import cv2
 from uniface import FaceAnalyzer, FairFace
 
-analyzer = FaceAnalyzer(predictors=[FairFace()])
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 
-for face in analyzer.analyze(image):
-    print(f"{face.sex}, {face.age_group}, embedding {face.embedding.shape}")
+analyzer = FaceAnalyzer(predictors=[FairFace()])
+faces = analyzer.analyze(image)
+for face in faces:
+    shape = face.embedding.shape if face.embedding is not None else None
+    print(face.bbox, face.sex, face.age_group, shape)
 ```
 
-::: info Which fields are populated
-`bbox`, `confidence` and `landmarks` are always set. `embedding` is set whenever a recognizer
-runs, which is the default; it is `None` with `recognizer=None` or with BlazeFace. Everything else
-(`age`, `age_group`, `gender`, `race`, `emotion`, the face states) stays `None`
-until you pass the predictor that fills it, so a bare `FaceAnalyzer()` returns `age=None`.
-:::
+The loop prints one line per detected face. An empty list means the detector found no faces.
+
+- Each detection includes `bbox`, `confidence` and `landmarks`.
+- The default recognizer returns a normalized vector of shape `(512,)`. Pass `recognizer=None` to skip recognition.
+  `FaceAnalyzer` also skips recognition for detectors without alignment landmarks, including BlazeFace.
+- If an embedding or predictor fails for one face, [the analyzer](https://github.com/yakhyo/uniface/blob/main/uniface/analyzer.py)
+  logs a warning and continues. Check optional fields for `None` before using them.
+- FairFace sets `age_group`. For an age estimate in years, use `AgeGender`.
+
+See [weight licenses](license-attribution.md#unclear-terms) for the terms published for EdgeFace.
 
 ---
 
@@ -52,6 +47,8 @@ from uniface.detection import RetinaFace
 
 # Load image
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 
 # Initialize detector (models auto-download on first use)
 detector = RetinaFace()
@@ -67,14 +64,6 @@ for i, face in enumerate(faces):
     print(f"  Landmarks: {len(face.landmarks)} points")
 ```
 
-**Output:**
-
-```
-Face 1:
-  Confidence: 0.99
-  BBox: [120.5  85.3 245.8 210.6]
-  Landmarks: 5 points
-```
 
 ---
 
@@ -90,6 +79,8 @@ from uniface.draw import draw_detections
 # Detect faces
 detector = RetinaFace()
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 # Draw on image
@@ -116,7 +107,11 @@ recognizer = ArcFace()
 
 # Load two images
 image1 = cv2.imread("person1.jpg")
+if image1 is None:
+    raise FileNotFoundError("person1.jpg")
 image2 = cv2.imread("person2.jpg")
+if image2 is None:
+    raise FileNotFoundError("person2.jpg")
 
 # Detect faces
 faces1 = detector.detect(image1)
@@ -131,20 +126,15 @@ if faces1 and faces2:
     from uniface import compute_similarity
     similarity = compute_similarity(emb1, emb2, normalized=True)
 
-    # Interpret result (0.4 is the default threshold of FAISS.search and the search tools)
-    if similarity > 0.4:
-        print(f"Same person (similarity: {similarity:.3f})")
-    else:
-        print(f"Different people (similarity: {similarity:.3f})")
+    print(f"Cosine similarity: {similarity:.3f}")
+    print("Match" if similarity > 0.4 else "No match")
+else:
+    print("No face detected in one or both images.")
 ```
 
-::: tip Similarity Thresholds
-- `> 0.6`: Same person (high confidence)
-- `0.4 - 0.6`: Likely the same person. Large age gaps and low-quality photos land here
-- `< 0.4`: Different people at the default threshold
-
-Scores depend on the model. Calibrate on your own data; see [Thresholds](concepts/thresholds-calibration.md).
-:::
+This example compares the first detection in each photo. Use photos with one face each.
+The comparison follows the default [FAISS search rule](modules/stores.md). A match is a threshold
+decision. [Calibrate the threshold](concepts/thresholds-calibration.md) for your model and images.
 
 ---
 
@@ -161,6 +151,8 @@ age_gender = AgeGender()
 
 # Load image
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 # Predict attributes
@@ -169,18 +161,12 @@ for i, face in enumerate(faces):
     print(f"Face {i+1}: {result.sex}, {result.age} years old")
 ```
 
-**Output:**
-
-```
-Face 1: Male, 32 years old
-Face 2: Female, 28 years old
-```
 
 ---
 
 ## FairFace Attributes
 
-Detect race, gender, and age group:
+Get the model's predicted race, gender and age group labels.
 
 ```python
 import cv2
@@ -191,6 +177,8 @@ detector = RetinaFace()
 fairface = FairFace()
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 for i, face in enumerate(faces):
@@ -198,18 +186,12 @@ for i, face in enumerate(faces):
     print(f"Face {i+1}: {result.sex}, {result.age_group}, {result.race}")
 ```
 
-**Output:**
-
-```
-Face 1: Male, 30-39, East Asian
-Face 2: Female, 20-29, White
-```
 
 ---
 
 ## Facial Landmarks (106 / 98 / 68 / 468 / 478 Points)
 
-UniFace ships three dense-landmark families. Pick whichever fits your downstream task:
+UniFace ships three dense-landmark families. The examples below use the same image and detections.
 
 ```python
 import cv2
@@ -220,6 +202,8 @@ detector = RetinaFace()
 landmarker = Landmark106()  # 106-point InsightFace 2d106det model
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 if faces:
@@ -245,7 +229,8 @@ landmarker_98 = PIPNet()
 # 68-point 300W+CelebA model
 landmarker_68 = PIPNet(model_name=PIPNetWeights.DW300_CELEBA_68)
 
-landmarks = landmarker_98.get_landmarks(image, faces[0].bbox)  # (98, 2)
+for face in faces:
+    landmarks = landmarker_98.get_landmarks(image, face.bbox)  # (98, 2)
 ```
 
 **Face Mesh (468 / 478 points, 3D)** is MediaPipe's dense mesh, run over every detected face
@@ -257,9 +242,10 @@ from uniface.landmark import FaceMesh
 mesher = FaceMesh()  # default: 468 points
 results = mesher.predict(image, faces)
 
-print(results[0].landmarks.shape)  # (468, 3), x/y in image pixels, z is relative depth
-print(results[0].points_2d.shape)  # (468, 2), depth dropped
-print(results[0].score)            # face presence, [0, 1]
+for result in results:
+    print(result.landmarks.shape)  # (468, 3), x/y in pixels and relative depth
+    print(result.points_2d.shape)  # (468, 2)
+    print(result.score)            # face presence, [0, 1]
 ```
 
 ---
@@ -277,18 +263,23 @@ detector = RetinaFace()
 gaze_estimator = MobileGaze()
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 for i, face in enumerate(faces):
     x1, y1, x2, y2 = map(int, face.bbox[:4])
+    h, w = image.shape[:2]
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(w, x2), min(h, y2)
+    if x2 <= x1 or y2 <= y1:
+        continue
     face_crop = image[y1:y2, x1:x2]
+    result = gaze_estimator.estimate(face_crop)
+    print(f"Face {i+1}: pitch={np.degrees(result.pitch):.1f}°, yaw={np.degrees(result.yaw):.1f}°")
 
-    if face_crop.size > 0:
-        result = gaze_estimator.estimate(face_crop)
-        print(f"Face {i+1}: pitch={np.degrees(result.pitch):.1f}°, yaw={np.degrees(result.yaw):.1f}°")
-
-        # Draw gaze direction
-        draw_gaze(image, face.bbox, result.pitch, result.yaw, landmarks=face.landmarks)
+    # Draw gaze direction
+    draw_gaze(image, face.bbox, result.pitch, result.yaw, landmarks=face.landmarks)
 
 cv2.imwrite("gaze_output.jpg", image)
 ```
@@ -307,18 +298,23 @@ detector = RetinaFace()
 head_pose = HeadPose()
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 for i, face in enumerate(faces):
     x1, y1, x2, y2 = map(int, face.bbox[:4])
+    h, w = image.shape[:2]
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(w, x2), min(h, y2)
+    if x2 <= x1 or y2 <= y1:
+        continue
     face_crop = image[y1:y2, x1:x2]
+    result = head_pose.estimate(face_crop)
+    print(f"Face {i+1}: pitch={result.pitch:.1f}°, yaw={result.yaw:.1f}°, roll={result.roll:.1f}°")
 
-    if face_crop.size > 0:
-        result = head_pose.estimate(face_crop)
-        print(f"Face {i+1}: pitch={result.pitch:.1f}°, yaw={result.yaw:.1f}°, roll={result.roll:.1f}°")
-
-        # Draw 3D cube visualization
-        draw_head_pose(image, face.bbox, result.pitch, result.yaw, result.roll)
+    # Draw 3D cube visualization
+    draw_head_pose(image, face.bbox, result.pitch, result.yaw, result.roll)
 
 cv2.imwrite("headpose_output.jpg", image)
 ```
@@ -339,6 +335,8 @@ parser = BiSeNet()
 
 # Load face image (already cropped)
 face_image = cv2.imread("face.jpg")
+if face_image is None:
+    raise FileNotFoundError("face.jpg")
 
 # Parse face into 19 components
 mask = parser.parse(face_image)
@@ -346,7 +344,7 @@ mask = parser.parse(face_image)
 # Visualize with overlay (BGR in, BGR out — same convention as cv2)
 vis_result = vis_parsing_maps(face_image, mask, save_image=False)
 
-print(f"Detected {len(np.unique(mask))} facial components")
+print(f"Class IDs present: {np.unique(mask)}")
 ```
 
 ---
@@ -363,6 +361,8 @@ from uniface.matting import MODNet
 matting = MODNet()
 
 image = cv2.imread("portrait.jpg")
+if image is None:
+    raise FileNotFoundError("portrait.jpg")
 matte = matting.predict(image)  # (H, W) float32 in [0, 1]
 
 # Transparent PNG
@@ -377,12 +377,12 @@ result = (image * matte_3ch + bg * (1 - matte_3ch)).astype(np.uint8)
 cv2.imwrite("green_screen.jpg", result)
 ```
 
-PP-Matting is a drop-in alternative with the same `predict()` call and the same matte:
+PP-Matting uses the same `predict()` interface and returns a matte with the same shape and dtype.
 
 ```python
 from uniface.matting import PPMatting
 
-matting = PPMatting()  # PP-MattingV2 (STDC1); PPMattingWeights.V1 is more accurate and slower
+matting = PPMatting()  # PP-MattingV2 (STDC1)
 ```
 
 ---
@@ -400,6 +400,8 @@ detector = RetinaFace()
 blurrer = BlurFace(method='pixelate')
 
 image = cv2.imread("group_photo.jpg")
+if image is None:
+    raise FileNotFoundError("group_photo.jpg")
 faces = detector.detect(image)
 anonymized = blurrer.anonymize(image, faces)
 cv2.imwrite("anonymized.jpg", anonymized)
@@ -416,9 +418,9 @@ anonymized = blurrer.anonymize(image, faces)
 
 | Method | Description |
 |--------|-------------|
-| `pixelate` | Blocky effect (news media standard) |
+| `pixelate` | Pixelated rectangles |
 | `gaussian` | Smooth, natural blur |
-| `blackout` | Solid color boxes (maximum privacy) |
+| `blackout` | Solid color boxes |
 | `elliptical` | Soft oval blur (natural face shape) |
 | `median` | Edge-preserving blur |
 
@@ -426,7 +428,7 @@ anonymized = blurrer.anonymize(image, faces)
 
 ## Face Anti-Spoofing
 
-Detect real vs. fake faces:
+Get a liveness prediction for each detected face. The confidence refers to the predicted label.
 
 ```python
 import cv2
@@ -437,6 +439,8 @@ detector = RetinaFace()
 spoofer = MiniFASNet()
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 for i, face in enumerate(faces):
@@ -460,6 +464,8 @@ detector = SCRFD(confidence_threshold=0.3)
 quality = EDifFIQA()
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 for i, face in enumerate(faces):
@@ -467,7 +473,7 @@ for i, face in enumerate(faces):
     print(f"Face {i+1}: quality={result.score:.4f}")
 ```
 
-Higher = better. Use it to filter or rank faces before recognition.
+Higher scores indicate better estimated quality for recognition. Compare scores from the same model.
 
 ---
 
@@ -518,7 +524,7 @@ from uniface.detection import SCRFD
 from uniface.tracking import BYTETracker
 from uniface.draw import draw_tracks
 
-detector = SCRFD()
+detector = SCRFD(confidence_threshold=0.1)  # Keep candidates for the second pass
 tracker = BYTETracker(track_thresh=0.5, track_buffer=30)
 
 cap = cv2.VideoCapture("video.mp4")
@@ -618,8 +624,6 @@ print(f"Model downloaded to: {model_path}")
 import onnxruntime as ort
 print("Available providers:", ort.get_available_providers())
 
-# macOS M-series should show: ['CoreMLExecutionProvider', ...]
-# NVIDIA GPU should show: ['CUDAExecutionProvider', ...]
 ```
 
 ### Slow Performance on Mac
@@ -641,7 +645,7 @@ from uniface.landmark import FaceMesh, Landmark106, PIPNet
 from uniface.gaze import MobileGaze
 from uniface.headpose import HeadPose
 from uniface.matting import MODNet, PPMatting, RobustVideoMatting
-from uniface.parsing import BiSeNet, XSeg
+from uniface.parsing import BiSeNet, SegFormer, XSeg
 from uniface.privacy import BlurFace
 from uniface.quality import EDifFIQA
 from uniface.spoofing import MiniFASNet

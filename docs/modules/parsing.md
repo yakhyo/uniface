@@ -8,16 +8,8 @@ Face parsing segments faces into semantic components or face regions.
 
 ## Available Models
 
-| Model | Backbone | Size | Output |
-|-------|----------|------|--------|
-| BiSeNet ResNet18 <Badge type="tip" text="default" /> | ResNet18 | 51 MB | 19 classes |
-| BiSeNet ResNet34 | ResNet34 | 89 MB | 19 classes |
-| SegFormer-B0 | MiT-B0 | 15 MB | 19 classes |
-| SegFormer-B1 | MiT-B1 | 53 MB | 19 classes |
-| SegFormer-B2 | MiT-B2 | 106 MB | 19 classes |
-| XSeg | - | 67 MB | Mask |
-
----
+[BiSeNet and SegFormer](../models.md#face-parsing-models) assign a class to each pixel.
+[XSeg](#xseg) returns a face mask and requires five alignment landmarks.
 
 ## Basic Usage
 
@@ -31,6 +23,8 @@ parser = BiSeNet()
 
 # Load face image (cropped)
 face_image = cv2.imread("face.jpg")
+if face_image is None:
+    raise FileNotFoundError("face.jpg")
 
 # Parse face
 mask = parser.parse(face_image)
@@ -76,7 +70,7 @@ from uniface.constants import ParsingWeights
 # Default (ResNet18)
 parser = BiSeNet()
 
-# Higher accuracy (ResNet34)
+# ResNet34
 parser = BiSeNet(model_name=ParsingWeights.RESNET34)
 ```
 
@@ -86,27 +80,20 @@ SegFormer takes the same face crop and returns the same 19 classes:
 from uniface.parsing import SegFormer
 from uniface.constants import SegFormerWeights
 
-# Default (B0): smaller than BiSeNet ResNet18 and more accurate
+# Default (B0)
 parser = SegFormer()
 
-# Most accurate (B2)
+# B2
 parser = SegFormer(model_name=SegFormerWeights.B2)
 ```
 
-| Model | Variant | Params | Size | LaPa F1 |
-|-------|---------|--------|------|---------|
-| BiSeNet | RESNET18 <Badge type="tip" text="default" /> | 13.3M | 51 MB | 74.7 |
-| BiSeNet | RESNET34 | 24.1M | 89 MB | 75.0 |
-| SegFormer | B0 <Badge type="tip" text="default" /> | 3.7M | 15 MB | 75.9 |
-| SegFormer | B1 | 13.7M | 53 MB | 77.1 |
-| SegFormer | B2 | 27.4M | 106 MB | 77.8 |
-
-LaPa F1 is the mean F1 over brows, eyes, nose, lips and mouth on the 2,000 LaPa test images, which none of the models was trained on ([evaluation](https://github.com/yakhyo/face-parsing#lapa-evaluation)).
-
-SegFormer is smaller but not faster. On CPU, B0 is about 2.5x slower than BiSeNet ResNet18 per face, B1 about 3x and B2 about 6x. On a GPU, B0 and ResNet18 run at about the same speed.
+See the [BiSeNet](../models.md#bisenet-family) and [SegFormer](../models.md#segformer-family)
+tables for file sizes, LaPa evaluation results and [weight terms](../license-attribution.md#face-parsing).
 
 ::: warning Non-commercial weights
-The BiSeNet and SegFormer weights are for non-commercial use only. See [Licenses & Attribution](../license-attribution.md#face-parsing).
+The BiSeNet and SegFormer weights are trained on CelebAMask-HQ, which is for non-commercial research only.
+SegFormer also starts from NVIDIA's MiT weights, which are for non-commercial use only.
+See [Licenses & Attribution](../license-attribution.md#face-parsing).
 :::
 
 ---
@@ -125,14 +112,19 @@ detector = RetinaFace()
 parser = BiSeNet()
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 for i, face in enumerate(faces):
     # Crop face
     x1, y1, x2, y2 = map(int, face.bbox)
-    face_crop = image[y1:y2, x1:x2]
-    if face_crop.size == 0:
+    h, w = image.shape[:2]
+    x1, y1 = max(0, x1), max(0, y1)
+    x2, y2 = min(w, x2), min(h, y2)
+    if x2 <= x1 or y2 <= y1:
         continue
+    face_crop = image[y1:y2, x1:x2]
 
     # Parse
     mask = parser.parse(face_crop)
@@ -297,6 +289,8 @@ detector = RetinaFace()
 parser = XSeg()
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 for face in faces:
@@ -332,15 +326,14 @@ parser = XSeg(
 
 ### Methods
 
+Use `faces` from the RetinaFace example above and an `XSeg` parser.
+
 ```python
-# Full pipeline: align -> segment -> warp back to original space
-mask = parser.parse(image, landmarks=landmarks)
-
-# For pre-aligned face crops
-mask = parser.parse_aligned(face_crop)
-
-# Get mask + crop + inverse matrix for custom warping
-mask, face_crop, inverse_matrix = parser.parse_with_inverse(image, landmarks)
+for face in faces:
+    mask = parser.parse(image, landmarks=face.landmarks)
+    aligned_mask, crop, inverse = parser.parse_with_inverse(image, face.landmarks)
+    # If you already have an aligned crop, run segmentation on it directly.
+    aligned_mask = parser.parse_aligned(crop)
 ```
 
 ### BiSeNet vs XSeg

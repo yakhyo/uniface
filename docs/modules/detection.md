@@ -1,6 +1,7 @@
 # Detection
 
-Face detection is the first step in any face analysis pipeline. UniFace provides six detection models.
+UniFace detectors return bounding boxes, scores and keypoints for each detected face.
+Pass a BGR image array as `image` in the examples below.
 
 <DemoVideo name="detection" label="Face detection on video, with corner boxes and 5-point landmarks" />
 
@@ -8,19 +9,17 @@ Face detection is the first step in any face analysis pipeline. UniFace provides
 
 ## Available Models
 
-| Model | Backbone | Size | Easy | Medium | Hard | Landmarks |
-|-------|----------|------|------|--------|------|:---------:|
-| **RetinaFace** | MobileNet V2 | 12 MB | 91.7% | 91.0% | 86.6% | ✓ |
-| **SCRFD** | SCRFD-10G | 17 MB | 95.3% | 94.2% | 83.2% | ✓ |
-| **CenterFace** | MobileNet V2 | 7.0 MB | 92.2% | 91.1% | 78.2% | ✓ |
-| **YOLOv5-Face** | YOLOv5s | 28 MB | 94.3% | 92.6% | 83.2% | ✓ |
-| **YOLOv8-Face** | YOLOv8n | 12 MB | 94.6% | 92.3% | 79.6% | ✓ |
-| **BlazeFace** | BlazeFace (short-range) | 0.5 MB | — | — | — | 6-point |
+| Detector | Python default | Keypoints |
+| --- | --- | --- |
+| [RetinaFace](#retinaface) | `MNET_V2` | 5 |
+| [SCRFD](#scrfd) | `SCRFD_10G_KPS` | 5 |
+| [CenterFace](#centerface) | `DEFAULT` | 5 |
+| [YOLOv5-Face](#yolov5-face) | `YOLOV5S` | 5 |
+| [YOLOv8-Face](#yolov8-face) | `YOLOV8N` | 5 |
+| [BlazeFace](#blazeface) | `DEFAULT` | 6 |
 
-::: info Dataset
-All models except BlazeFace are trained on the WIDERFACE dataset and benchmarked against it.
-BlazeFace comes from Google MediaPipe and is not benchmarked on WIDERFACE.
-:::
+See the [Model Zoo](../models.md#face-detection-models) for file sizes and WIDER FACE results.
+Evaluation scales vary, so check the protocol before comparing scores.
 
 ::: warning BlazeFace landmarks are not alignment landmarks
 Every other detector returns the 5-point alignment template — left eye, right eye,
@@ -31,7 +30,7 @@ nose, left mouth corner, right mouth corner — which
 BlazeFace returns **6** MediaPipe keypoints whose fourth point is a mouth
 *center*, not corners, so they cannot be fitted to that template. It leaves
 `supports_alignment = False`, and `FaceAnalyzer` disables recognition
-with a warning rather than producing broken embeddings.
+and logs a warning.
 
 ```python
 detector.supports_alignment  # False for BlazeFace, True for every other detector
@@ -73,25 +72,13 @@ from uniface.constants import RetinaFaceWeights
 # Lightweight (mobile/edge)
 detector = RetinaFace(model_name=RetinaFaceWeights.MNET_025)
 
-# Balanced (default)
+# Python default
 detector = RetinaFace(model_name=RetinaFaceWeights.MNET_V2)
 
-# High accuracy
 detector = RetinaFace(model_name=RetinaFaceWeights.RESNET34)
 ```
 
-| Variant | Params | Size | Easy | Medium | Hard |
-|---------|--------|------|------|--------|------|
-| MNET_025 | 0.4M | 1.7 MB | 88.5% | 87.0% | 80.6% |
-| MNET_050 | 1.7M | 6.3 MB | 89.4% | 88.0% | 82.4% |
-| MNET_V1 | 4.2M | 16 MB | 90.6% | 89.1% | 84.1% |
-| MNET_V2 <Badge type="tip" text="default" /> | 3.1M | 12 MB | 91.7% | 91.0% | 86.6% |
-| RESNET18 | 12.0M | 46 MB | 92.5% | 91.0% | 86.6% |
-| RESNET34 | 22.1M | 84 MB | 94.2% | 93.1% | 88.9% |
-| RESNET50 | 27.4M | 104 MB | 94.7%* | 93.7%* | 88.8%* |
-
-*\* `RESNET50` weights come from [HivisionIDPhotos](https://huggingface.co/TheEeeeLin/HivisionIDPhotos_matting/blob/main/retinaface-resnet50.onnx);
-its scores are measured, not quoted from the paper. See [Models](../models.md#retinaface-family).*
+See [weights and evaluation results](../models.md#retinaface-family).
 
 ### Configuration
 
@@ -101,7 +88,7 @@ detector = RetinaFace(
     confidence_threshold=0.5,  # Min confidence
     nms_threshold=0.4,         # NMS IoU threshold
     input_size=(640, 640),     # Input resolution
-    dynamic_size=False,        # Enable dynamic input size
+    dynamic_size=False,        # Use the configured input size
     providers=None,            # Auto-detect, or ['CPUExecutionProvider']
 )
 ```
@@ -110,7 +97,7 @@ detector = RetinaFace(
 
 ## SCRFD
 
-State-of-the-art detection with excellent accuracy-speed tradeoff.
+SCRFD returns boxes and five keypoints. On macOS, it uses the CPU provider.
 
 ### Basic Usage
 
@@ -127,31 +114,29 @@ faces = detector.detect(image)
 from uniface.detection import SCRFD
 from uniface.constants import SCRFDWeights
 
-# Real-time (lightweight)
+# 500M variant
 detector = SCRFD(model_name=SCRFDWeights.SCRFD_500M_KPS)
 
-# Balanced
 detector = SCRFD(model_name=SCRFDWeights.SCRFD_2_5G_KPS)
 
-# High accuracy (default)
+# Python default
 detector = SCRFD(model_name=SCRFDWeights.SCRFD_10G_KPS)
 ```
 
-| Variant | Params | Size | Easy | Medium | Hard |
-|---------|--------|------|------|--------|------|
-| SCRFD_500M_KPS | 0.6M | 2.5 MB | 90.5% | 88.3% | 69.0% |
-| SCRFD_2_5G_KPS | 0.8M | 3.3 MB | 93.8% | 92.1% | 78.1% |
-| SCRFD_10G_KPS <Badge type="tip" text="default" /> | 4.2M | 17 MB | 95.3% | 94.2% | 83.2% |
+See [weights and evaluation results](../models.md#scrfd-family).
 
 <figure>
   <img src="@figures/detection_alt.jpg" alt="SCRFD on a crowd">
-  <figcaption>SCRFD_10G_KPS on a 1500×1086 frame: 29 faces, each 36–46px wide (median 41px)</figcaption>
+  <figcaption>SCRFD_10G_KPS on a 1500×1086 image with 29 detections</figcaption>
 </figure>
 
-Every face in the photograph above is found, and the same 29 come back at the default
-640×640 `input_size`, where the letterboxed faces are only about 18px across.
-At 1280×1280 the weakest of the 29 scores 0.74. At that size and `confidence_threshold=0.35`
-a hat held on a lap also comes back, at 0.40, so the default 0.5 is the better setting.
+On the [crowd photo](https://github.com/yakhyo/uniface/blob/main/assets/source/detect_crowd.jpg), resized to
+a 1500-pixel long side as in the [demo builder](https://github.com/yakhyo/uniface/blob/main/tools/demo/build_demos.py),
+`SCRFD_10G_KPS` returned 29 boxes at both 640×640 and 1280×1280 with the default cutoff of 0.5.
+At 1280×1280, lowering the cutoff to 0.35 added one box with a score of 0.40 (0.42 on the full-size photo).
+That box falls on a hat, not a face, so 0.5 is the better cutoff for this photo.
+See the [demo settings](https://github.com/yakhyo/uniface/blob/main/assets/demo/README.md).
+Counts alone cannot tell you how many faces the detector missed.
 
 ### Configuration
 
@@ -169,7 +154,7 @@ detector = SCRFD(
 
 ## CenterFace
 
-Anchor-free detection that treats faces as center points (MobileNetV2 + FPN), with joint 5-point landmark prediction. Lightweight and fast on CPU.
+Anchor-free detection that treats faces as center points (MobileNetV2 + FPN), with joint 5-point landmark prediction.
 
 Paper: [CenterFace: Joint Face Detection and Alignment Using Face as Point](https://arxiv.org/abs/1911.03599)
 
@@ -182,24 +167,7 @@ detector = CenterFace()
 faces = detector.detect(image)
 ```
 
-| Variant | Size | Easy | Medium | Hard |
-|---------|------|------|--------|------|
-| DEFAULT <Badge type="tip" text="default" /> | 7.0 MB | 92.2% | 91.1% | 78.2% |
-
-::: info Benchmark schema
-Scores are WIDER FACE val with single inference on the original image (SIO).
-With multi-scale and flip testing the [original repo](https://github.com/Star-Clouds/CenterFace)
-reports 93.5% / 92.4% / 87.5%.
-:::
-
-::: warning Limitations
-- **Landmark precision**: landmarks are decoded from a single coarse feature-map cell
-  per face, so they are less precise than SCRFD or RetinaFace (roughly 5% of box size
-  deviation on upright faces). For alignment-critical recognition, prefer SCRFD/RetinaFace.
-- **Rotated faces**: detection recall and landmark accuracy drop faster than SCRFD as
-  in-plane rotation increases (noticeable beyond ~20-30 degrees). Best suited for
-  roughly upright faces (webcams, portraits, surveillance).
-:::
+See [weights and evaluation results](../models.md#centerface).
 
 ### Configuration
 
@@ -236,24 +204,18 @@ faces = detector.detect(image)
 from uniface.detection import YOLOv5Face
 from uniface.constants import YOLOv5FaceWeights
 
-# Lightweight
 detector = YOLOv5Face(model_name=YOLOv5FaceWeights.YOLOV5N)
 
-# Balanced (default)
+# Python default
 detector = YOLOv5Face(model_name=YOLOv5FaceWeights.YOLOV5S)
 
-# High accuracy
 detector = YOLOv5Face(model_name=YOLOv5FaceWeights.YOLOV5M)
 ```
 
-| Variant | Size | Easy | Medium | Hard |
-|---------|------|------|--------|------|
-| YOLOV5N | 11 MB | 93.6% | 91.5% | 80.5% |
-| YOLOV5S <Badge type="tip" text="default" /> | 28 MB | 94.3% | 92.6% | 83.2% |
-| YOLOV5M | 82 MB | 95.3% | 93.8% | 85.3% |
+See [weights and evaluation results](../models.md#yolov5-face-family).
 
 ::: info Fixed Input Size
-YOLOv5-Face uses a fixed input size of 640×640.
+[`YOLOv5Face`](https://github.com/yakhyo/uniface/blob/main/uniface/detection/yolov5.py) accepts only `input_size=640`. UniFace letterboxes images to 640×640.
 :::
 
 ### Configuration
@@ -263,7 +225,7 @@ detector = YOLOv5Face(
     model_name=YOLOv5FaceWeights.YOLOV5S,
     confidence_threshold=0.6,
     nms_threshold=0.5,
-    nms_mode='numpy',  # or 'torchvision' for faster NMS
+    nms_mode='numpy',  # or 'torchvision' with torchvision installed
     providers=None,    # Auto-detect, or ['CPUExecutionProvider']
 )
 ```
@@ -272,7 +234,7 @@ detector = YOLOv5Face(
 
 ## YOLOv8-Face
 
-Anchor-free detection with DFL (Distribution Focal Loss) for accurate bbox regression.
+Anchor-free detection with DFL (Distribution Focal Loss) for bounding box regression.
 
 ### Basic Usage
 
@@ -289,20 +251,16 @@ faces = detector.detect(image)
 from uniface.detection import YOLOv8Face
 from uniface.constants import YOLOv8FaceWeights
 
-# Lightweight
 detector = YOLOv8Face(model_name=YOLOv8FaceWeights.YOLOV8_LITE_S)
 
-# Recommended (default)
+# Python default
 detector = YOLOv8Face(model_name=YOLOv8FaceWeights.YOLOV8N)
 ```
 
-| Variant | Size | Easy | Medium | Hard |
-|---------|------|------|--------|------|
-| YOLOV8_LITE_S | 7.4 MB | 93.4% | 91.2% | 78.6% |
-| YOLOV8N <Badge type="tip" text="default" /> | 12 MB | 94.6% | 92.3% | 79.6% |
+See [weights and evaluation results](../models.md#yolov8-face-family).
 
 ::: info Fixed Input Size
-YOLOv8-Face uses a fixed input size of 640×640.
+[`YOLOv8Face`](https://github.com/yakhyo/uniface/blob/main/uniface/detection/yolov8.py) accepts only `input_size=640`. UniFace letterboxes images to 640×640.
 :::
 
 ### Configuration
@@ -312,7 +270,7 @@ detector = YOLOv8Face(
     model_name=YOLOv8FaceWeights.YOLOV8N,
     confidence_threshold=0.5,
     nms_threshold=0.45,
-    nms_mode='numpy',  # or 'torchvision' for faster NMS
+    nms_mode='numpy',  # or 'torchvision' with torchvision installed
     providers=None,    # Auto-detect, or ['CPUExecutionProvider']
 )
 ```
@@ -321,13 +279,12 @@ detector = YOLOv8Face(
 
 ## BlazeFace
 
-Google MediaPipe's short-range SSD detector, the one that runs ahead of Face Mesh in
-MediaPipe's own pipeline. Pair it with [FaceMesh](landmarks.md#face-mesh-468-or-478-points-3d) to
-reproduce that output exactly.
+Pair [BlazeFace](../models.md#blazeface) with [FaceMesh](landmarks.md#face-mesh-468-or-478-points-3d) for dense landmarks.
 
-At 0.5 MB it is by far the smallest detector here, but it is tuned for faces within
-roughly 2 m and is less accurate than SCRFD or YOLOv8 on small or distant faces.
-Choose it for its footprint or for MediaPipe parity — not as a general-purpose detector.
+BlazeFace is MediaPipe's [short-range model](https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector),
+optimized for front-facing phone camera images. It found no faces in the repository's
+[group](https://github.com/yakhyo/uniface/blob/main/assets/source/detect_group.jpg) and [crowd](https://github.com/yakhyo/uniface/blob/main/assets/source/detect_crowd.jpg) photos,
+where SCRFD found 7 and 29. Use another detector for small or distant faces.
 
 ### Basic Usage
 
@@ -407,7 +364,10 @@ for face in faces:
 
 ## Visualization
 
+Use `image` and `faces` from one of the detection examples.
+
 ```python
+import cv2
 from uniface.draw import draw_detections
 
 draw_detections(
@@ -428,14 +388,13 @@ cv2.imwrite("result.jpg", image)
 
 ## Performance Comparison
 
-Benchmark on your hardware with a video file or a camera ID. The tool draws the inference FPS on each frame.
-With an image it reports the face count only.
+Run this command from a checkout with a local video file. The FPS overlay includes detection and drawing.
+Video decoding and writing fall outside the [timed section](https://github.com/yakhyo/uniface/blob/main/tools/detect.py#L103-L116).
+Image mode reports the detection count and output path.
 
 ```bash
-python tools/detect.py --source video.mp4 --detector scrfd
+python tools/detect.py --source video.mp4 --detector scrfd --model scrfd_10g_kps
 ```
-
----
 
 ## See Also
 

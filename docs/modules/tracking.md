@@ -24,6 +24,11 @@ The Kalman filter predicts where each track will be in the next frame, which hel
 
 ## Basic Usage
 
+Use `SCRFD(confidence_threshold=0.1)` to pass lower-scoring detections to the tracker, as in
+[`tools/track.py`](https://github.com/yakhyo/uniface/blob/main/tools/track.py).
+The default SCRFD cutoff of 0.5 would discard all candidates for the default second pass.
+The example assigns tracker IDs to detections by matching box centers after each update.
+
 ```python
 import cv2
 import numpy as np
@@ -33,7 +38,7 @@ from uniface.detection import SCRFD
 from uniface.tracking import BYTETracker
 from uniface.draw import draw_tracks
 
-detector = SCRFD()
+detector = SCRFD(confidence_threshold=0.1)
 tracker = BYTETracker(track_thresh=0.5, track_buffer=30)
 
 cap = cv2.VideoCapture("video.mp4")
@@ -77,7 +82,7 @@ cap.release()
 cv2.destroyAllWindows()
 ```
 
-Each track ID gets a deterministic color via golden-ratio hue stepping, so the same person keeps the same color across the entire video.
+The color follows the track ID. A face that loses its track can receive a new ID and color.
 
 ---
 
@@ -92,7 +97,7 @@ from uniface.detection import SCRFD
 from uniface.tracking import BYTETracker
 from uniface.draw import draw_tracks
 
-detector = SCRFD()
+detector = SCRFD(confidence_threshold=0.1)
 tracker = BYTETracker(track_thresh=0.5, track_buffer=30)
 cap = cv2.VideoCapture(0)
 
@@ -145,10 +150,10 @@ tracker = BYTETracker(
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `track_thresh` | 0.5 | Detections above this score go through first-pass association |
+| `track_thresh` | 0.5 | Scores at or above this value enter the first pass |
 | `track_buffer` | 30 | How many frames to keep a lost track before removing it |
 | `match_thresh` | 0.8 | Maximum IoU distance (`1 - IoU`) for a first-pass match. A track and a detection match only if their IoU is at least `1 - match_thresh`, which is 0.2 at the default |
-| `low_thresh` | 0.1 | Detections below this score are discarded entirely |
+| `low_thresh` | 0.1 | Only scores strictly between this value and `track_thresh` enter the second pass |
 
 ---
 
@@ -157,6 +162,8 @@ tracker = BYTETracker(
 **Input** — `(N, 5)` numpy array with `[x1, y1, x2, y2, confidence]` per detection:
 
 ```python
+import numpy as np
+
 detections = np.array([
     [100, 50, 200, 160, 0.95],
     [300, 80, 380, 200, 0.87],
@@ -167,11 +174,10 @@ detections = np.array([
 
 ```python
 tracks = tracker.update(detections)
-# array([[101.2, 51.3, 199.8, 159.8, 1.],
-#        [300.5, 80.2, 379.7, 200.1, 2.]])
+print(tracks)
 ```
 
-The output bounding boxes come from the Kalman filter's corrected state (the prediction fused with the matched detection), so they may differ slightly from the input. Track IDs are integers that persist across frames for the same object.
+The output bounding boxes come from the Kalman filter's corrected state (the prediction fused with the matched detection), so they may differ slightly from the input. Track IDs identify tracks within this tracker. They do not establish identity.
 
 ---
 
@@ -183,7 +189,7 @@ When switching to a different video or scene, reset the tracker to clear all int
 tracker.reset()
 ```
 
-This clears all active, lost, and removed tracks, resets the frame counter, and resets the ID counter back to zero.
+This clears all active, lost, and removed tracks, resets the frame counter, and restarts track IDs at 1.
 
 Each `BYTETracker` numbers its own tracks starting at 1, so trackers running on different streams do not affect each other's IDs.
 
@@ -191,14 +197,14 @@ Each `BYTETracker` numbers its own tracks starting at 1, so trackers running on 
 
 ## Visualization
 
-`draw_tracks` draws bounding boxes color-coded by track ID:
+Use this inside the frame loop after assigning `face.track_id`. `draw_tracks` colors boxes by track ID.
 
 ```python
 from uniface.draw import draw_tracks
 
 draw_tracks(
     image=frame,
-    faces=tracked_faces,
+    faces=[f for f in faces if f.track_id is not None],
     draw_landmarks=True,
     draw_id=True,
     corner_bbox=True,
@@ -209,22 +215,13 @@ draw_tracks(
 
 ## Small Face Performance
 
-::: warning Tracking performance with small faces
-The tracker relies on IoU (Intersection over Union) to match detections across
-frames. When faces occupy a small portion of the image — for example in
-surveillance footage or wide-angle cameras — even slight movement between frames
-can cause a large drop in IoU. This makes it harder for the tracker to maintain
-consistent IDs, and you may see IDs switching or resetting more often than expected.
+A small displacement can reduce the overlap between two small boxes enough to prevent a match.
+[BYTETracker](https://github.com/yakhyo/uniface/blob/main/uniface/tracking/bytetrack/tracker.py)
+uses IoU distance for the first association. Increasing `match_thresh` permits lower overlap.
+Increasing `track_buffer` keeps lost tracks longer.
 
-This is not specific to BYTETracker; it applies to any IoU-based tracker. A few
-things that can help:
-
-- **Raise `match_thresh`** (e.g. `0.9`) so the tracker accepts lower
-  overlap as a valid match. Lowering it makes matching stricter.
-- **Increase `track_buffer`** (e.g. `60` or higher) to hold onto lost tracks
-  longer before discarding them.
-- **Use a higher-resolution input** if possible, so face bounding boxes are
-  larger in pixel terms.
+The following values illustrate how to change both settings. Check for ID switches and
+missed matches on your own clips.
 
 ```python
 tracker = BYTETracker(
@@ -233,7 +230,6 @@ tracker = BYTETracker(
     match_thresh=0.9,
 )
 ```
-:::
 
 ---
 

@@ -1,12 +1,7 @@
 # Anonymize Stream
 
-Blur faces in real-time video streams for privacy protection.
-
-::: info Work in Progress
-This page contains example code patterns. Test thoroughly before using in production.
-:::
-
----
+Apply a blur or mask to detected faces. A missed face stays visible. Review the result before sharing it.
+The first example uses camera 0. The other examples use `input.mp4` and `photo.jpg`.
 
 ## Webcam Anonymization
 
@@ -79,6 +74,8 @@ detector = RetinaFace()
 blurrer = BlurFace(method='pixelate')
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 result = blurrer.anonymize(image, faces)
 cv2.imwrite("anonymized.jpg", result)

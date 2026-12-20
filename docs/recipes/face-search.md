@@ -1,6 +1,6 @@
 # Face Search
 
-Find and identify people in images and video streams.
+Compare a query face with a reference or a set of enrolled embeddings. Use the same recognizer and weights for both sides of a comparison.
 
 UniFace supports two search approaches:
 
@@ -13,11 +13,10 @@ UniFace supports two search approaches:
 
 ## Reference Search (single image)
 
-Compare every detected face against a single reference photo:
+This example uses the largest face in the reference photo. Check that it is the face you intend to compare.
 
 ```python
 import cv2
-import numpy as np
 from uniface.detection import RetinaFace
 from uniface.recognition import ArcFace
 from uniface.face_utils import compute_similarity
@@ -26,10 +25,16 @@ detector = RetinaFace()
 recognizer = ArcFace()
 
 ref_image = cv2.imread("reference.jpg")
+if ref_image is None:
+    raise FileNotFoundError("reference.jpg")
 ref_faces = detector.detect(ref_image, max_num=1)  # largest face only
+if not ref_faces:
+    raise ValueError("No face detected in the reference image.")
 ref_embedding = recognizer.get_normalized_embedding(ref_image, ref_faces[0].landmarks)
 
 query_image = cv2.imread("group_photo.jpg")
+if query_image is None:
+    raise FileNotFoundError("group_photo.jpg")
 faces = detector.detect(query_image)
 
 for face in faces:
@@ -62,7 +67,8 @@ pip install faiss-cpu
 
 ### Build an index
 
-Organise face images in person sub-folders:
+Place images of one person in each subdirectory. The example saves a new index in `my_index/`.
+Use an empty output directory if you want to preserve existing data.
 
 ```
 dataset/
@@ -92,6 +98,8 @@ for person_dir in sorted(Path("dataset").iterdir()):
         continue
     for img_path in person_dir.glob("*.jpg"):
         image = cv2.imread(str(img_path))
+        if image is None:
+            continue
         faces = detector.detect(image, max_num=1)  # largest face only
         if faces:
             emb = recognizer.get_normalized_embedding(image, faces[0].landmarks)
@@ -119,16 +127,19 @@ detector = RetinaFace()
 recognizer = ArcFace()
 
 store = FAISS(db_path="./my_index")
-store.load()
+if not store.load():
+    raise FileNotFoundError("No saved index in ./my_index")
 
 image = cv2.imread("query.jpg")
+if image is None:
+    raise FileNotFoundError("query.jpg")
 faces = detector.detect(image)
 
 for face in faces:
     embedding = recognizer.get_normalized_embedding(image, face.landmarks)
     result, similarity = store.search(embedding, threshold=0.4)
 
-    if result:
+    if result is not None:
         print(f"Matched: {result['person_id']} ({similarity:.2f})")
     else:
         print(f"Unknown ({similarity:.2f})")
@@ -143,11 +154,14 @@ python tools/faiss_search.py run --db-path ./my_index --source 0  # webcam
 
 ### Manage the index
 
+This example removes all entries for `bob` and saves the updated index. Run it on the example data.
+
 ```python
 from uniface.stores import FAISS
 
 store = FAISS(db_path="./my_index")
-store.load()
+if not store.load():
+    raise FileNotFoundError("No saved index in ./my_index")
 
 print(f"Total vectors: {len(store)}")
 

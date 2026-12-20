@@ -1,27 +1,21 @@
 # Anti-Spoofing
 
-Face anti-spoofing detects whether a face is real (live) or fake (photo, video replay, mask).
+MiniFASNet predicts whether a detected face appears live or spoofed.
 
 <figure>
   <img src="@figures/spoofing.jpg" alt="Anti-spoofing on a live capture and two replays">
   <figcaption>MiniFASNet: the same setup captured live, then re-presented as a printed photo and on a tablet screen</figcaption>
 </figure>
 
-::: info Frames must come from the same setup
-
-MiniFASNet judges presentation, not identity: it asks whether the camera saw a face or a
-picture of one. A photograph found online is a replay by definition, so it is out of domain.
-The figure above uses a live capture and two deliberate replays of it.
-:::
+The [demo](https://github.com/yakhyo/uniface/blob/main/tools/demo/build_demos.py) illustrates three captures.
+It does not establish detection rates for any attack type.
 
 ---
 
 ## Available Models
 
-| Model | Size |
-|-------|------|
-| MiniFASNet V1SE | 1.7 MB |
-| MiniFASNet V2 <Badge type="tip" text="default" /> | 1.7 MB |
+`MiniFASNet()` defaults to `V2`. See the [crop scales](../models.md#minifasnet-family).
+The examples use a BGR `image` and a bounding box for each detected `face`.
 
 ---
 
@@ -36,6 +30,8 @@ detector = RetinaFace()
 spoofer = MiniFASNet()
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 for face in faces:
@@ -65,41 +61,20 @@ result.confidence  # 0.0 to 1.0, probability of the predicted label (real or fak
 from uniface.spoofing import MiniFASNet
 from uniface.constants import MiniFASNetWeights
 
-# Default (V2, recommended)
+# Default (V2)
 spoofer = MiniFASNet()
 
 # V1SE variant
 spoofer = MiniFASNet(model_name=MiniFASNetWeights.V1SE)
 ```
 
-| Variant | Size | Scale Factor |
-|---------|------|--------------|
-| V1SE | 1.7 MB | 4.0 |
-| V2 <Badge type="tip" text="default" /> | 1.7 MB | 2.7 |
-
----
-
 ## Confidence Thresholds
 
-`result.is_real` is `True` when the model's probability of a real face is above 0.5. If you want stricter behavior,
-apply your own confidence threshold:
-
-```python
-result = spoofer.predict(image, face.bbox)
-
-# High security (fewer false accepts)
-HIGH_THRESHOLD = 0.7
-if result.is_real and result.confidence > HIGH_THRESHOLD:
-    print("Real (high confidence)")
-else:
-    print("Suspicious")
-
-# Balanced (default decision)
-if result.is_real:
-    print("Real")
-else:
-    print("Fake")
-```
+`is_real` is true only when the probability of the real class exceeds 0.5. Otherwise the model
+predicts a spoof. For a live prediction, `confidence` is the real-class probability. For a spoof
+prediction, it is the sum of both spoof probabilities.
+Check the label before applying an extra cutoff. See the
+[worked example](../concepts/thresholds-calibration.md#anti-spoofing-thresholds).
 
 ---
 
@@ -178,76 +153,11 @@ cv2.destroyAllWindows()
 
 ---
 
-## Use Cases
+## Evaluating predictions
 
-### Access Control
-
-```python
-def verify_liveness(image, face, spoofer, threshold=0.6):
-    """Verify face is real for access control."""
-    result = spoofer.predict(image, face.bbox)
-
-    if result.is_real and result.confidence > threshold:
-        return True, result.confidence
-    return False, result.confidence
-
-# Usage
-is_live, confidence = verify_liveness(image, face, spoofer)
-if is_live:
-    print(f"Access granted (confidence: {confidence:.1%})")
-else:
-    print(f"Access denied - possible spoof attempt")
-```
-
-### Multi-Frame Verification
-
-For higher security, verify across multiple frames:
-
-```python
-def verify_liveness_multiframe(frames, detector, spoofer, min_real=3):
-    """Verify liveness across multiple frames."""
-    real_count = 0
-
-    for frame in frames:
-        faces = detector.detect(frame)
-        if not faces:
-            continue
-
-        result = spoofer.predict(frame, faces[0].bbox)
-        if result.is_real:
-            real_count += 1
-
-    return real_count >= min_real
-
-# Collect frames and verify
-frames = []
-for _ in range(5):
-    ret, frame = cap.read()
-    if ret:
-        frames.append(frame)
-
-is_verified = verify_liveness_multiframe(frames, detector, spoofer)
-```
-
----
-
-## Attack Types Detected
-
-MiniFASNet can detect various spoof attacks:
-
-| Attack Type | Detection |
-|-------------|-----------|
-| Printed photos | ✅ |
-| Screen replay | ✅ |
-| Video replay | ✅ |
-| Paper masks | ✅ |
-| 3D masks | Limited |
-
-::: warning Limitations
-- High-quality 3D masks may not be detected
-- Performance varies with lighting and image quality
-- Always combine with other verification methods for high-security applications
-:::
+Collect labeled live and replay samples from the camera setup you plan to use.
+Report how often the model accepts a replay and how often it rejects a live sample.
+Keep identity matching separate from the liveness decision.
 
 ---
 
