@@ -94,6 +94,10 @@ docs: Update installation instructions
 
 ---
 
+## Verifying documentation
+
+See [CONTRIBUTING.md](https://github.com/yakhyo/uniface/blob/main/CONTRIBUTING.md#verifying-documentation) for the checklist and the checks to run before publishing.
+
 ## Adding New Models
 
 1. Create model class in appropriate submodule

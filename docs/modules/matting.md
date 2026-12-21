@@ -8,14 +8,10 @@ Portrait matting produces a soft alpha matte separating the foreground (person) 
 
 ## Available Models
 
-| Model | Variant | Size | Use Case |
-|-------|---------|------|----------|
-| MODNet Photographic <Badge type="tip" text="default" /> | PHOTOGRAPHIC | 25 MB | High-quality portrait photos |
-| MODNet Webcam | WEBCAM | 25 MB | Real-time webcam feeds |
-| PP-MattingV2 <Badge type="tip" text="default" /> | V2 | 34.2 MB | Default `PPMatting` variant, faster |
-| PP-Matting | V1 | 93.8 MB | More accurate, slower |
-| RobustVideoMatting <Badge type="tip" text="default" /> | MOBILENETV3 | 14.3 MiB | Video with temporal memory |
-| RobustVideoMatting | RESNET50 | 102.6 MiB | Video with a larger backbone |
+[MODNet](../models.md#modnet) defaults to `PHOTOGRAPHIC`.
+[PP-Matting](../models.md#pp-matting) defaults to `V2`.
+[RobustVideoMatting](../models.md#robustvideomatting) defaults to `MOBILENETV3` and keeps memory between video frames.
+All three take a full image.
 
 ---
 
@@ -28,6 +24,8 @@ from uniface.matting import MODNet
 matting = MODNet()
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 matte = matting.predict(image)
 
 print(f"Matte shape: {matte.shape}")   # (H, W)
@@ -50,10 +48,10 @@ print(f"Matte range: [{matte.min():.2f}, {matte.max():.2f}]")  # [0, 1]
 from uniface.matting import MODNet
 from uniface.constants import MODNetWeights
 
-# Photographic (default) — best for photos
+# Photographic (default)
 matting = MODNet()
 
-# Webcam — optimized for real-time
+# Webcam
 matting = MODNet(model_name=MODNetWeights.WEBCAM)
 
 # Custom input size
@@ -75,10 +73,10 @@ matte in `[0, 1]`.
 from uniface.matting import PPMatting
 from uniface.constants import PPMattingWeights
 
-# PP-MattingV2 with STDC1 (default): faster
+# PP-MattingV2 with STDC1 (default)
 matting = PPMatting()
 
-# PP-Matting with HRNet-W18: more accurate, slower
+# PP-Matting with HRNet-W18
 matting = PPMatting(model_name=PPMattingWeights.V1)
 ```
 
@@ -88,10 +86,8 @@ matting = PPMatting(model_name=PPMattingWeights.V1)
 | `max_short` | `512` | Upper bound on the shorter side; smaller images are never upscaled |
 | `providers` | `None` | ONNX Runtime execution providers |
 
-Both sides are floored to a multiple of 32 before inference, and the matte is resized back to the input size.
-On macOS, the auto-selected CoreML execution provider can make the HRNet-W18 matte differ from the CPU provider.
-The mean difference is small, but a few thousand pixels can differ by any amount up to the full `[0, 1]` range, so
-pass `providers=['CPUExecutionProvider']` for stable results. PP-MattingV2 agrees between the two to within 0.01.
+PP-Matting requires both image dimensions to be at least 32 pixels. Both sides are floored to a multiple of 32 before inference, and the matte is resized back to the input size.
+For comparisons, select the same [execution providers](../concepts/execution-providers.md) for each run.
 
 ### RobustVideoMatting
 
@@ -119,7 +115,9 @@ On macOS, the MobileNetV3 model always uses the CPU because CoreML produces inco
 
 ## Applications
 
-### Transparent Background (RGBA)
+The first three examples share `image` and `matte`. Use `photo.jpg` as the portrait and `beach.jpg` as the replacement background.
+
+### Transparent Background (BGRA) {#transparent-background-rgba}
 
 ```python
 import cv2
@@ -127,11 +125,13 @@ import numpy as np
 
 matting = MODNet()
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 matte = matting.predict(image)
 
-rgba = cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)
-rgba[:, :, 3] = (matte * 255).astype(np.uint8)
-cv2.imwrite("transparent.png", rgba)
+bgra = cv2.cvtColor(image, cv2.COLOR_BGR2BGRA)
+bgra[:, :, 3] = (matte * 255).astype(np.uint8)
+cv2.imwrite("transparent.png", bgra)
 ```
 
 ### Green Screen
@@ -150,10 +150,6 @@ cv2.imwrite("green_screen.jpg", green)
   <figcaption>A plain, low-contrast background: individual flyaway strands survive into the composite</figcaption>
 </figure>
 
-MODNet is trimap-free, so a background that competes with the subject in sharpness and contrast
-is where the alpha edge softens. Compositing onto a blurred or plain background hides most of it;
-if you need a clean cut, shoot against a plain wall.
-
 ### Custom Background
 
 ```python
@@ -161,6 +157,8 @@ import cv2
 import numpy as np
 
 background = cv2.imread("beach.jpg")
+if background is None:
+    raise FileNotFoundError("beach.jpg")
 background = cv2.resize(background, (image.shape[1], image.shape[0]))
 
 matte_3ch = matte[:, :, np.newaxis]

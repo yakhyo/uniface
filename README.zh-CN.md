@@ -11,12 +11,10 @@
   <a href="https://github.com/yakhyo/uniface/blob/main/README.md">English</a> · <b>简体中文</b> · <a href="https://github.com/yakhyo/uniface/blob/main/README.ko.md">한국어</a> · <a href="https://github.com/yakhyo/uniface/blob/main/README.uz.md">Oʻzbekcha</a>
 </p>
 
-<p align="center"><sub>本页是 <a href="https://github.com/yakhyo/uniface/blob/main/README.md">英文 README</a> 的简体中文翻译。链接指向的文档主要使用英文；更新翻译时请与英文版本保持同步。</sub></p>
-
 <div align="center">
 
 [![PyPI Version](https://img.shields.io/pypi/v/uniface.svg?label=Version)](https://pypi.org/project/uniface/)
-[![Python Version](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
+[![Python Version](https://img.shields.io/badge/Python-3.11%E2%80%933.14-blue)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![GitHub Build Status](https://github.com/yakhyo/uniface/actions/workflows/ci.yml/badge.svg)](https://github.com/yakhyo/uniface/actions)
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/uniface?period=total&units=INTERNATIONAL_SYSTEM&left_color=GRAY&right_color=BLUE&left_text=Downloads)](https://pepy.tech/projects/uniface)
@@ -26,7 +24,7 @@
 </div>
 
 <p align="center">
-  UniFace 是一个轻量级、可用于生产环境的 Python 库，支持人脸检测、识别、<br>
+  UniFace 是一个 Python 库，支持人脸检测、识别、<br>
   跟踪、关键点、人脸网格、人脸解析、视线、人脸属性、活体检测等功能。
 </p>
 
@@ -43,34 +41,45 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" width="100%" alt="UniFace 在视频上运行人脸检测、关键点、人脸网格、跟踪、识别、属性、头部姿态、人脸解析和匿名化">
   <br>
-  <sub>十五项任务中的九项，同一个库。所有叠加效果均为 UniFace 逐帧输出。</sub>
+  <sub>所有叠加效果均为 UniFace 逐帧输出。</sub>
 </p>
+
+请根据运行环境选择一条安装命令。
 
 ```bash
 pip install "uniface[cpu]"          # CPU 和 Apple Silicon
+```
+
+```bash
 pip install "uniface[gpu]"          # NVIDIA CUDA
-pip install --pre "uniface[cpu]"    # 最新预发布版本
 ```
 
 ### 第一个示例脚本
 
-`FaceAnalyzer` 通过一次调用完成检测、对齐和识别。属性模型需要显式启用。
+将照片保存为当前工作目录下的 `photo.jpg`。`FaceAnalyzer` 默认使用 RetinaFace 检测人脸，使用 EdgeFace 提取特征向量。
+本例还添加了 FairFace 来预测人脸属性。
 
 ```python
 import cv2
 from uniface import FaceAnalyzer, FairFace
 
-analyzer = FaceAnalyzer(predictors=[FairFace()])
+image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 
-for face in analyzer.analyze(cv2.imread("photo.jpg")):
-    print(face.bbox, face.sex, face.age_group, face.embedding.shape)
+analyzer = FaceAnalyzer(predictors=[FairFace()])
+faces = analyzer.analyze(image)
+for face in faces:
+    shape = face.embedding.shape if face.embedding is not None else None
+    print(face.bbox, face.sex, face.age_group, shape)
 ```
 
-`bbox`、`confidence` 和 `landmarks` 始终会被赋值，`embedding` 在识别模型运行时（默认行为）被赋值。年龄、性别、种族、情绪
-和人脸状态保持为 `None`，直到你传入相应的预测模型。
+每个检测结果都包含 `bbox`、`confidence` 和 `landmarks`。未检测到人脸时，`faces` 为空列表。
+默认特征向量的形状为 `(512,)`。如果关闭识别、检测器无法提供对齐所需的关键点，或特征提取失败，
+`embedding` 可能为 `None`。属性预测失败时，对应字段也可能为 `None`。
 
 <details>
-<summary><b>全部十五项任务及其对应模型</b></summary>
+<summary><b>UniFace 的功能与模型</b></summary>
 
 <br>
 
@@ -89,7 +98,7 @@ for face in analyzer.analyze(cv2.imread("photo.jpg")):
 | 人脸状态 | FaceAttribNet: 眼部状态、眼镜、太阳镜、口罩 |
 | 人脸质量 | eDifFIQA (T / S / M / L) |
 | 人脸防伪 | MiniFASNet 活体检测 |
-| 匿名化 | 5 种模糊方法 |
+| 匿名化 | 遮挡已检测人脸的 5 种方式 |
 | 向量存储 | 基于 FAISS 的嵌入向量搜索 |
 
 支持 CPU、Apple Silicon 和 CUDA。模型权重在首次使用时下载。
@@ -169,7 +178,7 @@ for face in analyzer.analyze(cv2.imread("photo.jpg")):
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states_alt.jpg" width="100%">
 </p>
 
-### 区分真实人脸与回放攻击
+### 检查回放攻击迹象
 
 <p>
 <b>人脸防伪</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/spoofing/">文档</a><br>

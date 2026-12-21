@@ -30,6 +30,7 @@ class Emotion(BaseAttribute):
     5-point facial landmarks for alignment.
 
     Raises:
+        ImportError: If torch is missing or does not provide `torch.jit.load`.
         RuntimeError: If the TorchScript model fails to load or initialize.
     """
 
@@ -49,7 +50,15 @@ class Emotion(BaseAttribute):
         try:
             import torch
         except ImportError as exc:
-            raise ImportError("Emotion requires optional dependency 'torch'. Install with: pip install torch") from exc
+            raise ImportError(
+                'Emotion requires the optional dependency torch. Install with: pip install "torch<2.16"'
+            ) from exc
+        # checked before the weights download, so an unusable torch fails fast
+        if not callable(getattr(getattr(torch, 'jit', None), 'load', None)):
+            raise ImportError(
+                f'Emotion needs torch.jit.load, which torch {getattr(torch, "__version__", "?")} does not provide. '
+                'Install with: pip install "torch<2.16"'
+            )
 
         Logger.info(f'Initializing Emotion with model={model_name.name}')
 

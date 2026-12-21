@@ -28,11 +28,7 @@ def _import_faiss():
     try:
         import faiss
     except ImportError as exc:
-        raise ImportError(
-            'faiss is required for FAISS vector store. '
-            'Install it with:  pip install faiss-cpu  (CPU) '
-            'or:  pip install faiss-gpu  (CUDA)'
-        ) from exc
+        raise ImportError('faiss is required for FAISS vector store. Install it with: pip install faiss-cpu') from exc
     return faiss
 
 

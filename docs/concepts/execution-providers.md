@@ -1,27 +1,20 @@
 # Execution Providers
 
-UniFace automatically runs each model on the best available hardware — Apple Silicon (CoreML), NVIDIA GPU (CUDA), or CPU. Under the hood this is handled by ONNX Runtime execution providers.
-
----
+ONNX Runtime exposes execution providers. UniFace requests a list of providers for each ONNX session.
 
 ## Automatic Provider Selection
 
-UniFace automatically selects the optimal execution provider based on available hardware:
+[UniFace's provider helper](https://github.com/yakhyo/uniface/blob/main/uniface/onnx_utils.py)
+includes CoreML if available, then CUDA if available, and always appends CPU.
+On macOS, [SCRFD](https://github.com/yakhyo/uniface/blob/main/uniface/detection/scrfd.py) and the
+`MOBILENETV3` [RobustVideoMatting](https://github.com/yakhyo/uniface/blob/main/uniface/matting/rvm.py) model
+override even an explicit selection and use only `CPUExecutionProvider`.
 
 ```python
-from uniface.detection import RetinaFace
+from uniface.onnx_utils import get_available_providers
 
-# Automatically uses best available provider
-detector = RetinaFace()
+print("UniFace default order:", get_available_providers())
 ```
-
-**Priority order:**
-
-1. **CoreMLExecutionProvider** - Apple Silicon
-2. **CUDAExecutionProvider** - NVIDIA GPU
-3. **CPUExecutionProvider** - Fallback
-
----
 
 ## Explicit Provider Selection
 
@@ -46,7 +39,7 @@ All **ONNX-based** model classes accept the `providers` parameter:
 - Landmarks: `Landmark106`, `PIPNet`, `FaceMesh`
 - Gaze: `MobileGaze`
 - Head pose: `HeadPose`
-- Parsing: `BiSeNet`, `XSeg`
+- Parsing: `BiSeNet`, `SegFormer`, `XSeg`
 - Matting: `MODNet`, `PPMatting`, `RobustVideoMatting`
 - Attributes: `AgeGender`, `FairFace`, `FaceAttribNet`
 - Anti-Spoofing: `MiniFASNet`
@@ -68,85 +61,25 @@ providers = ort.get_available_providers()
 print("Available providers:", providers)
 ```
 
-**Example outputs:**
-
-::: code-group
-```text [macOS (Apple Silicon)]
-['CoreMLExecutionProvider', 'AzureExecutionProvider', 'CPUExecutionProvider']
-```
-```text [Linux (NVIDIA GPU)]
-['CUDAExecutionProvider', 'CPUExecutionProvider']
-```
-```text [Windows (CPU)]
-['CPUExecutionProvider']
-```
-:::
-
----
+Compare this list with the requested order above. ONNX Runtime may expose additional providers.
 
 ## Platform-Specific Setup
 
-### Apple Silicon (M1/M2/M3/M4)
+### Apple Silicon
 
-No additional setup required. ARM64 optimizations are built into `onnxruntime`:
-
-```bash
-pip install "uniface[cpu]"
-```
-
-Verify ARM64:
-
-```bash
-python -c "import platform; print(platform.machine())"
-# Should show: arm64
-```
-
-::: tip Performance
-Apple Silicon Macs use CoreML automatically, except for SCRFD and the MobileNetV3 RobustVideoMatting
-model, which run on the CPU. The gain depends on the model: the default RetinaFace was faster with
-`providers=['CPUExecutionProvider']`. Time both on your own machine.
-:::
-
----
+Install [the CPU extra](../installation.md#quick-install) and check for `CoreMLExecutionProvider`.
+CoreML does not speed up every model. On an Apple M4 Pro with ONNX Runtime 1.32.0, the default
+RetinaFace took 19.8 ms per 1800×1200 image with `providers=['CPUExecutionProvider']` and 45.5 ms
+with CoreML (median of 25 runs after 5 warm-up runs). Time both on your own machine.
 
 ### NVIDIA GPU (CUDA)
 
-Install with GPU support (this installs `onnxruntime-gpu`, which already includes CPU fallback):
-
-```bash
-pip install "uniface[gpu]"
-```
-
-**Requirements:**
-
-- CUDA 13.x and cuDNN 9.x for the current `onnxruntime-gpu` from PyPI (1.27 and newer)
-- An older CUDA 12.x setup needs a matching older `onnxruntime-gpu`
-- Compatible NVIDIA driver
-
-Verify CUDA:
-
-```python
-import onnxruntime as ort
-
-if 'CUDAExecutionProvider' in ort.get_available_providers():
-    print("CUDA is available!")
-else:
-    print("CUDA not available, using CPU")
-```
-
----
+Follow the [CUDA installation instructions](../installation.md#linuxwindows-with-nvidia-gpu).
+Check for `CUDAExecutionProvider` in the output above.
 
 ### CPU Fallback
 
-CPU execution is always available:
-
-```bash
-pip install "uniface[cpu]"
-```
-
-Works on all platforms without additional configuration.
-
----
+Use `providers=["CPUExecutionProvider"]` for a CPU-only comparison.
 
 ## Internal API
 
@@ -159,78 +92,30 @@ from uniface.onnx_utils import get_available_providers, create_onnx_session
 providers = get_available_providers()
 print(f"Available: {providers}")
 
-# Models use create_onnx_session() internally
-# which auto-selects the best provider
+# For an existing ONNX file, call create_onnx_session(model_path, providers).
 ```
-
----
 
 ## Performance Tips
 
-### 1. Use GPU When Available
-
-For batch processing or real-time applications, GPU acceleration provides significant speedups:
-
-```bash
-pip install "uniface[gpu]"
-```
-
-### 2. Optimize Input Size
-
-Smaller input sizes are faster but may reduce accuracy:
+Create the detector once and reuse its session. To compare providers or input sizes,
+run the same images through each configuration and record both timing and detection results.
 
 ```python
-from uniface.detection import RetinaFace
+import cv2
+from pathlib import Path
+from uniface import RetinaFace
 
-# Faster, lower accuracy
-detector = RetinaFace(input_size=(320, 320))
-
-# Balanced (default)
-detector = RetinaFace(input_size=(640, 640))
+detector = RetinaFace()
+for path in Path("input_images").glob("*.jpg"):
+    image = cv2.imread(str(path))
+    if image is not None:
+        print(path, len(detector.detect(image)))
 ```
-
-### 3. Reuse the Model
-
-Detectors take one image per call. Create the model once and reuse it across images, so the session
-and the provider warm-up are paid for only once:
-
-```python
-# One detector, many images
-for image_path in image_paths:
-    image = cv2.imread(image_path)
-    faces = detector.detect(image)
-    # ...
-```
-
----
 
 ## Troubleshooting
 
-### CUDA Not Detected
-
-1. Verify CUDA installation:
-   ```bash
-   nvidia-smi
-   ```
-
-2. Check CUDA version compatibility with ONNX Runtime
-
-3. Reinstall with GPU support:
-   ```bash
-   pip uninstall onnxruntime onnxruntime-gpu -y
-   pip install "uniface[gpu]"
-   ```
-
-### Slow Performance on Mac
-
-Verify you're using ARM64 Python (not Rosetta):
-
-```bash
-python -c "import platform; print(platform.machine())"
-# Should show: arm64 (not x86_64)
-```
-
----
+If CUDA is missing, check the [runtime installation](../installation.md#cuda-not-detected).
+On macOS, check the [Python architecture](../installation.md#performance-issues-on-mac).
 
 ## Next Steps
 

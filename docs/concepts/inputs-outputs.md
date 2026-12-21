@@ -1,6 +1,7 @@
 # Inputs & Outputs
 
-This page describes the data types used throughout UniFace.
+The snippets below show the fields and shapes returned by UniFace. The class definitions are abbreviated from
+[`uniface.types`](https://github.com/yakhyo/uniface/blob/main/uniface/types.py).
 
 ---
 
@@ -13,6 +14,8 @@ import cv2
 
 # Load image (BGR format)
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 print(f"Shape: {image.shape}")  # (H, W, 3)
 print(f"Dtype: {image.dtype}")  # uint8
 ```
@@ -24,21 +27,24 @@ UniFace expects **BGR** format (OpenCV default). If using PIL or other libraries
 from PIL import Image
 import numpy as np
 
-pil_image = Image.open("photo.jpg")
+pil_image = Image.open("photo.jpg").convert("RGB")
 bgr_image = np.array(pil_image)[:, :, ::-1]  # RGB → BGR
 ```
 :::
 
 ::: warning Dtype
-Images must be `uint8` in `[0, 255]`, three-channel. Every model raises `ValueError` on a
-float, grayscale or BGRA array, so always pass the array as `cv2.imread` gives it:
+Pass a three-channel `uint8` image. The [validator](https://github.com/yakhyo/uniface/blob/main/uniface/common.py)
+rejects float, grayscale and BGRA inputs. Run the following after loading `image` above to see the errors.
 
 ```python
-detector.detect(image.astype(np.float32) / 255.0)
-# ValueError: Expected dtype uint8, got float32. Scale to [0, 255] and cast with .astype(np.uint8).
+from uniface import RetinaFace
 
-detector.detect(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY))
-# ValueError: Expected a BGR image of shape (H, W, 3), got (480, 640). Convert with cv2.cvtColor.
+detector = RetinaFace()
+for invalid in (image.astype("float32") / 255, cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)):
+    try:
+        detector.detect(invalid)
+    except ValueError as error:
+        print(error)
 ```
 
 Normalization is each model's job — pass the raw `cv2.imread` array through.
@@ -82,6 +88,8 @@ class Face:
 ### Properties
 
 ```python
+if not faces:
+    raise ValueError("No faces detected.")
 face = faces[0]
 
 # Bounding box formats
@@ -94,9 +102,15 @@ face.sex  # "Female" or "Male" (None if not predicted)
 
 ### Methods
 
+Use `face` from the previous snippet. [`Face.compute_similarity`](https://github.com/yakhyo/uniface/blob/main/uniface/types.py#L298-L306)
+raises `ValueError` if either embedding is missing.
+
 ```python
-# Compute similarity with another face
-similarity = face1.compute_similarity(face2)
+# Compare two faces with embeddings from the same recognizer
+if len(faces) >= 2:
+    first, second = faces[:2]
+    if first.embedding is not None and second.embedding is not None:
+        similarity = first.compute_similarity(second)
 
 # Convert to dictionary
 face_dict = face.to_dict()
@@ -117,7 +131,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class GazeResult:
     pitch: float  # Vertical angle (radians), + = up
-    yaw: float    # Horizontal angle (radians), + = right
+    yaw: float    # Horizontal angle (radians), + = subject's right (image left)
 ```
 
 **Usage:**
@@ -217,7 +231,7 @@ class EmotionResult:
 ```python
 @dataclass(frozen=True)
 class QualityResult:
-    score: float  # 0.0 to 1.0, higher = better quality
+    score: float  # Higher indicates better estimated quality
 ```
 
 ---
@@ -235,14 +249,14 @@ class FaceStateResult:
 ```
 
 The five values come from independent binary heads: they do not sum to 1 and several can
-be high at once. Threshold each attribute separately; never `argmax`.
+be high at once. Apply the cutoff to each attribute separately.
 
 **Usage:**
 
 ```python
 result = face_attrib_net.predict(image, face)
-print(result.as_dict())          # {'left_eye_open': 0.98, ...}
-print(result.labels(0.5))        # ['left_eye_open', 'right_eye_open', 'eyeglasses']
+print(result.as_dict())          # probability for each attribute
+print(result.labels(0.5))        # attributes above 0.5
 ```
 
 ---
@@ -260,14 +274,13 @@ class FaceMeshResult:
         return self.landmarks[:, :2]  # (N, 2), depth dropped
 ```
 
-`score` saturates near 1.0 for anything plausible. It confirms the model ran; it is not a
-discriminative confidence, so do not threshold on it.
+`score` is the model's face-presence score. Use the detector's `confidence` for detection filtering.
 
 ---
 
 ## Embeddings
 
-Face recognition models return normalized 512-dimensional embeddings:
+`get_normalized_embedding` returns a one-dimensional vector with 512 values. `get_embedding` returns the raw output with its batch dimension.
 
 ```python
 embedding = recognizer.get_normalized_embedding(image, landmarks)
@@ -288,30 +301,15 @@ similarity = compute_similarity(embedding1, embedding2)
 
 ## Parsing Masks
 
-Face parsing returns a segmentation mask:
+`BiSeNet` and `SegFormer` return a mask of class IDs. [XSeg](../modules/parsing.md#xseg) returns a soft mask and requires alignment landmarks for `parse`.
 
 ```python
 mask = parser.parse(face_image)
 print(f"Shape: {mask.shape}")  # (H, W)
-print(f"Classes: {np.unique(mask)}")  # [0, 1, 2, ...]
+print(f"Classes: {np.unique(mask)}")  # IDs present in this image
 ```
 
-**19 Classes:**
-
-| ID | Class | ID | Class |
-|----|-------|----|-------|
-| 0 | Background | 10 | Nose |
-| 1 | Skin | 11 | Mouth |
-| 2 | Left Eyebrow | 12 | Upper Lip |
-| 3 | Right Eyebrow | 13 | Lower Lip |
-| 4 | Left Eye | 14 | Neck |
-| 5 | Right Eye | 15 | Necklace |
-| 6 | Eyeglasses | 16 | Cloth |
-| 7 | Left Ear | 17 | Hair |
-| 8 | Right Ear | 18 | Hat |
-| 9 | Earring | | |
-
----
+See [all 19 class IDs](../modules/parsing.md#19-facial-component-classes) for the label mapping.
 
 ## Next Steps
 

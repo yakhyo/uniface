@@ -34,6 +34,8 @@ Bounding boxes use `[x1, y1, x2, y2]` format (top-left and bottom-right corners)
 ### Accessing Coordinates
 
 ```python
+if not faces:
+    raise ValueError("No faces detected.")
 face = faces[0]
 
 # Direct access
@@ -66,7 +68,7 @@ def xywh_to_xyxy(bbox):
 
 ### 5-Point Landmarks (Detection)
 
-Returned by every detector except BlazeFace, which returns six points:
+All built-in detectors except BlazeFace return these five points. Left and right below refer to image coordinates.
 
 ```python
 landmarks = face.landmarks  # Shape: (5, 2)
@@ -149,13 +151,16 @@ pixel space, identical in convention to `Landmark106`.
 
 ### 468-Point Landmarks (Face Mesh)
 
+The default model returns 468 points. [`V2_478`](../modules/landmarks.md#iris-landmarks) adds ten iris points.
+
 `FaceMesh` is the only model in UniFace that returns **three** coordinates per point:
 
 ```python
 from uniface import FaceMesh
 
 results = FaceMesh().predict(image, faces)
-results[0].landmarks   # Shape: (468, 3)
+for result in results:
+    print(result.landmarks.shape)  # (468, 3)
 ```
 
 | Axis | Meaning |
@@ -165,7 +170,7 @@ results[0].landmarks   # Shape: (468, 3)
 
 `z` has no absolute origin — it is only meaningful *within* one face, for comparing which
 features sit nearer the camera. It is not a distance measurement and is not comparable
-between faces or between images. Use `results[0].points_2d` to drop it.
+between faces or between images. Use `result.points_2d` to drop it.
 
 ---
 
@@ -179,14 +184,11 @@ def crop_face(image, bbox, margin=0):
     h, w = image.shape[:2]
     x1, y1, x2, y2 = map(int, bbox)
 
-    # Add margin
-    if margin > 0:
-        bw, bh = x2 - x1, y2 - y1
-        x1 = max(0, x1 - int(bw * margin))
-        y1 = max(0, y1 - int(bh * margin))
-        x2 = min(w, x2 + int(bw * margin))
-        y2 = min(h, y2 + int(bh * margin))
-
+    dx, dy = int((x2 - x1) * margin), int((y2 - y1) * margin)
+    x1, y1 = max(0, x1 - dx), max(0, y1 - dy)
+    x2, y2 = min(w, x2 + dx), min(h, y2 + dy)
+    if x2 <= x1 or y2 <= y1:
+        raise ValueError("The crop does not overlap the image.")
     return image[y1:y2, x1:x2]
 
 # Usage
@@ -238,7 +240,7 @@ aligned_face, _ = face_alignment(image, face.landmarks)
 # Output: (112x112 aligned face image, inverse transform matrix)
 ```
 
-The alignment transforms faces to a canonical pose for better recognition accuracy.
+The transform maps the five landmarks to the reference positions used by the recognizer.
 
 ---
 

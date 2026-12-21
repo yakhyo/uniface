@@ -14,7 +14,7 @@
 <div align="center">
 
 [![PyPI Version](https://img.shields.io/pypi/v/uniface.svg?label=Version)](https://pypi.org/project/uniface/)
-[![Python Version](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
+[![Python Version](https://img.shields.io/badge/Python-3.11%E2%80%933.14-blue)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![GitHub Build Status](https://github.com/yakhyo/uniface/actions/workflows/ci.yml/badge.svg)](https://github.com/yakhyo/uniface/actions)
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/uniface?period=total&units=INTERNATIONAL_SYSTEM&left_color=GRAY&right_color=BLUE&left_text=Downloads)](https://pepy.tech/projects/uniface)
@@ -24,7 +24,7 @@
 </div>
 
 <p align="center">
-  UniFace is a lightweight, production-ready Python library for face detection, recognition,<br>
+  UniFace is a Python library for face detection, recognition,<br>
   tracking, landmarks, face mesh, parsing, gaze, attributes, anti-spoofing and more.
 </p>
 
@@ -41,35 +41,45 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" width="100%" alt="UniFace running face detection, landmarks, face mesh, tracking, recognition, attributes, head pose, face parsing and anonymization on video">
   <br>
-  <sub>Nine of the fifteen tasks, one library. Every overlay is UniFace output, rendered frame by frame.</sub>
+  <sub>UniFace results drawn frame by frame.</sub>
 </p>
+
+Choose one runtime for your environment.
 
 ```bash
 pip install "uniface[cpu]"          # CPU and Apple Silicon
+```
+
+```bash
 pip install "uniface[gpu]"          # NVIDIA CUDA
-pip install --pre "uniface[cpu]"    # latest pre-release
 ```
 
 ### A first script
 
-`FaceAnalyzer` runs detection, alignment and recognition in one call. Attribute models are opt-in.
+Save a photo as `photo.jpg` in your working directory. `FaceAnalyzer` uses RetinaFace to detect faces
+and EdgeFace to extract embeddings by default. This example adds FairFace for attribute predictions.
 
 ```python
 import cv2
 from uniface import FaceAnalyzer, FairFace
 
-analyzer = FaceAnalyzer(predictors=[FairFace()])
+image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 
-for face in analyzer.analyze(cv2.imread("photo.jpg")):
-    print(face.bbox, face.sex, face.age_group, face.embedding.shape)
+analyzer = FaceAnalyzer(predictors=[FairFace()])
+faces = analyzer.analyze(image)
+for face in faces:
+    shape = face.embedding.shape if face.embedding is not None else None
+    print(face.bbox, face.sex, face.age_group, shape)
 ```
 
-`bbox`, `confidence` and `landmarks` are always set, and `embedding` is set whenever a recognizer runs,
-which is the default. Age, sex, race, emotion and the face states stay `None` until you pass the predictor
-that fills them.
+Each detection includes `bbox`, `confidence` and `landmarks`. If no faces are detected, `faces` is empty.
+The default embedding has shape `(512,)`. It can be `None` when recognition is disabled, the detector lacks
+alignment landmarks, or extraction fails. A failed predictor can also leave its fields unset.
 
 <details>
-<summary><b>All fifteen tasks, and which model does each</b></summary>
+<summary><b>What UniFace can do</b></summary>
 
 <br>
 
@@ -88,7 +98,7 @@ that fills them.
 | Face States | FaceAttribNet: eyes, glasses, sunglasses, mask |
 | Face Quality | eDifFIQA (T / S / M / L) |
 | Anti-Spoofing | MiniFASNet liveness |
-| Anonymization | 5 blur methods |
+| Anonymization | 5 ways to obscure detected faces |
 | Vector Store | FAISS-backed embedding search |
 
 Runs on CPU, Apple Silicon and CUDA. Weights download on first use.
@@ -138,7 +148,7 @@ Runs on CPU, Apple Silicon and CUDA. Weights download on first use.
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/matting_alt.jpg" width="100%">
 </p>
 
-### Read where a head is pointing
+### Estimate head pose and gaze
 
 <p>
 <b>Head Pose</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/headpose/">docs</a><br>
@@ -150,7 +160,7 @@ Runs on CPU, Apple Silicon and CUDA. Weights download on first use.
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/gaze.jpg" width="100%">
 </p>
 
-### Read a face
+### Estimate facial attributes
 
 <p>
 <b>Age and Sex</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/attributes/">docs</a><br>
@@ -168,7 +178,7 @@ Runs on CPU, Apple Silicon and CUDA. Weights download on first use.
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states_alt.jpg" width="100%">
 </p>
 
-### Tell a real face from a replay
+### Check for signs of a replay
 
 <p>
 <b>Anti-Spoofing</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/spoofing/">docs</a><br>

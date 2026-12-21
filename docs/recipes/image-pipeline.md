@@ -1,6 +1,8 @@
 # Image Pipeline
 
-A complete pipeline for processing images with detection, recognition, and attribute analysis.
+Use `photo.jpg` for the analysis examples and `input.jpg` for the visualization.
+The full pipeline checks the box before running gaze, head pose and parsing models. If that crop is empty,
+it omits these fields. The JSON example writes `null` for missing angles.
 
 ---
 
@@ -22,6 +24,8 @@ def process_image(image_path):
     """Process a single image through the full pipeline."""
     # Load image
     image = cv2.imread(image_path)
+    if image is None:
+        raise ValueError(f"Could not read {image_path}")
 
     # Step 1: Detect faces
     faces = detector.detect(image)
@@ -83,12 +87,14 @@ analyzer = FaceAnalyzer(
 
 # Process image
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = analyzer.analyze(image)
 
 # Access enriched Face objects
 for face in faces:
     print(f"Confidence: {face.confidence:.2f}")
-    print(f"Embedding: {face.embedding.shape}")
+    print("Embedding shape:", face.embedding.shape if face.embedding is not None else None)
     print(f"Age: {face.age}, Gender: {face.sex}")
 ```
 
@@ -96,7 +102,7 @@ for face in faces:
 
 ## Full Analysis Pipeline
 
-Complete pipeline with all modules:
+This example combines the models below. The gaze, pose and parsing steps require a nonempty crop.
 
 ```python
 import cv2
@@ -109,7 +115,6 @@ from uniface.landmark import Landmark106
 from uniface.recognition import ArcFace
 from uniface.parsing import BiSeNet
 from uniface.spoofing import MiniFASNet
-from uniface.draw import draw_detections, draw_gaze, draw_head_pose
 
 class FaceAnalysisPipeline:
     def __init__(self):
@@ -158,21 +163,18 @@ class FaceAnalysisPipeline:
 
             # Gaze estimation
             x1, y1, x2, y2 = map(int, face.bbox)
-            face_crop = image[y1:y2, x1:x2]
-            if face_crop.size > 0:
+            h, w = image.shape[:2]
+            x1, y1 = max(0, x1), max(0, y1)
+            x2, y2 = min(w, x2), min(h, y2)
+            if x2 > x1 and y2 > y1:
+                face_crop = image[y1:y2, x1:x2]
                 gaze_result = self.gaze.estimate(face_crop)
                 result['gaze_pitch'] = gaze_result.pitch
                 result['gaze_yaw'] = gaze_result.yaw
-
-            # Head pose estimation
-            if face_crop.size > 0:
                 hp_result = self.head_pose.estimate(face_crop)
                 result['head_pitch'] = hp_result.pitch
                 result['head_yaw'] = hp_result.yaw
                 result['head_roll'] = hp_result.roll
-
-            # Face parsing
-            if face_crop.size > 0:
                 result['parsing_mask'] = self.parser.parse(face_crop)
 
             # Anti-spoofing
@@ -186,14 +188,19 @@ class FaceAnalysisPipeline:
 
 # Usage
 pipeline = FaceAnalysisPipeline()
-results = pipeline.analyze(cv2.imread("photo.jpg"))
+image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
+results = pipeline.analyze(image)
 
 for i, r in enumerate(results):
     print(f"\nFace {i+1}:")
     print(f"  Gender: {r['gender']}, Age: {r['age']}")
     print(f"  Race: {r['race']}, Age Group: {r['age_group']}")
-    print(f"  Gaze: pitch={np.degrees(r['gaze_pitch']):.1f}°")
-    print(f"  Head Pose: P={r['head_pitch']:.1f}° Y={r['head_yaw']:.1f}° R={r['head_roll']:.1f}°")
+    if 'gaze_pitch' in r:
+        print(f"  Gaze: pitch={np.degrees(r['gaze_pitch']):.1f}°")
+    if 'head_pitch' in r:
+        print(f"  Head Pose: P={r['head_pitch']:.1f}° Y={r['head_yaw']:.1f}° R={r['head_roll']:.1f}°")
     print(f"  Real: {r['is_real']} ({r['spoof_confidence']:.1%})")
 ```
 
@@ -207,7 +214,7 @@ import numpy as np
 from uniface.attribute import AgeGender
 from uniface.detection import RetinaFace
 from uniface.gaze import MobileGaze
-from uniface.draw import draw_detections, draw_gaze
+from uniface.draw import draw_gaze
 
 def visualize_analysis(image_path, output_path):
     """Create annotated visualization of face analysis."""
@@ -216,6 +223,8 @@ def visualize_analysis(image_path, output_path):
     gaze = MobileGaze()
 
     image = cv2.imread(image_path)
+    if image is None:
+        raise ValueError(f"Could not read {image_path}")
     faces = detector.detect(image)
 
     # Draw on a copy: the models must read the untouched image,
@@ -235,10 +244,14 @@ def visualize_analysis(image_path, output_path):
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
 
         # Gaze
+        h, w = image.shape[:2]
+        x1, y1 = max(0, x1), max(0, y1)
+        x2, y2 = min(w, x2), min(h, y2)
+        if x2 <= x1 or y2 <= y1:
+            continue
         face_crop = image[y1:y2, x1:x2]
-        if face_crop.size > 0:
-            gaze_result = gaze.estimate(face_crop)
-            draw_gaze(canvas, face.bbox, gaze_result.pitch, gaze_result.yaw, landmarks=face.landmarks)
+        gaze_result = gaze.estimate(face_crop)
+        draw_gaze(canvas, face.bbox, gaze_result.pitch, gaze_result.yaw, landmarks=face.landmarks)
 
         # Confidence
         conf_label = f"{face.confidence:.0%}"
@@ -256,7 +269,7 @@ visualize_analysis("input.jpg", "output.jpg")
 
 ## JSON Output
 
-Export results to JSON:
+Run this after the full analysis example to export selected fields as JSON.
 
 ```python
 import json
@@ -270,7 +283,7 @@ def results_to_json(results):
         item = {
             'bbox': r['bbox'].tolist(),
             'confidence': float(r['confidence']),
-            'age': int(r['age']) if r.get('age') else None,
+            'age': int(r['age']) if r.get('age') is not None else None,
             'gender': r.get('gender'),
             'race': r.get('race'),
             'is_real': r.get('is_real'),
@@ -289,7 +302,6 @@ def results_to_json(results):
     return output
 
 # Usage
-results = pipeline.analyze(image)
 json_data = results_to_json(results)
 
 with open('results.json', 'w') as f:

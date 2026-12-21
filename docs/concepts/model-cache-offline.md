@@ -12,10 +12,10 @@ Models are downloaded on first use:
 from uniface.detection import RetinaFace
 
 # First run: downloads model to cache
-detector = RetinaFace()  # ~12 MB download
+detector = RetinaFace()
 
 # Subsequent runs: loads from cache
-detector = RetinaFace()  # Instant
+detector = RetinaFace()
 ```
 
 Weights come from GitHub Releases, with a [Hugging Face mirror](https://huggingface.co/yakhyo/uniface-weights)
@@ -107,7 +107,7 @@ Or use the CLI tool from a clone of the repository (`tools/` is not part of the 
 python tools/download_model.py --model-type retinaface
 ```
 
-Run without arguments, it downloads every model in the registry, about 3.5 GB in total.
+With no arguments, the tool downloads the entire registry. The 71 files in [UniFace 4.6.2](https://github.com/yakhyo/uniface/blob/ef0f6f61e7ac2c464f788346ed37444c9263c56a/uniface/constants.py) total about 3.89 GB (3.62 GiB).
 `python tools/download_model.py --help` lists the family names.
 
 ---
@@ -167,74 +167,33 @@ expected = MODEL_REGISTRY[RetinaFaceWeights.MNET_V2].sha256
 print(f"Expected SHA256: {expected}")
 ```
 
-If a model fails verification, it's re-downloaded automatically. The same checksum is enforced
-whichever source served the file, so a corrupted or stale mirror falls through to the other
-source instead of being cached.
-
----
+[The downloader](https://github.com/yakhyo/uniface/blob/main/uniface/model_store.py) removes cached files
+that fail verification and retries the download. If GitHub fails, including a checksum mismatch, it tries the
+Hugging Face mirror with the same expected hash. If both sources fail, it raises `ConnectionError`.
 
 ## Available Models
 
-A selection of common models. The [Model Zoo](../models.md) lists every model with its size.
-
-### Detection Models
-
-| Model | Size | Download |
-|-------|------|----------|
-| RetinaFace MNET_025 | 1.7 MB | ✅ |
-| RetinaFace MNET_V2 | 12 MB | ✅ |
-| RetinaFace RESNET34 | 84 MB | ✅ |
-| SCRFD 500M | 2.5 MB | ✅ |
-| SCRFD 2.5G | 3.3 MB | ✅ |
-| SCRFD 10G | 17 MB | ✅ |
-| YOLOv5n-Face | 11 MB | ✅ |
-| YOLOv5s-Face | 28 MB | ✅ |
-| YOLOv5m-Face | 82 MB | ✅ |
-| YOLOv8-Lite-S | 7.4 MB | ✅ |
-| YOLOv8n-Face | 12 MB | ✅ |
-
-### Recognition Models
-
-| Model | Size | Download |
-|-------|------|----------|
-| ArcFace MNET | 13 MB | ✅ |
-| ArcFace RESNET | 166 MB | ✅ |
-| MobileFace MNET_V2 | 8.7 MB | ✅ |
-| SphereFace SPHERE20 | 93 MB | ✅ |
-
-### Other Models
-
-| Model | Size | Download |
-|-------|------|----------|
-| Landmark106 | 4.8 MB | ✅ |
-| PIPNet WFLW-98 | 47 MB | ✅ |
-| PIPNet 300W+CelebA-68 | 46 MB | ✅ |
-| AgeGender | 1.3 MB | ✅ |
-| FairFace | 81 MB | ✅ |
-| Gaze ResNet34 | 82 MB | ✅ |
-| BiSeNet ResNet18 | 51 MB | ✅ |
-| MiniFASNet V2 | 1.7 MB | ✅ |
-
----
+See the [Model Zoo](../models.md) for file sizes and default weights.
 
 ## Clear Cache
 
-Find and remove cached models:
+Inspect the configured directory first. The example below prints the path of the default
+RetinaFace file without deleting it.
 
 ```python
-from uniface.model_store import get_cache_dir
-print(get_cache_dir())  # shows the active cache path
+from pathlib import Path
+from uniface import get_cache_dir
+from uniface.constants import RetinaFaceWeights
+
+cache = Path(get_cache_dir())
+print(cache / f"{RetinaFaceWeights.MNET_V2.value}.onnx")
 ```
 
-```bash
-# Remove all cached models
-rm -rf ~/.uniface/models/
+To clear a single model, delete its file. To clear the whole cache, delete the directory that
+`get_cache_dir()` returns, after checking that it holds only UniFace weights. That path follows
+`UNIFACE_CACHE_DIR`, so it also finds a custom cache. Keep a copy if you plan to work offline.
 
-# Remove specific model
-rm ~/.uniface/models/retinaface_mnet_v2.onnx
-```
-
-Models will be re-downloaded on next use.
+UniFace downloads missing weights the next time you use the model.
 
 ---
 
@@ -267,7 +226,7 @@ detector = RetinaFace()  # Uses custom cache
 export UNIFACE_CACHE_DIR=/path/to/custom/cache
 ```
 
-All three methods set the same `UNIFACE_CACHE_DIR` environment variable under the hood. `get_cache_dir()` always returns the resolved path.
+All three methods set the same `UNIFACE_CACHE_DIR` environment variable under the hood. `get_cache_dir()` expands `~`. A relative path stays relative.
 
 ---
 

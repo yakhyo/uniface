@@ -17,51 +17,53 @@ hero:
 
 groups:
   - title: Find faces
-    details: Locate every face, its landmarks, and a stable ID across video frames.
+    details: Detect faces, locate landmarks and track detections across video frames.
     image: /assets/home/detection.webp
     alt: Detection boxes and confidence scores on nine people around a meeting table
     links:
-      - { text: Detection, link: /modules/detection }
-      - { text: Landmarks, link: /modules/landmarks }
-      - { text: Tracking, link: /modules/tracking }
+      - { text: Detection, link: /modules/detection.html }
+      - { text: Landmarks, link: /modules/landmarks.html }
+      - { text: Tracking, link: /modules/tracking.html }
   - title: Identify
-    details: Embed a face, check that it is live and sharp, and search many identities.
+    details: Extract embeddings, estimate image quality, check for spoofing and search a face index.
     image: /assets/home/recognition.webp
     alt: One of three friends matched to an enrolled photo, the other two marked unknown
     links:
-      - { text: Recognition, link: /modules/recognition }
-      - { text: Anti-spoofing, link: /modules/spoofing }
-      - { text: Face quality, link: /modules/quality }
-      - { text: Vector store, link: /modules/stores }
-  - title: Read the face
+      - { text: Recognition, link: /modules/recognition.html }
+      - { text: Anti-spoofing, link: /modules/spoofing.html }
+      - { text: Face quality, link: /modules/quality.html }
+      - { text: Vector store, link: /modules/stores.html }
+  - title: Estimate attributes
     details: Age, gender, race, emotion and face states, plus gaze and head pose.
     image: /assets/home/attributes.webp
     alt: Emotion, gender and age range shown under two smiling faces
     links:
-      - { text: Attributes, link: /modules/attributes }
-      - { text: Gaze, link: /modules/gaze }
-      - { text: Head pose, link: /modules/headpose }
+      - { text: Attributes, link: /modules/attributes.html }
+      - { text: Gaze, link: /modules/gaze.html }
+      - { text: Head pose, link: /modules/headpose.html }
   - title: Segment
-    details: Label 19 facial regions, mask the face, or cut out the portrait.
+    details: Assign one of 19 labels to each pixel, mask the face, or cut out the portrait.
     image: /assets/home/parsing.webp
     alt: Hair, brows, eyes, nose and lips colored by face parsing
     links:
-      - { text: Face parsing, link: /modules/parsing }
-      - { text: Matting, link: /modules/matting }
+      - { text: Face parsing, link: /modules/parsing.html }
+      - { text: Matting, link: /modules/matting.html }
   - title: Protect
-    details: Anonymize faces with five blur methods, from Gaussian to pixelate.
+    details: Obscure detected faces with blur, pixelation or a solid color.
     image: /assets/home/privacy.webp
     alt: Pixelated faces on people walking down a city street
     links:
-      - { text: Privacy, link: /modules/privacy }
+      - { text: Privacy, link: /modules/privacy.html }
 ---
 
 <div class="home-section home-code">
 <div class="home-code-text">
 
-## From a photo to every face in it
+## Analyze a photo
 
-`FaceAnalyzer` runs detection, alignment and recognition in one call. Pass attribute models as `predictors=` and their fields appear on every face. Each model downloads on first use and is checked against its SHA256.
+Save a photo as `photo.jpg`. By default, `FaceAnalyzer` detects faces and extracts embeddings.
+Pass `FairFace()` in `predictors` to estimate additional attributes. If prediction fails, those fields may remain `None`.
+UniFace downloads missing weights on first use and verifies their SHA-256 checksums.
 
 [Read the quickstart](/quickstart)
 
@@ -71,17 +73,22 @@ groups:
 import cv2
 from uniface import FaceAnalyzer, FairFace
 
-analyzer = FaceAnalyzer(predictors=[FairFace()])
+image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 
-for face in analyzer.analyze(cv2.imread("photo.jpg")):
-    print(face.bbox, face.sex, face.age_group)
+analyzer = FaceAnalyzer(predictors=[FairFace()])
+faces = analyzer.analyze(image)
+for face in faces:
+    shape = face.embedding.shape if face.embedding is not None else None
+    print(face.bbox, face.sex, face.age_group, shape)
 ```
 
 </div>
 
 <div class="home-section">
 
-## Thirteen tasks in one package
+## What UniFace can do
 
 <FeatureGroups />
 

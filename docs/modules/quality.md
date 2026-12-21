@@ -1,8 +1,7 @@
 # Face Image Quality Assessment
 
-Face image quality assessment predicts a single scalar score from an aligned face crop. Higher score = better quality (sharpness, frontalness, illumination, low occlusion). Use the score to filter or rank faces before recognition.
-
-UniFace ships [eDifFIQA](https://github.com/yakhyo/face-image-quality-assessment), which ranks first on the NIST [FATE-Quality](https://pages.nist.gov/frvt/html/frvt_quality.html) Kiosk-to-Entry track with the L variant.
+[eDifFIQA](https://github.com/yakhyo/face-image-quality-assessment) assigns a scalar quality score to
+an aligned face crop. Use the score to rank crops from the same model before recognition.
 
 <figure>
   <img src="@figures/quality.jpg" alt="Face quality ranking">
@@ -13,14 +12,8 @@ UniFace ships [eDifFIQA](https://github.com/yakhyo/face-image-quality-assessment
 
 ## Available Models
 
-| Variant | Backbone | Params | Size |
-|---------|----------|--------|------|
-| eDifFIQA-T <Badge type="tip" text="default" /> | MobileFaceNet | 1.7M | 6.6 MB |
-| eDifFIQA-S | IResNet-18 | 24.6M | 93.7 MB |
-| eDifFIQA-M | IResNet-50 | 44.1M | 168.3 MB |
-| eDifFIQA-L | IResNet-100 | 65.7M | 250.6 MB |
-
-All variants take an aligned 112x112 face crop and output a scalar score in roughly [0, 1].
+`EDifFIQA()` defaults to `EDifFIQAWeights.T`. See the
+[Model Zoo](../models.md#ediffiqa-family) for the four backbones and file sizes.
 
 ---
 
@@ -31,12 +24,12 @@ import cv2
 from uniface.detection import SCRFD
 from uniface.quality import EDifFIQA
 
-# Lower SCRFD's confidence threshold so quality scoring sees every plausible
-# face — including the low-confidence ones that quality scoring is meant to flag.
 detector = SCRFD(confidence_threshold=0.3)
 quality = EDifFIQA()
 
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 faces = detector.detect(image)
 
 for face in faces:
@@ -50,9 +43,8 @@ for face in faces:
 result = quality.score_aligned(aligned_face)
 ```
 
-::: tip Detector threshold
-SCRFD's default `confidence_threshold` is 0.5, which can miss tightly-cropped or partial faces — exactly the cases you want quality scoring to surface. Drop it to ~0.3 for quality use cases.
-:::
+The example uses a detection cutoff of 0.3. Lowering SCRFD's default of 0.5 passes more candidates
+to the quality model and can also admit false detections.
 
 ---
 
@@ -65,15 +57,9 @@ result = quality.predict(image, face.landmarks)
 result.score   # float, higher = better
 ```
 
-Scores are roughly in `[0, 1]` but eDifFIQA is **not** a calibrated probability — the absolute number is only meaningful relative to other faces from the same model. As a rough guide from the upstream demo (eDifFIQA-T):
-
-| Score | Typical face |
-|-------|--------------|
-| ≥ 0.7 | Sharp, frontal, well-lit |
-| 0.4 – 0.7 | Acceptable (some blur / off-angle / low-res) |
-| < 0.4 | Heavy blur, occlusion, or severe degradation |
-
-Calibrate your own threshold on a held-out set rather than reusing these bands verbatim.
+Higher scores indicate higher predicted quality. The score is not a calibrated probability.
+To select a cutoff, measure how filtering affects recognition and the number of rejected images
+on held-out data.
 
 ---
 
@@ -83,10 +69,10 @@ Calibrate your own threshold on a held-out set rather than reusing these bands v
 from uniface.quality import EDifFIQA
 from uniface.constants import EDifFIQAWeights
 
-# Default (T, smallest, recommended for real-time)
+# Default (T)
 quality = EDifFIQA()
 
-# More accurate variants
+# Other backbones
 quality = EDifFIQA(model_name=EDifFIQAWeights.S)
 quality = EDifFIQA(model_name=EDifFIQAWeights.M)
 quality = EDifFIQA(model_name=EDifFIQAWeights.L)
@@ -106,7 +92,9 @@ for face in faces:
 cv2.imwrite("quality_output.jpg", image)
 ```
 
-The label is color-coded by score: red (< 0.3), orange (0.3-0.6), green (>= 0.6). Adjust with `low_threshold` and `high_threshold` kwargs.
+The default drawing thresholds use red for `score < 0.3`, orange for `0.3 <= score < 0.6` and green
+for `score >= 0.6`. Set `low_threshold` and `high_threshold` to change the colors.
+These defaults affect visualization only.
 
 ---
 
@@ -134,6 +122,8 @@ for face in detector.detect(image):
 
 ### Rank Faces in a Video
 
+Using the models above, pass an iterable of BGR images as `frames`. The loop considers all detections in the clip.
+
 ```python
 best = (None, -1.0)  # (frame_idx, score)
 
@@ -143,12 +133,13 @@ for idx, frame in enumerate(frames):
         if score > best[1]:
             best = (idx, score)
 
-print(f"Best frame: {best[0]} (quality {best[1]:.4f})")
+if best[0] is not None:
+    print(f"Best frame: {best[0]} (quality {best[1]:.4f})")
 ```
 
 ### Best-of-N Enrollment
 
-Pick the sharpest frame from a short capture for face enrollment:
+Pick the highest-scoring face from a short capture for face enrollment:
 
 ```python
 def best_face_from_capture(frames, detector, quality):

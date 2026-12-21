@@ -135,3 +135,6 @@ jobs:
       - name: Build docs
         working-directory: docs
         run: npm run build
+
+      - name: Check generated page anchors and README links
+        run: python3 tools/check_docs_links.py

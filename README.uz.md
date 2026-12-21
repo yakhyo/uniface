@@ -11,12 +11,10 @@
   <a href="https://github.com/yakhyo/uniface/blob/main/README.md">English</a> · <a href="https://github.com/yakhyo/uniface/blob/main/README.zh-CN.md">简体中文</a> · <a href="https://github.com/yakhyo/uniface/blob/main/README.ko.md">한국어</a> · <b>Oʻzbekcha</b>
 </p>
 
-<p align="center"><sub>Bu sahifa <a href="https://github.com/yakhyo/uniface/blob/main/README.md">inglizcha README</a> faylining oʻzbekcha tarjimasidir. Havolalardagi hujjatlar asosan ingliz tilida. Tarjimani yangilashda inglizcha nusxa bilan mosligini saqlang.</sub></p>
-
 <div align="center">
 
 [![PyPI Version](https://img.shields.io/pypi/v/uniface.svg?label=Version)](https://pypi.org/project/uniface/)
-[![Python Version](https://img.shields.io/badge/Python-3.11%2B-blue)](https://www.python.org/)
+[![Python Version](https://img.shields.io/badge/Python-3.11%E2%80%933.14-blue)](https://www.python.org/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 [![GitHub Build Status](https://github.com/yakhyo/uniface/actions/workflows/ci.yml/badge.svg)](https://github.com/yakhyo/uniface/actions)
 [![PyPI Downloads](https://static.pepy.tech/personalized-badge/uniface?period=total&units=INTERNATIONAL_SYSTEM&left_color=GRAY&right_color=BLUE&left_text=Downloads)](https://pepy.tech/projects/uniface)
@@ -26,8 +24,8 @@
 </div>
 
 <p align="center">
-  UniFace ishlab chiqarish muhitida foydalanishga tayyor, yengil Python kutubxonasi. U yuzlarni aniqlash, tanib olish,<br>
-  kuzatish, tayanch nuqtalar, yuz toʻri, yuz qismlarini segmentlash, nigoh, atributlar, soxta yuzni aniqlash va boshqalarni qoʻllab-quvvatlaydi.
+  UniFace — yuzlarni aniqlash, tanib olish va kuzatish uchun Python kutubxonasi.<br>
+  Shuningdek, yuzning tayanch nuqtalari, toʻri, segmentlari, nigoh yoʻnalishi va atributlarini aniqlaydi hamda soxta yuzlarni tekshiradi.
 </p>
 
 <p align="center">
@@ -43,34 +41,47 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/uniface_hero.avif" width="100%" alt="UniFace videoda yuzni aniqlash, nuqtalar, yuz to'ri, kuzatish, tanish, atributlar, bosh holati, yuzni qismlarga ajratish va anonimlashtirishni bajarmoqda">
   <br>
-  <sub>O'n beshta vazifadan to'qqiztasi, bitta kutubxonada. Videodagi barcha belgilar UniFace tomonidan kadrma-kadr chizilgan.</sub>
+  <sub>Videodagi barcha belgilar UniFace tomonidan kadrma-kadr chizilgan.</sub>
 </p>
+
+Muhitingizga mos bitta buyruqni tanlang.
 
 ```bash
 pip install "uniface[cpu]"          # CPU va Apple Silicon
+```
+
+```bash
 pip install "uniface[gpu]"          # NVIDIA CUDA
-pip install --pre "uniface[cpu]"    # eng soʻnggi dastlabki reliz
 ```
 
 ### Birinchi skript
 
-`FaceAnalyzer` bitta chaqiruvda yuzni aniqlash, tekislash va tanib olishni bajaradi. Atribut modellarini alohida qoʻshish kerak.
+Suratni ishchi papkaga `photo.jpg` nomi bilan saqlang. `FaceAnalyzer` odatda yuzlarni RetinaFace yordamida
+aniqlaydi va EdgeFace yordamida har bir yuz uchun xususiyatlar vektorini hisoblaydi. Bu misolda yuz
+atributlarini baholash uchun FairFace ham qoʻshilgan.
 
 ```python
 import cv2
 from uniface import FaceAnalyzer, FairFace
 
-analyzer = FaceAnalyzer(predictors=[FairFace()])
+image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 
-for face in analyzer.analyze(cv2.imread("photo.jpg")):
-    print(face.bbox, face.sex, face.age_group, face.embedding.shape)
+analyzer = FaceAnalyzer(predictors=[FairFace()])
+faces = analyzer.analyze(image)
+for face in faces:
+    shape = face.embedding.shape if face.embedding is not None else None
+    print(face.bbox, face.sex, face.age_group, shape)
 ```
 
-`bbox`, `confidence` va `landmarks` har doim toʻldiriladi, `embedding` esa tanib olish modeli ishlaganda (standart holat) toʻldiriladi. Yosh, jins, irq, hissiyot
-va yuz holatlari tegishli bashorat modelini uzatmaguningizcha `None` boʻlib qoladi.
+Har bir aniqlangan yuz uchun `bbox`, `confidence` va `landmarks` beriladi. Yuz topilmasa, `faces` boʻsh roʻyxat boʻladi.
+Standart vektorning shakli `(512,)`. Tanib olish oʻchirilsa, detektor yuzni tekislash uchun zarur nuqtalarni bermasa
+yoki vektorni hisoblashda xato yuz bersa, `embedding` qiymati `None` boʻlishi mumkin. Atributni baholashda
+xato yuz bersa, uning qiymati ham `None` boʻlib qolishi mumkin.
 
 <details>
-<summary><b>Barcha oʻn beshta vazifa va ularni bajaradigan modellar</b></summary>
+<summary><b>UniFace imkoniyatlari va modellari</b></summary>
 
 <br>
 
@@ -89,7 +100,7 @@ va yuz holatlari tegishli bashorat modelini uzatmaguningizcha `None` boʻlib qol
 | Yuz holatlari | FaceAttribNet: koʻz holati, koʻzoynak, quyosh koʻzoynagi, niqob |
 | Yuz tasviri sifati | eDifFIQA (T / S / M / L) |
 | Soxta yuzlardan himoya | MiniFASNet yordamida tiriklikni tekshirish |
-| Anonimlashtirish | 5 xil xiralashtirish usuli |
+| Anonimlashtirish | Aniqlangan yuzlarni yashirishning 5 usuli |
 | Vektorlar ombori | FAISS asosida embedding vektorlarini qidirish |
 
 CPU, Apple Silicon va CUDA da ishlaydi. Model vaznlari birinchi foydalanishda yuklab olinadi.
@@ -169,7 +180,7 @@ CPU, Apple Silicon va CUDA da ishlaydi. Model vaznlari birinchi foydalanishda yu
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/face_states_alt.jpg" width="100%">
 </p>
 
-### Haqiqiy yuzni qayta namoyish etilgan tasvirdan farqlash
+### Qayta namoyish belgilarini tekshirish
 
 <p>
 <b>Soxta yuzlardan himoya</b> &nbsp;·&nbsp; <a href="https://yakhyo.github.io/uniface/modules/spoofing/">hujjatlar</a><br>

@@ -1,23 +1,22 @@
 # Installation
 
-This guide covers all installation options for UniFace.
+Choose a runtime package for your environment and check that the expected providers are available.
 
 ---
 
 ## Requirements
 
-- **Python**: 3.11 – 3.14
+- [Python 3.11–3.14](https://github.com/yakhyo/uniface/blob/main/pyproject.toml)
 - **Operating Systems**: macOS, Linux, Windows
 
 ---
 
 ## Why Two Extras?
 
-`onnxruntime` (CPU) and `onnxruntime-gpu` (CUDA) both own the same Python namespace.
-Installing both at the same time causes file conflicts and silent provider mismatches.
-UniFace exposes them as separate, mutually exclusive extras so you install exactly one.
-
----
+Choose one extra in a clean environment. `cpu` installs `onnxruntime` and `gpu` installs
+`onnxruntime-gpu`. Both packages provide the `onnxruntime` module.
+[UniFace's package metadata](https://github.com/yakhyo/uniface/blob/main/pyproject.toml)
+defines separate dependency lists. Do not combine the two commands.
 
 ## Quick Install
 
@@ -34,28 +33,10 @@ pip install "uniface[gpu]"
 
 ## Platform-Specific Installation
 
-### macOS (Apple Silicon - M1/M2/M3/M4)
+### macOS (Apple Silicon)
 
-The `[cpu]` extra pulls in the standard `onnxruntime` package, which has native ARM64 support
-built in since version 1.13. No additional setup is needed for CoreML acceleration.
-
-```bash
-pip install "uniface[cpu]"
-```
-
-::: tip Native Performance
-`onnxruntime` 1.13+ includes ARM64 optimizations out of the box.
-UniFace automatically detects and enables `CoreMLExecutionProvider` on Apple Silicon.
-:::
-
-Verify ARM64 installation:
-
-```bash
-python -c "import platform; print(platform.machine())"
-# Should show: arm64
-```
-
----
+Install `uniface[cpu]`. UniFace requests CoreML when ONNX Runtime lists it.
+SCRFD uses the CPU on macOS. See [provider selection](concepts/execution-providers.md).
 
 ### Linux/Windows with NVIDIA GPU
 
@@ -63,19 +44,11 @@ python -c "import platform; print(platform.machine())"
 pip install "uniface[gpu]"
 ```
 
-This installs `onnxruntime-gpu`, which includes both `CUDAExecutionProvider` and
-`CPUExecutionProvider` — no separate CPU package is needed.
-
-**Requirements:**
-
-- NVIDIA driver compatible with your CUDA version
-- CUDA 13.x and cuDNN 9.x for the current `onnxruntime-gpu` from PyPI (1.27 and newer)
-- An older CUDA 12.x setup needs a matching older `onnxruntime-gpu`
-
-::: info CUDA Compatibility
-See the [ONNX Runtime GPU compatibility matrix](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html)
-for matching CUDA and cuDNN versions.
-:::
+Match the ONNX Runtime build to the installed driver, CUDA and cuDNN versions.
+Check the [CUDA compatibility and installation tables](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html)
+for your release. From version 1.27, the default `onnxruntime-gpu` package on PyPI is built with CUDA 13.0
+and needs CUDA 13.x and cuDNN 9.x. The separate CUDA 12 packages for those releases need CUDA 12.8 or newer.
+Run `nvidia-smi` to check that the NVIDIA driver sees the GPU.
 
 Verify GPU installation:
 
@@ -93,7 +66,7 @@ print("Available providers:", ort.get_available_providers())
 pip install "uniface[cpu]"
 ```
 
-Works on all platforms with automatic CPU fallback.
+To force CPU execution, pass `providers=["CPUExecutionProvider"]` when creating an ONNX model.
 
 ---
 
@@ -106,10 +79,9 @@ git clone https://github.com/yakhyo/uniface.git
 cd uniface
 
 pip install -e ".[cpu]"   # CPU / Apple Silicon
-pip install -e ".[gpu]"   # NVIDIA GPU
 ```
 
-With development dependencies:
+For NVIDIA CUDA, replace `cpu` with `gpu` in the install command. For CPU development, use the following command.
 
 ```bash
 pip install -e ".[cpu,dev]"
@@ -119,16 +91,33 @@ pip install -e ".[cpu,dev]"
 
 ## FAISS Vector Store
 
-For fast multi-identity face search using a FAISS vector store:
+Install FAISS to use the [vector store](modules/stores.md).
 
 ```bash
-pip install faiss-cpu   # CPU
-pip install faiss-gpu   # NVIDIA GPU (CUDA)
+pip install faiss-cpu
 ```
 
-See the [Stores module](modules/stores.md) for usage.
+[UniFace's store](https://github.com/yakhyo/uniface/tree/main/uniface/stores) creates a FAISS
+`IndexFlatIP`. Selecting a CUDA execution provider for ONNX models does not change that index.
 
----
+## Emotion and PyTorch
+
+[Emotion](https://github.com/yakhyo/uniface/blob/main/uniface/attribute/emotion.py#L95) loads TorchScript
+weights with [`torch.jit.load`](https://docs.pytorch.org/docs/2.8/generated/torch.jit.load.html).
+Check that your PyTorch build provides this function.
+
+```bash
+python -c "import torch; print(torch.__version__, callable(getattr(torch.jit, 'load', None)))"
+```
+
+The [demo](https://github.com/yakhyo/uniface/blob/main/tools/demo/build_demos.py) ran with `torch==2.8.0`
+on macOS with Python 3.13.5. In the same environment, `torch==2.16.0` lacked this function.
+`torch==2.8.0` has no wheel for Python 3.14. On Python 3.11 to 3.13, run `pip install "torch==2.8.0"`
+to reproduce the tested setup. If you also need torchvision, install the matching pair with
+`pip install "torch==2.8.0" "torchvision==0.23.0"`, so pip does not upgrade torch.
+PyTorch 2.15 still provides `torch.jit.load`, but it
+[warns](https://github.com/pytorch/pytorch/blob/v2.15.0/torch/jit/_serialization.py#L168-L180)
+that the function is not supported on Python 3.14 and later.
 
 ## Dependencies
 
@@ -138,7 +127,7 @@ UniFace has minimal core dependencies:
 |---------|---------|
 | `numpy` | Array operations |
 | `opencv-python` | Image processing |
-| `scipy` | Signal processing |
+| `scipy` | ByteTrack assignment and Kalman filtering |
 | `requests` | Model download |
 | `tqdm` | Progress bars |
 
@@ -153,9 +142,9 @@ UniFace has minimal core dependencies:
 
 | Package | Install | Purpose |
 |---------|---------|---------|
-| `faiss-cpu` / `faiss-gpu` | `pip install faiss-cpu` | FAISS vector store |
-| `torch` | `pip install torch` | Emotion model (TorchScript) |
-| `torchvision` | `pip install torchvision` | Faster NMS for YOLO detectors, when constructed with `nms_mode='torchvision'` |
+| `faiss-cpu` | `pip install faiss-cpu` | FAISS vector store |
+| `torch` | [TorchScript requirements](#emotion-and-pytorch) | Emotion model (TorchScript) |
+| `torchvision` | `pip install torchvision`, or the [pinned pair](#emotion-and-pytorch) with Emotion | Optional NMS backend for YOLO detectors, when constructed with `nms_mode='torchvision'` |
 
 ---
 
@@ -173,6 +162,7 @@ print(f"Available providers: {ort.get_available_providers()}")
 
 # Quick test
 from uniface.detection import RetinaFace
+from uniface.parsing import BiSeNet, SegFormer, XSeg
 detector = RetinaFace()
 print("Installation successful!")
 ```
@@ -198,21 +188,12 @@ pip install "uniface[gpu]"   # install the one you want
 
 ## Pre-release Versions
 
-UniFace ships release candidates and betas to PyPI ahead of stable releases (versions like `4.0.0rc1`, `4.0.0b1`, `4.0.0a1`). These let you try upcoming features before they're finalized.
-
-`pip install "uniface[cpu]"` always installs the latest **stable** release. To opt in to pre-releases:
+To include pre-releases when upgrading, use [pip's `--pre` option](https://pip.pypa.io/en/stable/cli/pip_install/#pre-release-versions).
+A stable release may still be selected.
 
 ```bash
-# Latest pre-release (if newer than latest stable)
-pip install "uniface[cpu]" --pre
-
-# A specific pre-release
-pip install "uniface[cpu]==4.0.0rc1"
+pip install --upgrade --pre "uniface[cpu]"
 ```
-
-Pre-releases are not recommended for production — APIs may still change before the stable release.
-
----
 
 ## Troubleshooting
 
@@ -246,11 +227,11 @@ pip install "uniface[gpu]"   # or uniface[cpu]
 
 ### Import Errors
 
-Ensure you're using Python 3.11+:
+Check that Python is in the supported range of 3.11 through 3.14.
 
 ```bash
 python --version
-# Should show: Python 3.11.x or higher
+# Should show: Python 3.11.x through 3.14.x
 ```
 
 ---
@@ -272,20 +253,10 @@ print(f"Model downloaded to: {model_path}")
 
 ### CUDA Not Detected
 
-1. Verify CUDA installation:
-   ```bash
-   nvidia-smi
-   ```
-
-2. Check CUDA version compatibility with ONNX Runtime.
-
-3. Reinstall the GPU extra cleanly:
-   ```bash
-   pip uninstall onnxruntime onnxruntime-gpu -y
-   pip install "uniface[gpu]"
-   ```
-
----
+Check whether `onnxruntime.get_available_providers()` includes `CUDAExecutionProvider`.
+Run `nvidia-smi` to confirm that the driver sees the GPU.
+Verify the [runtime build and CUDA requirements](#linuxwindows-with-nvidia-gpu) and make sure
+you installed only one ONNX Runtime package in the interpreter running your application.
 
 ### Performance Issues on Mac
 
@@ -300,5 +271,5 @@ python -c "import platform; print(platform.machine())"
 
 ## Next Steps
 
-- [Quickstart Guide](quickstart.md) - Get started in 5 minutes
+- [Quickstart Guide](quickstart.md) - Analyze a photo
 - [Execution Providers](concepts/execution-providers.md) - Hardware acceleration setup

@@ -10,7 +10,7 @@ CLI utilities for testing and running UniFace features.
 | `track.py` | Face tracking on video with ByteTrack |
 | `analyze.py` | Complete face analysis (detection + recognition + attributes) |
 | `anonymize.py` | Face anonymization/blurring for privacy |
-| `emotion.py` | Emotion detection (7 classes), requires `pip install torch` |
+| `emotion.py` | Emotion detection (7 classes), requires [TorchScript support](../docs/installation.md#emotion-and-pytorch) |
 | `gaze.py` | Gaze direction estimation |
 | `headpose.py` | Head pose estimation (pitch, yaw, roll) |
 | `landmarks.py` | 106-point facial landmark detection |
@@ -37,7 +37,7 @@ CLI utilities for testing and running UniFace features.
 Most tools use a unified `--source` argument that accepts:
 - **Image path**: `--source photo.jpg`
 - **Video path**: `--source video.mp4`
-- **Camera ID**: `--source 0` (default webcam), `--source 1` (external camera)
+- **Camera ID**: `--source 0` (camera 0), `--source 1` (camera 1)
 
 ## Usage Examples
 
@@ -86,7 +86,7 @@ python tools/landmarks.py --source 0
 # Face mesh (468 / 478-point dense 3D)
 python tools/facemesh.py --source assets/source/mesh_face.jpg
 python tools/facemesh.py --source 0 --mode points
-python tools/facemesh.py --source assets/source/mesh_face.jpg --detector blazeface  # MediaPipe parity
+python tools/facemesh.py --source assets/source/mesh_face.jpg --detector blazeface  # six-keypoint detector
 python tools/facemesh.py --source 0 --model v2_478 --mode points        # with irises
 
 # FairFace attributes
@@ -132,7 +132,7 @@ python tools/teaser.py showcase --teasers teasers/ --kind all       # join tease
 
 # Download models
 python tools/download_model.py --model-type retinaface
-python tools/download_model.py  # every model, about 3.5 GB
+python tools/download_model.py  # every model, about 4.01 GB (3.73 GiB)
 ```
 
 ## Common Options
@@ -141,10 +141,25 @@ python tools/download_model.py  # every model, about 3.5 GB
 |--------|-------------|
 | `--source` | Input source: image/video path or camera ID (0, 1, ...) |
 | `--detector` | Choose detector, where the tool has the option. `detect.py` takes `retinaface`, `scrfd`, `centerface`, `blazeface`, `yolov5face` or `yolov8face`; most others take `retinaface` or `scrfd`. Check `--help` |
-| `--threshold` | Visualization confidence threshold (default: varies) |
 | `--save-dir` | Output directory (default: `outputs`) |
 
+### What `--threshold` controls
+
+| Tool | Default | Effect |
+| --- | --- | --- |
+| [detect.py](detect.py) | 0.25 | Draw detections with confidence at least the cutoff. The detector applies its own filter first. |
+| [attribute.py](attribute.py), [fairface.py](fairface.py), [emotion.py](emotion.py) | 0.6 | Display predictions for faces with detection confidence at least the cutoff. |
+| [recognize.py](recognize.py) | 0.35 | Accept a pair when similarity exceeds the cutoff. |
+| [search.py](search.py), [faiss_search.py run](faiss_search.py) | 0.4 | Accept a search match when similarity exceeds the cutoff. |
+| [facestate.py](facestate.py) | 0.5 | Include each attribute whose probability exceeds the cutoff. |
+| [track.py](track.py) | 0.5 | Set `BYTETracker.track_thresh`. The detector uses `min(threshold, 0.1)` to retain candidates for the second pass. |
+
+With `--detector yolov5face`, `detect.py` selects `YOLOV5M` unless you set `--model`.
+The [Python constructor](../uniface/detection/yolov5.py) defaults to `YOLOV5S`.
+
 ## Supported Formats
+
+[The source helper](_common.py) recognizes these extensions.
 
 **Images:** `.jpg`, `.jpeg`, `.png`, `.bmp`, `.webp`, `.tiff`
 

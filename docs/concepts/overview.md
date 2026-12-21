@@ -1,8 +1,6 @@
 # Overview
 
-UniFace is designed as a modular, production-ready face analysis library. This page explains the architecture and design principles.
-
----
+Use individual models directly or combine detection, recognition and attribute prediction with `FaceAnalyzer`.
 
 ## Architecture
 
@@ -36,11 +34,9 @@ UniFace follows a modular architecture where each face analysis task is handled 
 
 ### 1. Cross-Platform Inference
 
-UniFace gives you consistent, hardware-accelerated face analysis across macOS, Linux, and Windows from a single API. The optimal hardware backend is selected automatically; models run on ONNX Runtime, and the Emotion model also needs PyTorch.
-
-- **Cross-platform**: Same models work on macOS, Linux, Windows
-- **Hardware acceleration**: Automatic selection of optimal provider
-- **Production-ready**: No Python-only dependencies for inference
+UniFace uses ONNX Runtime for most models. It requests CoreML and CUDA when available, in that order,
+then CPU. SCRFD uses CPU on macOS. [Emotion](../installation.md#emotion-and-pytorch) loads a TorchScript model.
+See [execution providers](execution-providers.md) for configuration.
 
 ### 2. Minimal Dependencies
 
@@ -72,9 +68,12 @@ detector = CenterFace()
 
 ### 4. Type Safety
 
-Full type hints throughout:
+The detector interface uses this return type.
 
 ```python
+import numpy as np
+from uniface import Face
+
 def detect(self, image: np.ndarray) -> list[Face]:
     ...
 ```
@@ -126,6 +125,8 @@ age_gender = AgeGender()
 
 # 2. Load image
 image = cv2.imread("photo.jpg")
+if image is None:
+    raise FileNotFoundError("photo.jpg")
 
 # 3. Detect faces
 faces = detector.detect(image)
@@ -145,7 +146,7 @@ for face in faces:
 
 ## FaceAnalyzer
 
-For convenience, `FaceAnalyzer` combines multiple modules:
+Use `image` from the preceding example. `FaceAnalyzer` runs the detector, recognizer and predictors together.
 
 ```python
 from uniface.analyzer import FaceAnalyzer
@@ -167,38 +168,31 @@ analyzer = FaceAnalyzer(
 faces = analyzer.analyze(image)
 for face in faces:
     print(f"Age: {face.age}, Gender: {face.sex}")
-    print(f"Embedding: {face.embedding.shape}")
+    print("Embedding shape:", face.embedding.shape if face.embedding is not None else None)
 ```
 
-`AgeGender` and `FairFace` both set `gender`. Predictors run in list order, so the last one wins:
-here the age comes from `AgeGender` and the gender from `FairFace`.
+`AgeGender` and `FairFace` both set `gender`. Predictors run in list order. When both succeed,
+`AgeGender` supplies the age in years and `FairFace` writes the final gender label.
 
 ---
 
 ## Model Lifecycle
 
-1. **First use**: Model is downloaded from GitHub Releases, with a [Hugging Face mirror](https://huggingface.co/yakhyo/uniface-weights) as an automatic fallback when GitHub is unreachable
-2. **Cached**: Stored in `~/.uniface/models/` (configurable via `set_cache_dir()` or `UNIFACE_CACHE_DIR`)
-3. **Verified**: SHA-256 checksum validation
-4. **Loaded**: ONNX Runtime session created
-5. **Inference**: Hardware-accelerated execution
+1. UniFace looks for the weights in [the model cache](model-cache-offline.md).
+2. If the file is missing or fails SHA-256 verification, UniFace downloads it from GitHub Releases
+   and tries the [Hugging Face mirror](https://huggingface.co/yakhyo/uniface-weights) if necessary.
+3. UniFace loads the verified file with ONNX Runtime or, for Emotion, PyTorch.
+
+To use a different cache, set the directory before creating any models.
+This example places the cache under your home directory.
 
 ```python
-from uniface.detection import RetinaFace
+from pathlib import Path
+from uniface import RetinaFace, get_cache_dir, set_cache_dir
 
-# Models auto-download on first use
-detector = RetinaFace()  # Downloads if not cached
-
-# Optionally configure cache location
-from uniface.model_store import get_cache_dir, set_cache_dir
-set_cache_dir('/data/models')
-print(get_cache_dir())  # /data/models
-
-# Or manually pre-download
-from uniface.model_store import verify_model_weights
-from uniface.constants import RetinaFaceWeights
-
-path = verify_model_weights(RetinaFaceWeights.MNET_V2)
+set_cache_dir(str(Path.home() / "uniface-models"))
+print(get_cache_dir())
+detector = RetinaFace()
 ```
 
 ---
