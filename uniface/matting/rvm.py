@@ -7,6 +7,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 from numbers import Real
+import sys
 
 import cv2
 import numpy as np
@@ -38,6 +39,7 @@ class RobustVideoMatting(BaseMatting):
         model_name: RVM backbone to load. Defaults to MobileNetV3.
         downsample_ratio: Internal scale in `(0, 1]`. By default the longer side is capped at 512 pixels.
         providers: ONNX Runtime execution providers. Defaults to automatic selection.
+            On macOS, the MobileNetV3 model always runs on the CPU.
 
     Raises:
         ValueError: If the downsample ratio is invalid.
@@ -55,6 +57,10 @@ class RobustVideoMatting(BaseMatting):
         downsample_ratio: float | None = None,
         providers: list[str] | None = None,
     ) -> None:
+        # CoreML gives wrong mattes for the MobileNetV3 model
+        if sys.platform == 'darwin' and model_name == RobustVideoMattingWeights.MOBILENETV3:
+            providers = ['CPUExecutionProvider']
+
         Logger.info(f'Initializing RobustVideoMatting with model={model_name}')
         self.downsample_ratio = downsample_ratio
         self.providers = providers
@@ -75,6 +81,7 @@ class RobustVideoMatting(BaseMatting):
 
     def _initialize_model(self) -> None:
         self.session = create_onnx_session(self.model_path, providers=self.providers)
+
         # Both exports take the image, four states and the scale. Skip the foreground RGB output.
         self.input_names = [node.name for node in self.session.get_inputs()]
         self.output_names = [node.name for node in self.session.get_outputs()[1:]]

@@ -662,12 +662,12 @@ Operates on full images (not face crops). No trimap or face detection required. 
 
 [Robust Video Matting](https://github.com/PeterL1n/RobustVideoMatting) uses previous frames to reduce flicker
 around fine edges. See [video matting](modules/matting.md#robustvideomatting) for usage.
-Both [FP32 ONNX models](https://github.com/PeterL1n/RobustVideoMatting/releases/tag/v1.0.0) currently download from GitHub only.
+The ONNX models are exported from the official checkpoints in [yakhyo/robust-video-matting](https://github.com/yakhyo/robust-video-matting).
 
 | `RobustVideoMatting` weights | Backbone | MiB |
 | --- | --- | --- |
 | `MOBILENETV3` <Badge type="tip" text="default" /> | MobileNetV3 | 14.3 |
-| `RESNET50` | ResNet-50 | 102.5 |
+| `RESNET50` | ResNet-50 | 102.6 |
 
 ---
 

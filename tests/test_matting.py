@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import sys
+from unittest.mock import MagicMock
 
 import cv2
 import numpy as np
@@ -278,6 +279,28 @@ def test_rvm_exported_at_top_level():
     import uniface
 
     assert uniface.RobustVideoMatting is RobustVideoMatting
+
+
+@pytest.mark.parametrize('providers', [None, ['CoreMLExecutionProvider']])
+def test_rvm_uses_cpu_on_macos(monkeypatch, providers):
+    monkeypatch.setattr(sys, 'platform', 'darwin')
+    rvm = RobustVideoMatting(providers=providers)
+    assert rvm.providers == rvm.session.get_providers() == ['CPUExecutionProvider']
+
+
+@pytest.mark.parametrize('providers', [None, ['CoreMLExecutionProvider']])
+def test_rvm_resnet50_keeps_providers_on_macos(monkeypatch, providers):
+    monkeypatch.setattr(sys, 'platform', 'darwin')
+    create_session = MagicMock()
+    monkeypatch.setattr('uniface.matting.rvm.verify_model_weights', lambda _: 'rvm_resnet50.onnx')
+    monkeypatch.setattr('uniface.matting.rvm.create_onnx_session', create_session)
+
+    rvm = RobustVideoMatting(
+        model_name=RobustVideoMattingWeights.RESNET50,
+        providers=providers.copy() if providers is not None else None,
+    )
+    assert rvm.providers == providers
+    create_session.assert_called_once_with(rvm.model_path, providers=providers)
 
 
 @pytest.mark.parametrize('ratio', [0, -0.1, 1.5, float('nan'), True, '0.5'])

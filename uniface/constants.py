@@ -342,7 +342,7 @@ class PPMattingWeights(str, Enum):
 class RobustVideoMattingWeights(str, Enum):
     """Robust Video Matting (RVM) for portrait videos.
 
-    https://github.com/PeterL1n/RobustVideoMatting
+    https://github.com/yakhyo/robust-video-matting
     """
     MOBILENETV3 = "rvm_mobilenetv3"
     RESNET50    = "rvm_resnet50"
@@ -708,12 +708,12 @@ MODEL_REGISTRY: dict[Enum, ModelInfo] = {
 
     # Robust Video Matting (RVM)
     RobustVideoMattingWeights.MOBILENETV3: ModelInfo(
-        url='https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_mobilenetv3_fp32.onnx',
-        sha256='88d4531297118f595bf2fd60f6f566aec2e559393802d1f436c380f0cbbd2828'
+        url='https://github.com/yakhyo/robust-video-matting/releases/download/weights/rvm_mobilenetv3.onnx',
+        sha256='375f66a7c2a4a8073f96ecff3cb550bc93bf7fa2bdf5e71d210a7af0d2b1b9c9'
     ),
     RobustVideoMattingWeights.RESNET50: ModelInfo(
-        url='https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_resnet50_fp32.onnx',
-        sha256='25db300fcb6ee27f941a1b52c97856e8d1f13c7f35817f81a612f89af0e8a85c'
+        url='https://github.com/yakhyo/robust-video-matting/releases/download/weights/rvm_resnet50.onnx',
+        sha256='f0744261752e67026950887b09845cbd7d82fe026a0c254bc2e7befc21b90b99'
     ),
 
     # eDifFIQA (Face Image Quality Assessment)

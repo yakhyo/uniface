@@ -15,7 +15,7 @@ Portrait matting produces a soft alpha matte separating the foreground (person) 
 | PP-MattingV2 <Badge type="tip" text="default" /> | V2 | 34.2 MB | Default `PPMatting` variant, faster |
 | PP-Matting | V1 | 93.8 MB | More accurate, slower |
 | RobustVideoMatting <Badge type="tip" text="default" /> | MOBILENETV3 | 14.3 MiB | Video with temporal memory |
-| RobustVideoMatting | RESNET50 | 102.5 MiB | Video with a larger backbone |
+| RobustVideoMatting | RESNET50 | 102.6 MiB | Video with a larger backbone |
 
 ---
 
@@ -112,6 +112,8 @@ Use `predict(image)` for a still image without affecting the video.
 
 By default, RVM caps the longer side at 512 pixels internally. For a fixed scale, set `downsample_ratio` in `(0, 1]`
 so both scaled dimensions are at least one pixel.
+
+On macOS, the MobileNetV3 model always uses the CPU because CoreML produces incorrect alpha mattes for it.
 
 ---
 
