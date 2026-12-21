@@ -14,6 +14,8 @@ Portrait matting produces a soft alpha matte separating the foreground (person) 
 | MODNet Webcam | WEBCAM | 25 MB | Real-time webcam feeds |
 | PP-MattingV2 <Badge type="tip" text="default" /> | V2 | 34.2 MB | Default `PPMatting` variant, faster |
 | PP-Matting | V1 | 93.8 MB | More accurate, slower |
+| RobustVideoMatting <Badge type="tip" text="default" /> | MOBILENETV3 | 14.3 MiB | Video with temporal memory |
+| RobustVideoMatting | RESNET50 | 102.5 MiB | Video with a larger backbone |
 
 ---
 
@@ -90,6 +92,26 @@ Both sides are floored to a multiple of 32 before inference, and the matte is re
 On macOS, the auto-selected CoreML execution provider can make the HRNet-W18 matte differ from the CPU provider.
 The mean difference is small, but a few thousand pixels can differ by any amount up to the full `[0, 1]` range, so
 pass `providers=['CPUExecutionProvider']` for stable results. PP-MattingV2 agrees between the two to within 0.01.
+
+### RobustVideoMatting
+
+Use one instance per video. Here `frames` is an iterable of BGR frames in playback order.
+Each matte has the same resolution as its frame.
+
+```python
+from uniface.matting import RobustVideoMatting
+
+matting = RobustVideoMatting()
+for frame in frames:
+    matte = matting.predict_frame(frame)
+```
+
+Call `reset()` before a new video or after a scene cut. A change in resolution or scale resets memory automatically.
+For equal-sized frames, `predict_frames(frames)` returns a `(T, H, W)` stack and carries memory across calls.
+Use `predict(image)` for a still image without affecting the video.
+
+By default, RVM caps the longer side at 512 pixels internally. For a fixed scale, set `downsample_ratio` in `(0, 1]`
+so both scaled dimensions are at least one pixel.
 
 ---
 
@@ -178,8 +200,8 @@ cv2.destroyAllWindows()
 ## Available Matting Models
 
 ```python
-from uniface.constants import MODNetWeights, PPMattingWeights
-from uniface.matting import MODNet, PPMatting
+from uniface.constants import MODNetWeights, PPMattingWeights, RobustVideoMattingWeights
+from uniface.matting import MODNet, PPMatting, RobustVideoMatting
 
 # Default (Photographic)
 matting = MODNet()
@@ -192,6 +214,9 @@ matting = PPMatting()
 
 # PP-Matting with HRNet-W18
 matting = PPMatting(model_name=PPMattingWeights.V1)
+
+# RVM with ResNet-50 at a fixed scale
+matting = RobustVideoMatting(model_name=RobustVideoMattingWeights.RESNET50, downsample_ratio=0.25)
 ```
 
 ---

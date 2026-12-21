@@ -658,6 +658,19 @@ Operates on full images (not face crops). No trimap or face detection required. 
 
 ---
 
+### RobustVideoMatting
+
+[Robust Video Matting](https://github.com/PeterL1n/RobustVideoMatting) uses previous frames to reduce flicker
+around fine edges. See [video matting](modules/matting.md#robustvideomatting) for usage.
+Both [FP32 ONNX models](https://github.com/PeterL1n/RobustVideoMatting/releases/tag/v1.0.0) currently download from GitHub only.
+
+| `RobustVideoMatting` weights | Backbone | MiB |
+| --- | --- | --- |
+| `MOBILENETV3` <Badge type="tip" text="default" /> | MobileNetV3 | 14.3 |
+| `RESNET50` | ResNet-50 | 102.5 |
+
+---
+
 ## Anti-Spoofing Models
 
 ### MiniFASNet Family
@@ -754,6 +767,7 @@ See [Model Cache & Offline Use](concepts/model-cache-offline.md) for full detail
 - **SphereFace**: [Deep Hypersphere Embedding for Face Recognition](https://arxiv.org/abs/1704.08063)
 - **MODNet**: [Real-Time Trimap-Free Portrait Matting via Objective Decomposition](https://arxiv.org/abs/2011.11961)
 - **PP-Matting**: [PP-Matting: High-Accuracy Natural Image Matting](https://arxiv.org/abs/2204.09433)
+- **RobustVideoMatting**: [Robust High-Resolution Video Matting with Temporal Guidance](https://arxiv.org/abs/2108.11515)
 - **BiSeNet**: [Bilateral Segmentation Network for Real-time Semantic Segmentation](https://arxiv.org/abs/1808.00897)
 - **SegFormer**: [SegFormer: Simple and Efficient Design for Semantic Segmentation with Transformers](https://arxiv.org/abs/2105.15203)
 - **PIPNet**: [Towards Efficient Facial Landmark Detection in the Wild](https://arxiv.org/abs/2003.03771)
