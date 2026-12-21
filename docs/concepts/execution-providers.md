@@ -47,7 +47,7 @@ All **ONNX-based** model classes accept the `providers` parameter:
 - Gaze: `MobileGaze`
 - Head pose: `HeadPose`
 - Parsing: `BiSeNet`, `XSeg`
-- Matting: `MODNet`, `PPMatting`
+- Matting: `MODNet`, `PPMatting`, `RobustVideoMatting`
 - Attributes: `AgeGender`, `FairFace`, `FaceAttribNet`
 - Anti-Spoofing: `MiniFASNet`
 - Quality: `EDifFIQA`
@@ -102,8 +102,8 @@ python -c "import platform; print(platform.machine())"
 ```
 
 ::: tip Performance
-Apple Silicon Macs use CoreML automatically, except for SCRFD, which runs on the CPU. The gain
-depends on the model: the default RetinaFace was faster with
+Apple Silicon Macs use CoreML automatically, except for SCRFD and the MobileNetV3 RobustVideoMatting
+model, which run on the CPU. The gain depends on the model: the default RetinaFace was faster with
 `providers=['CPUExecutionProvider']`. Time both on your own machine.
 :::
 

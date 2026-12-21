@@ -576,7 +576,7 @@ For detailed model comparisons and benchmarks, see the [Model Zoo](models.md).
 | Gaze | `MobileGaze` (ResNet18/34/50, MobileNetV2, MobileOneS0) |
 | Head Pose | `HeadPose` (ResNet18/34/50, MobileNetV2/V3) |
 | Parsing | `BiSeNet` (ResNet18/34), `SegFormer` (B0/B1/B2), `XSeg` |
-| Matting | `MODNet`, `PPMatting` |
+| Matting | `MODNet`, `PPMatting`, `RobustVideoMatting` |
 | Attributes | `AgeGender`, `FairFace`, `Emotion`, `FaceAttribNet` (face states) |
 | Anti-Spoofing | `MiniFASNet` (V1SE, V2) |
 | Quality | `EDifFIQA` (T, S, M, L) |
@@ -640,7 +640,7 @@ from uniface.attribute import AgeGender, Emotion, FaceAttribNet, FairFace
 from uniface.landmark import FaceMesh, Landmark106, PIPNet
 from uniface.gaze import MobileGaze
 from uniface.headpose import HeadPose
-from uniface.matting import MODNet, PPMatting
+from uniface.matting import MODNet, PPMatting, RobustVideoMatting
 from uniface.parsing import BiSeNet, XSeg
 from uniface.privacy import BlurFace
 from uniface.quality import EDifFIQA
