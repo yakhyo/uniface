@@ -9,6 +9,7 @@ Usage:
     python tools/matting.py --source path/to/image.jpg --bg transparent
     python tools/matting.py --source path/to/image.jpg --bg-image path/to/bg.jpg
     python tools/matting.py --source path/to/video.mp4 --model ppmatting_v2 --bg blur
+    python tools/matting.py --source path/to/video.mp4 --model rvm
     python tools/matting.py --source 0 --model modnet_webcam
 """
 
@@ -23,14 +24,16 @@ from _common import get_source_type, process_video, run_camera
 import cv2
 import numpy as np
 
-from uniface.constants import MODNetWeights, PPMattingWeights
-from uniface.matting import BaseMatting, MODNet, PPMatting
+from uniface.constants import MODNetWeights, PPMattingWeights, RobustVideoMattingWeights
+from uniface.matting import BaseMatting, MODNet, PPMatting, RobustVideoMatting
 
 MODELS: dict[str, Callable[[], BaseMatting]] = {
     'modnet': lambda: MODNet(model_name=MODNetWeights.PHOTOGRAPHIC),
     'modnet_webcam': lambda: MODNet(model_name=MODNetWeights.WEBCAM),
     'ppmatting_v2': lambda: PPMatting(model_name=PPMattingWeights.V2),
     'ppmatting_v1': lambda: PPMatting(model_name=PPMattingWeights.V1),
+    'rvm': lambda: RobustVideoMatting(model_name=RobustVideoMattingWeights.MOBILENETV3),
+    'rvm_resnet50': lambda: RobustVideoMatting(model_name=RobustVideoMattingWeights.RESNET50),
 }
 
 SOLID_BACKGROUNDS: dict[str, tuple[int, int, int]] = {
@@ -40,6 +43,11 @@ SOLID_BACKGROUNDS: dict[str, tuple[int, int, int]] = {
 }
 
 
+def _matte_to_uint8(matte: np.ndarray) -> np.ndarray:
+    """Round a [0, 1] alpha matte to 8-bit values."""
+    return np.clip(matte * 255.0 + 0.5, 0, 255).astype(np.uint8)
+
+
 def composite_frame(
     frame: np.ndarray,
     matte: np.ndarray,
@@ -47,23 +55,21 @@ def composite_frame(
     bg_image: np.ndarray | None = None,
 ) -> np.ndarray:
     """Composite a BGR frame with its [0, 1] alpha matte."""
-    h, w = frame.shape[:2]
-    alpha = matte[..., np.newaxis]
-
     if bg_image is not None:
+        h, w = frame.shape[:2]
         bg = cv2.resize(bg_image, (w, h)) if bg_image.shape[:2] != (h, w) else bg_image
     elif bg_mode == 'blur':
         bg = cv2.GaussianBlur(frame, (0, 0), sigmaX=15)
     elif bg_mode == 'alpha':
-        gray = np.clip(matte * 255.0 + 0.5, 0, 255).astype(np.uint8)
-        return cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+        return cv2.cvtColor(_matte_to_uint8(matte), cv2.COLOR_GRAY2BGR)
     elif bg_mode == 'transparent':
-        rgba = cv2.cvtColor(frame, cv2.COLOR_BGR2BGRA)
-        rgba[:, :, 3] = np.clip(matte * 255.0 + 0.5, 0, 255).astype(np.uint8)
-        return rgba
+        bgra = cv2.cvtColor(frame, cv2.COLOR_BGR2BGRA)
+        bgra[:, :, 3] = _matte_to_uint8(matte)
+        return bgra
     else:
         bg = np.full_like(frame, SOLID_BACKGROUNDS[bg_mode], dtype=np.uint8)
 
+    alpha = matte[..., np.newaxis]
     blended = frame.astype(np.float32) * alpha + bg.astype(np.float32) * (1.0 - alpha)
     return np.clip(blended + 0.5, 0, 255).astype(np.uint8)
 
@@ -82,8 +88,6 @@ def process_image(
         return
 
     matte = matting.predict(image)
-    print(f'Matte range: [{matte.min():.3f}, {matte.max():.3f}]')
-
     result = composite_frame(image, matte, bg_mode=bg_mode, bg_image=bg_image)
 
     os.makedirs(save_dir, exist_ok=True)
@@ -94,8 +98,7 @@ def process_image(
     print(f'Output saved: {output_path}')
 
     matte_path = os.path.join(save_dir, f'{stem}_matte.png')
-    matte_uint8 = np.clip(matte * 255.0 + 0.5, 0, 255).astype(np.uint8)
-    cv2.imwrite(matte_path, matte_uint8)
+    cv2.imwrite(matte_path, _matte_to_uint8(matte))
     print(f'Matte saved: {matte_path}')
 
 
@@ -106,7 +109,8 @@ def process_frame(
     bg_image: np.ndarray | None,
 ) -> np.ndarray:
     """Process a single video or webcam frame."""
-    matte = matting.predict(frame)
+    # RVM carries memory from earlier frames
+    matte = matting.predict_frame(frame) if isinstance(matting, RobustVideoMatting) else matting.predict(frame)
     return composite_frame(frame, matte, bg_mode=bg_mode, bg_image=bg_image)
 
 
@@ -141,21 +145,23 @@ def main() -> None:
     matting = MODELS[args.model]()
     source_type = get_source_type(args.source)
 
-    # Video and webcam frames have no alpha channel, so 'transparent' falls back to green.
-    stream_bg_mode = 'green' if args.bg == 'transparent' and bg_image is None else args.bg
+    bg_mode = args.bg
+    if source_type in ('video', 'camera') and bg_mode == 'transparent' and bg_image is None:
+        print('Warning: --bg transparent is for images only. Using green for video and webcam output.')
+        bg_mode = 'green'
 
     if source_type == 'camera':
-        run_camera(int(args.source), 'Portrait Matting', process_frame, matting, stream_bg_mode, bg_image)
+        run_camera(int(args.source), 'Portrait Matting', process_frame, matting, bg_mode, bg_image)
     elif source_type == 'image':
         if not os.path.exists(args.source):
             print(f'Error: Image not found: {args.source}')
             return
-        process_image(matting, args.source, args.save_dir, bg_mode=args.bg, bg_image=bg_image)
+        process_image(matting, args.source, args.save_dir, bg_mode=bg_mode, bg_image=bg_image)
     elif source_type == 'video':
         if not os.path.exists(args.source):
             print(f'Error: Video not found: {args.source}')
             return
-        process_video(args.source, args.save_dir, 'matting', process_frame, matting, stream_bg_mode, bg_image)
+        process_video(args.source, args.save_dir, 'matting', process_frame, matting, bg_mode, bg_image)
     else:
         print(f"Error: Unknown source type for '{args.source}'")
         print('Supported formats: images (.jpg, .png, ...), videos (.mp4, .avi, ...), or camera ID (0, 1, ...)')

@@ -15,7 +15,7 @@ CLI utilities for testing and running UniFace features.
 | `headpose.py` | Head pose estimation (pitch, yaw, roll) |
 | `landmarks.py` | 106 / 98 / 68-point facial landmark detection (`2d106det`, `PIPNet`) |
 | `facemesh.py` | 468 / 478-point dense 3D face mesh (MediaPipe), irises with `--model v2_478` |
-| `matting.py` | Portrait matting and background replacement (`MODNet`, `PPMatting`) |
+| `matting.py` | Portrait matting and background replacement (`MODNet`, `PPMatting`, `RobustVideoMatting`) |
 | `recognize.py` | Face embedding extraction and comparison |
 | `search.py` | Real-time face matching against reference |
 | `faiss_search.py` | FAISS index build and multi-identity face search |
@@ -89,6 +89,7 @@ python tools/landmarks.py --source 0
 python tools/matting.py --source assets/source/matte_face.jpg
 python tools/matting.py --source assets/source/matte_face.jpg --bg transparent
 python tools/matting.py --source 0 --model modnet_webcam --bg blur
+python tools/matting.py --source 0 --model rvm
 
 # Face mesh (468 / 478-point dense 3D)
 python tools/facemesh.py --source assets/source/mesh_face.jpg
