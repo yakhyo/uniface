@@ -2,23 +2,12 @@
 # Author: Yakhyokhuja Valikhujaev
 # GitHub: https://github.com/yakhyo
 
-"""Publish the notebooks in ``examples/`` to Kaggle as kernels.
+"""Publish the notebooks in examples/ to Kaggle.
 
-Each notebook maps to one kernel slug in ``kernels.json`` beside this script. Pushing a known slug
-adds a *new version* to that kernel rather than creating another one, so its upvotes, comments and
-version history carry over; nothing is ever deleted or re-created.
+kernels.json maps each notebook to its Kaggle kernel. Pushing a known slug adds a new version, so votes and comments stay.
 
-The slug is not fixed, though. Kaggle re-slugs a kernel to match its title, so changing a title
-moves the kernel's URL and the old address stops resolving (measured 2026-08-20: retitling
-``face-detection-with-uniface-python-library`` moved it to ``face-detection-with-uniface``, which
-then 404s, while the kernel itself kept its history). Renaming is therefore done by pushing the OLD
-slug with the NEW title, and the manifest holds both: ``slug`` is where the kernel lives now,
-``title`` is what it should be called. A mismatch on a live entry means a pending rename and is
-reported, not rejected; on a new entry it is simply wrong, because a new kernel lands at
-slugify(title) regardless. Keep the old title whenever the current URL matters more than the name.
-
-Kaggle runs the kernel itself once the version lands, so this script pushes and exits without
-waiting for the run to finish.
+Kaggle moves a kernel to match its title, and the old URL stops working. To rename one, push the old slug with the new
+title, then update the slug in kernels.json.
 """
 
 from __future__ import annotations
@@ -65,34 +54,17 @@ class RemoteKernel:
 
     @property
     def vote_count(self) -> str:
-        """Return the vote tally as English, e.g. ``"1 vote"`` or ``"5 votes"``."""
+        """The votes as text, such as "1 vote" or "5 votes"."""
         return f'{self.votes} vote' if self.votes == 1 else f'{self.votes} votes'
 
 
 def slugify(title: str) -> str:
-    """Reduce a kernel title to the slug Kaggle would derive from it.
-
-    This is where a kernel lands after a push, so it doubles as the slug a new kernel is created
-    at and the slug a renamed one moves to.
-
-    Args:
-        title: Human-readable kernel title.
-
-    Returns:
-        Lowercase dash-separated slug.
-    """
+    """The slug Kaggle gives a kernel with this title."""
     return re.sub(r'-+', '-', re.sub(r'[^a-z0-9]+', '-', title.lower())).strip('-')
 
 
 def resolve_owner(explicit: str | None) -> str | None:
-    """Find the Kaggle account that owns the kernels.
-
-    Args:
-        explicit: Owner passed on the command line, or ``None``.
-
-    Returns:
-        Kaggle username, or ``None`` when no credentials are available.
-    """
+    """Find the Kaggle username: the argument, then KAGGLE_USERNAME, then kaggle.json."""
     if explicit:
         return explicit
     if os.environ.get('KAGGLE_USERNAME'):
@@ -106,27 +78,12 @@ def resolve_owner(explicit: str | None) -> str | None:
 
 
 def load_kernels(manifest: Path) -> list[dict]:
-    """Read the kernel manifest.
-
-    Args:
-        manifest: Path to ``kernels.json``.
-
-    Returns:
-        List of kernel entries.
-    """
+    """Read the kernel entries from kernels.json."""
     return json.loads(manifest.read_text(encoding='utf-8'))['kernels']
 
 
 def validate(kernels: list[dict], examples_dir: Path) -> list[str]:
-    """Check the manifest against the notebooks on disk.
-
-    Args:
-        kernels: Kernel entries from the manifest.
-        examples_dir: Directory holding the source notebooks.
-
-    Returns:
-        List of error messages; empty when the manifest is consistent.
-    """
+    """Check the manifest against the notebooks on disk and return the errors."""
     errors: list[str] = []
     seen_slugs: dict[str, str] = {}
 
@@ -135,8 +92,7 @@ def validate(kernels: list[dict], examples_dir: Path) -> list[str]:
         if not notebook.is_file():
             errors.append(f'{entry["notebook"]}: listed in the manifest but missing from {examples_dir.name}/')
         else:
-            # The notebook's own Kaggle badge has to name the slug the push will land on, or every
-            # published copy advertises an address that stopped resolving the moment it moved.
+            # The notebook's Kaggle badge must point to where the push will land.
             landing = slugify(entry['title'])
             text = notebook.read_text(encoding='utf-8')
             if KAGGLE_BADGE in text and f'/{landing})' not in text:
@@ -148,10 +104,7 @@ def validate(kernels: list[dict], examples_dir: Path) -> list[str]:
             errors.append(f'{entry["slug"]}: not a valid Kaggle slug (5-60 chars, lowercase letters, digits, dashes)')
         if len(entry['title']) < 5:
             errors.append(f'{entry["notebook"]}: title "{entry["title"]}" is under Kaggle\'s five-character minimum')
-        # Kaggle re-slugs a kernel to match its title, so a kernel that does not exist yet will land
-        # at slugify(title) whatever the manifest claims. On a live kernel the same mismatch is
-        # meaningful instead of wrong: it is a pending rename, reported by the push rather than
-        # rejected here, because renaming requires pushing the OLD slug with the NEW title.
+        # A new kernel always lands at slugify(title). On a live one, a mismatch is a pending rename, not an error.
         if not entry.get('live') and entry['slug'] != slugify(entry['title']):
             errors.append(
                 f'{entry["notebook"]}: a new kernel titled "{entry["title"]}" lands at '
@@ -167,27 +120,12 @@ def validate(kernels: list[dict], examples_dir: Path) -> list[str]:
 
 
 def check_kaggle_guard(notebook: Path) -> bool:
-    """Report whether a notebook clones the repo when it runs on Kaggle.
-
-    Args:
-        notebook: Path to the source notebook.
-
-    Returns:
-        ``True`` when the Kaggle branch of the setup cell is present.
-    """
+    """Whether a notebook clones the repo when it runs on Kaggle."""
     return KAGGLE_ENV_GUARD in notebook.read_text(encoding='utf-8')
 
 
 def build_metadata(entry: dict, owner: str) -> dict:
-    """Build the ``kernel-metadata.json`` payload for one notebook.
-
-    Args:
-        entry: Kernel entry from the manifest.
-        owner: Kaggle username that owns the kernel.
-
-    Returns:
-        Metadata dict ready to be written next to the notebook.
-    """
+    """Build the kernel-metadata.json content for one notebook."""
     return {
         'id': f'{owner}/{entry["slug"]}',
         'title': entry['title'],
@@ -207,17 +145,7 @@ def build_metadata(entry: dict, owner: str) -> dict:
 
 
 def stage(entry: dict, examples_dir: Path, staging_root: Path, owner: str) -> Path:
-    """Copy a notebook and its metadata into a directory Kaggle can push.
-
-    Args:
-        entry: Kernel entry from the manifest.
-        examples_dir: Directory holding the source notebooks.
-        staging_root: Directory to create the per-kernel folder under.
-        owner: Kaggle username that owns the kernel.
-
-    Returns:
-        The staged directory.
-    """
+    """Copy a notebook and its metadata into a folder Kaggle can push."""
     staged = staging_root / entry['slug']
     staged.mkdir(parents=True, exist_ok=True)
     shutil.copy2(examples_dir / entry['notebook'], staged / entry['notebook'])
@@ -228,23 +156,7 @@ def stage(entry: dict, examples_dir: Path, staging_root: Path, owner: str) -> Pa
 
 
 def push_kernel(staged: Path, retries: int, wait: int) -> tuple[int, str]:
-    """Push one staged kernel, waiting out Kaggle's concurrent-session cap.
-
-    Kaggle runs every pushed version and refuses a push once five batch sessions are already
-    running, so a fifteen-notebook sync cannot be submitted in one burst. Each rejection is
-    retried rather than reported, since it means "not yet", not "no".
-
-    Args:
-        staged: Directory holding the notebook and its ``kernel-metadata.json``.
-        retries: How many times to wait for a session slot before giving up.
-        wait: Seconds to wait between attempts.
-
-    Returns:
-        The final return code and the combined output of the last attempt.
-
-    Raises:
-        FileNotFoundError: If the Kaggle CLI is not on PATH.
-    """
+    """Push one staged kernel, and retry while Kaggle is at its limit of five running sessions."""
     for attempt in range(retries + 1):
         result = run_kaggle(['kernels', 'push', '-p', str(staged)])
         output = (result.stdout + result.stderr).strip()
@@ -257,17 +169,7 @@ def push_kernel(staged: Path, retries: int, wait: int) -> tuple[int, str]:
 
 
 def run_kaggle(args: list[str]) -> subprocess.CompletedProcess[str]:
-    """Run the Kaggle CLI.
-
-    Args:
-        args: Arguments after the ``kaggle`` executable.
-
-    Returns:
-        The completed process, with stdout and stderr captured as text.
-
-    Raises:
-        FileNotFoundError: If the Kaggle CLI is not on PATH.
-    """
+    """Run the Kaggle CLI and capture its output."""
     executable = shutil.which('kaggle')
     if executable is None:
         raise FileNotFoundError('kaggle')
@@ -275,17 +177,9 @@ def run_kaggle(args: list[str]) -> subprocess.CompletedProcess[str]:
 
 
 def fetch_remote(owner: str) -> dict[str, RemoteKernel] | None:
-    """Read the account's kernels, keyed by slug.
+    """Read the account's kernels by slug, or None when the listing fails.
 
-    ``kernels status`` cannot tell a missing kernel from a private one — both answer with the same
-    permission error — so existence is settled from a listing instead. ``--mine`` covers private
-    kernels the public ``--user`` view omits, and the two are merged.
-
-    Args:
-        owner: Kaggle username to list.
-
-    Returns:
-        Slug to :class:`RemoteKernel`, or ``None`` when the listing could not be read at all.
+    ``kernels status`` gives the same error for a missing and a private kernel, so this uses the listing.
     """
     remote: dict[str, RemoteKernel] = {}
     reachable = False
@@ -311,19 +205,10 @@ def fetch_remote(owner: str) -> dict[str, RemoteKernel] | None:
 
 
 def resolve_target(entry: dict, remote: dict[str, RemoteKernel] | None) -> tuple[str | None, RemoteKernel | None]:
-    """Work out which slug to push a manifest entry against.
+    """Find the slug to push to, and the kernel already there.
 
-    A kernel is looked for under its manifest slug first, then under the slug its title implies.
-    The second lookup is what makes a rename idempotent: once Kaggle has moved a kernel to match a
-    new title, the manifest's old slug stops resolving, and only the title-derived one finds it.
-
-    Args:
-        entry: Kernel entry from the manifest.
-        remote: Kernels currently on the account, or ``None`` when the listing could not be read.
-
-    Returns:
-        The slug to push against and the kernel already there, if any. The slug is ``None`` when a
-        kernel marked live cannot be found under either name, which means its slug was mistyped.
+    Looks under the manifest slug, then under the slug of the title, because a renamed kernel has moved there. The slug
+    is None when a live kernel is under neither.
     """
     if remote is None:
         return entry['slug'], None
@@ -336,15 +221,7 @@ def resolve_target(entry: dict, remote: dict[str, RemoteKernel] | None) -> tuple
 
 
 def list_remote(owner: str, kernels: list[dict]) -> int:
-    """Print the account's kernels and reconcile them against the manifest.
-
-    Args:
-        owner: Kaggle username to list.
-        kernels: Kernel entries from the manifest.
-
-    Returns:
-        Process exit code.
-    """
+    """Print the account's kernels next to the manifest and return the exit code."""
     remote = fetch_remote(owner)
     if remote is None:
         print(f'Could not list kernels for {owner}. Check the kaggle CLI and its credentials.', file=sys.stderr)
@@ -491,9 +368,7 @@ def main() -> int:
             print(f'\nStaged in {staging_root}')
 
     if renamed:
-        # The manifest now names slugs that no longer exist. resolve_target still finds these
-        # kernels by title, but leaving the stale slugs in place makes every later run rely on
-        # that fallback instead of saying plainly where each kernel lives.
+        # resolve_target can still find these by title, but the manifest should name the current slugs.
         print(f'\n{len(renamed)} kernel(s) moved. Update {MANIFEST.name}:')
         for notebook, before, after in renamed:
             print(f'  {notebook}: "slug": "{before}" -> "{after}"')

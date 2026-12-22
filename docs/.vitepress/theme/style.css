@@ -144,6 +144,33 @@
   vertical-align: middle;
 }
 
+/* Live demo page (demo.md): the Hugging Face Space, as wide as the nav bar. Gradio sizes its content in steps
+   (768, 1024, 1280px), so a frame slightly under a step leaves wide empty sides */
+.live-demo {
+  margin: 0 auto;
+  padding: 48px 24px 64px;
+  max-width: var(--vp-layout-max-width);
+}
+
+.live-demo p {
+  max-width: 688px;
+}
+
+@media (min-width: 960px) {
+  .live-demo {
+    padding-inline: 32px;
+  }
+}
+
+.live-demo iframe {
+  display: block;
+  margin-top: 24px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  width: 100%;
+  height: 970px;
+}
+
 /* Architecture diagram on concepts/overview.md */
 .pipeline {
   margin: 24px 0;
@@ -233,6 +260,19 @@
 
   .VPNavBarSearch .DocSearch-Button-Keys {
     margin-left: auto;
+  }
+}
+
+/* Tablets: the full menu needs more than 768px, so the search box is only its icon and the links sit closer */
+@media (min-width: 768px) and (max-width: 959px) {
+  .VPNavBarSearch .DocSearch-Button .DocSearch-Button-Placeholder,
+  .VPNavBarSearch .DocSearch-Button .DocSearch-Button-Keys {
+    display: none;
+  }
+
+  .VPNavBar .VPNavBarMenu .VPNavBarMenuLink,
+  .VPNavBar .VPNavBarMenu .VPFlyout .button {
+    padding: 0 7px;
   }
 }
 

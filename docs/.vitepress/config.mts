@@ -150,6 +150,7 @@ export default defineConfig({
       { text: 'Tutorials', link: '/recipes/image-pipeline', activeMatch: '^/recipes/' },
       { text: 'API Reference', link: '/modules/detection', activeMatch: '^/modules/' },
       { text: 'Guides', link: '/concepts/overview', activeMatch: '^/concepts/' },
+      { text: 'Demo', link: '/demo' },
       // Contributing, License and Brand Assets live in the sidebar and footer; Releases is under the version.
       {
         text: `v${version}`,

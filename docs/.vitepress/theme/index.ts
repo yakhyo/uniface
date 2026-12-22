@@ -5,6 +5,7 @@ import DemoVideo from './DemoVideo.vue'
 import FeatureGroups from './FeatureGroups.vue'
 import HeroInfo from './HeroInfo.vue'
 import HeroInstall from './HeroInstall.vue'
+import LiveDemo from './LiveDemo.vue'
 import SiteFooter from './SiteFooter.vue'
 import './style.css'
 
@@ -13,6 +14,7 @@ export default {
   enhanceApp({ app }) {
     app.component('DemoVideo', DemoVideo)
     app.component('FeatureGroups', FeatureGroups)
+    app.component('LiveDemo', LiveDemo)
   },
   Layout: () =>
     h(DefaultTheme.Layout, null, {
