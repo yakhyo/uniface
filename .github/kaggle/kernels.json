@@ -1,13 +1,7 @@
 {
   "$comment": [
-    "'slug' is where the kernel lives on Kaggle right now; 'title' is what it should be called.",
-    "Kaggle re-slugs a kernel to match its title, so a push whose title differs renames the kernel",
-    "and its old URL stops resolving. The kernel survives with its upvotes, comments and version",
-    "history (measured 2026-08-20). After such a push, update the slug here to where it landed;",
-    "sync.py prints the exact edit, and finds the kernel by title in the meantime.",
-    "'live': true marks a slug that already exists. sync.py refuses to push one it cannot find",
-    "under either name, so a mistyped slug fails loudly instead of stranding the original.",
-    "Titles come from each notebook H1, keeping examples/ the single source of truth."
+    "slug: where the kernel is on Kaggle now. title: the notebook's H1. live: the kernel already exists on Kaggle.",
+    "Pushing a new title renames the kernel and its old URL stops working. sync.py then prints the slug to put here."
   ],
   "kernels": [
     {"notebook": "01_face_detection.ipynb", "slug": "face-detection-with-uniface", "title": "Face Detection with UniFace", "live": true},
@@ -25,10 +19,10 @@
     {"notebook": "13_portrait_matting.ipynb", "slug": "portrait-matting-with-modnet", "title": "Portrait Matting with MODNet", "live": true},
     {"notebook": "14_face_attributes.ipynb", "slug": "face-attribute-detection-with-uniface", "title": "Face Attribute Detection with UniFace", "live": true},
     {"notebook": "15_face_mesh.ipynb", "slug": "dense-face-mesh-with-uniface", "title": "Dense Face Mesh with UniFace", "live": true},
-    {"notebook": "16_face_tracking.ipynb", "slug": "face-tracking-with-bytetrack", "title": "Face Tracking with ByteTrack", "live": false},
-    {"notebook": "17_anti_spoofing.ipynb", "slug": "face-anti-spoofing-with-minifasnet", "title": "Face Anti-Spoofing with MiniFASNet", "live": false},
-    {"notebook": "18_face_quality.ipynb", "slug": "face-quality-assessment-with-ediffiqa", "title": "Face Quality Assessment with eDifFIQA", "live": false},
-    {"notebook": "19_facial_landmarks.ipynb", "slug": "facial-landmarks-with-2d106det-and-pipnet", "title": "Facial Landmarks with 2d106det and PIPNet", "live": false},
-    {"notebook": "20_demographics_and_emotion.ipynb", "slug": "demographics-and-emotion-with-uniface", "title": "Demographics and Emotion with UniFace", "live": false}
+    {"notebook": "16_face_tracking.ipynb", "slug": "face-tracking-with-bytetrack", "title": "Face Tracking with ByteTrack", "live": true},
+    {"notebook": "17_anti_spoofing.ipynb", "slug": "face-anti-spoofing-with-minifasnet", "title": "Face Anti-Spoofing with MiniFASNet", "live": true},
+    {"notebook": "18_face_quality.ipynb", "slug": "face-quality-assessment-with-ediffiqa", "title": "Face Quality Assessment with eDifFIQA", "live": true},
+    {"notebook": "19_facial_landmarks.ipynb", "slug": "facial-landmarks-with-2d106det-and-pipnet", "title": "Facial Landmarks with 2d106det and PIPNet", "live": true},
+    {"notebook": "20_demographics_and_emotion.ipynb", "slug": "demographics-and-emotion-with-uniface", "title": "Demographics and Emotion with UniFace", "live": true}
   ]
 }

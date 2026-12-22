@@ -1,0 +1,452 @@
+# Copyright 2025-2026 Yakhyokhuja Valikhujaev
+# Author: Yakhyokhuja Valikhujaev
+# GitHub: https://github.com/yakhyo
+
+"""UniFace demo for Hugging Face Spaces.
+
+Every photo task in TASKS is a model and a function. The function takes a BGR image and the detected faces, and
+returns the image to show and one (caption, JSON values) pair per face.
+"""
+
+from functools import cache, partial
+import json
+from pathlib import Path
+import re
+
+import cv2
+import gradio as gr
+import numpy as np
+
+import uniface
+from uniface import (
+    SCRFD,
+    ArcFace,
+    BlurFace,
+    EDifFIQA,
+    FaceAttribNet,
+    FaceMesh,
+    FairFace,
+    HeadPose,
+    Landmark106,
+    MiniFASNet,
+    MobileGaze,
+    MODNet,
+    SegFormer,
+    XSeg,
+)
+from uniface.constants import SCRFDWeights, SegFormerWeights
+from uniface.draw import (
+    FACE_PARSING_LABELS,
+    draw_detections,
+    draw_gaze,
+    draw_head_pose,
+    draw_landmarks,
+    draw_mesh,
+    draw_text_label,
+    vis_parsing_maps,
+)
+
+ASSETS = Path(__file__).parent / 'assets'
+ORANGE = (12, 88, 234)  # BGR, the color of Gradio's selected tab
+MATCH = 0.4  # similarity above this counts as the same person
+CLOTH = FACE_PARSING_LABELS.index('cloth')
+
+# The dark background of the docs page that embeds this app, and a darker grey for the line with the models
+THEME = gr.themes.Default().set(body_background_fill_dark='#1b1b1f', block_info_text_color='*neutral_600')
+
+# Gradio has no switch, so the checkbox is drawn as one. It moves aside for the badge Hugging Face puts in the corner.
+# Without the caption rule, longer results are cut off.
+CSS = """
+#dark .block { padding: 4px 0; border: 0; background: none }
+#dark input { width: 30px; height: 18px; border-radius: 9px;
+    background: #a1a1aa radial-gradient(circle, white 6px, transparent 7px) -6px 0 no-repeat }
+#dark input:checked { background-color: var(--color-accent); background-position: 6px 0 }
+body:has(#huggingface-space-header) #dark { margin-right: 256px }
+.in-docs #dark { display: none }
+html:has(body.dark) { color-scheme: dark }
+.caption-label { max-width: 100% !important; white-space: normal !important }
+"""
+
+# The docs page that embeds this app sends its theme, so its switch replaces the one here
+HEAD = """
+<script>
+window.addEventListener('message', ({ data }) => {
+  if (!['dark', 'light'].includes(data?.unifaceTheme)) return
+  document.body.classList.toggle('dark', data.unifaceTheme === 'dark')
+  document.documentElement.classList.add('in-docs')
+})
+if (window.parent !== window) window.parent.postMessage('uniface-ready', '*')
+</script>
+"""
+
+COMPARE = 'Compare two faces'
+CUT_OUT = 'Remove background'
+GALLERY = {
+    'label': 'Faces',
+    'columns': 2,
+    'fit_columns': False,
+    'object_fit': 'cover',
+    'buttons': ['download', 'download_all', 'fullscreen'],  # no 'share', it posts the photo to Hugging Face
+}
+
+
+@cache
+def model(cls, **options):
+    """Load a model on first use and keep it for the next requests."""
+    return cls(**options)
+
+
+def detector():
+    return model(SCRFD, model_name=SCRFDWeights.SCRFD_2_5G_KPS)
+
+
+def name_of(cls):
+    """The name to show for a model, with its size when that is not the default one."""
+    return {SCRFD: 'SCRFD 2.5G', SegFormer: 'SegFormer B1'}.get(cls, cls.__name__)
+
+
+def region(image, bbox, sides=0.0, top=0.0):
+    """Corners of a face box, grown by a share of its size and kept inside the image."""
+    x1, y1, x2, y2 = bbox
+    dx, dy, dtop = (x2 - x1) * sides, (y2 - y1) * sides, (y2 - y1) * top
+    height, width = image.shape[:2]
+    return max(int(x1 - dx), 0), max(int(y1 - dtop), 0), min(int(x2 + dx), width), min(int(y2 + dy), height)
+
+
+def crop(image, bbox, sides=0.0, top=0.0):
+    x1, y1, x2, y2 = region(image, bbox, sides, top)
+    return image[y1:y2, x1:x2]
+
+
+def find_faces(bgr):
+    """Detected faces from left to right, without boxes that lie outside the image."""
+    faces = [face for face in detector().detect(bgr) if crop(bgr, face.bbox).size]
+    return sorted(faces, key=lambda face: face.bbox[0])
+
+
+def with_boxes(bgr, faces):
+    out = bgr.copy()
+    draw_detections(image=out, faces=faces, vis_threshold=0)
+    return out
+
+
+def detection(bgr, faces):
+    notes = [(f'{face.confidence:.0%}', {'landmarks': face.landmarks.round(1).tolist()}) for face in faces]
+    return with_boxes(bgr, faces), notes
+
+
+def landmarks(bgr, faces):
+    out, notes = bgr.copy(), []
+    for face in faces:
+        points = model(Landmark106).get_landmarks(bgr, face.bbox)
+        draw_landmarks(out, points)
+        notes.append((f'{len(points)} points', {'landmarks': points.round(1).tolist()}))
+    return out, notes
+
+
+def face_mesh(bgr, faces):
+    out, notes = bgr.copy(), []
+    for mesh in model(FaceMesh).predict(bgr, faces):
+        draw_mesh(out, mesh.landmarks)
+        values = {'score': float(mesh.score), 'landmarks': mesh.landmarks.round(1).tolist()}
+        notes.append((f'{len(mesh.landmarks)} points', values))
+    return out, notes
+
+
+def anti_spoofing(bgr, faces):
+    notes = []
+    for face in faces:
+        result = model(MiniFASNet).predict(bgr, face.bbox)
+        label = 'Real' if result.is_real else 'Fake'
+        notes.append((f'{label}, {result.confidence:.0%}', {'label': label, 'score': float(result.confidence)}))
+    return with_boxes(bgr, faces), notes
+
+
+def photo_quality(bgr, faces):
+    scores = [float(model(EDifFIQA).predict(bgr, face.landmarks).score) for face in faces]
+    return with_boxes(bgr, faces), [(f'Quality {score:.2f}', {'quality': score}) for score in scores]
+
+
+def age_and_gender(bgr, faces):
+    notes = []
+    for face in faces:
+        model(FairFace).predict(bgr, face)
+        notes.append((f'{face.sex}, {face.age_group}', {'gender': face.sex, 'age_group': face.age_group}))
+    return with_boxes(bgr, faces), notes
+
+
+def face_states(bgr, faces):
+    notes = []
+    for face in faces:
+        state = model(FaceAttribNet).predict(bgr, face)
+        found = [name for name in ('eyeglasses', 'sunglasses', 'mask') if getattr(state, name) > 0.5]
+        if 'sunglasses' not in found:
+            # One open eye is enough: in a side view the other one is hidden
+            eyes_open = max(state.left_eye_open, state.right_eye_open) > 0.5
+            found.insert(0, 'eyes open' if eyes_open else 'eyes closed')
+        values = {name: float(value) for name, value in state.as_dict().items()}
+        notes.append((', '.join(found).capitalize(), values))
+    return with_boxes(bgr, faces), notes
+
+
+def gaze(bgr, faces):
+    out, notes = bgr.copy(), []
+    for face in faces:
+        result = model(MobileGaze).estimate(crop(bgr, face.bbox))
+        draw_gaze(out, face.bbox, result.pitch, result.yaw, landmarks=face.landmarks, draw_angles=False)
+        pitch, yaw = float(np.degrees(result.pitch)), float(np.degrees(result.yaw))
+        notes.append((f'Pitch {round(pitch)}°, yaw {round(yaw)}°', {'pitch': pitch, 'yaw': yaw}))
+    return out, notes
+
+
+def head_pose(bgr, faces):
+    out, notes = bgr.copy(), []
+    for face in faces:
+        pose = model(HeadPose).estimate(crop(bgr, face.bbox))
+        angles = {name: float(getattr(pose, name)) for name in ('pitch', 'yaw', 'roll')}
+        draw_head_pose(out, face.bbox, **angles, draw_angles=False)
+        notes.append((', '.join(f'{name} {round(value)}°' for name, value in angles.items()).capitalize(), angles))
+    return out, notes
+
+
+def outline(mask, offset=(0, 0)):
+    """Outer edge of each piece of a mask as a list of points. Pieces under 1% of the mask are noise and are left out."""
+    edges, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE, offset=offset)
+    edges = [edge for edge in edges if cv2.contourArea(edge) > mask.sum() * 0.01]
+    return [cv2.approxPolyDP(edge, 0.002 * cv2.arcLength(edge, True), True)[:, 0].tolist() for edge in edges]
+
+
+def face_parsing(bgr, faces):
+    labels, notes = np.zeros(bgr.shape[:2], np.uint8), []
+    for face in faces:
+        x1, y1, x2, y2 = region(bgr, face.bbox, sides=0.6, top=0.7)  # wide enough for long hair
+        mask = model(SegFormer, model_name=SegFormerWeights.B1).parse(bgr[y1:y2, x1:x2])
+        mask[mask == CLOTH] = 0
+        np.copyto(labels[y1:y2, x1:x2], mask.astype(np.uint8), where=mask > 0)
+        polygons = {
+            FACE_PARSING_LABELS[i]: outline((mask == i).astype(np.uint8), (x1, y1)) for i in np.unique(mask[mask > 0])
+        }
+        notes.append(('', {'polygons': polygons}))
+    return np.where(labels[..., None] > 0, vis_parsing_maps(bgr, labels), bgr), notes
+
+
+def occluded_face(bgr, faces):
+    """Marks only the part of each face that nothing covers."""
+    labels, notes = np.zeros(bgr.shape[:2], np.uint8), []
+    for face in faces:
+        mask = (model(XSeg).parse(bgr, landmarks=face.landmarks) > 0.5).astype(np.uint8)
+        labels |= mask  # 1 is the skin label, so it gets the same color as in face parsing
+        notes.append(('', {'polygons': {'face': outline(mask)}}))
+    return np.where(labels[..., None] > 0, vis_parsing_maps(bgr, labels), bgr), notes
+
+
+def remove_background(bgr):
+    """The only task without faces. Returns the cut-out and the outline of the person."""
+    alpha = (model(MODNet).predict(bgr) * 255).clip(0, 255).astype(np.uint8)
+    return np.dstack((bgr, alpha)), {'person': outline((alpha > 127).astype(np.uint8))}
+
+
+def anonymize(bgr, faces, method):
+    return model(BlurFace, method=method).anonymize(bgr, faces), [('', {'method': method}) for _ in faces]
+
+
+FIND_FACES = {
+    'Detection': (SCRFD, detection),
+    '106 landmarks': (Landmark106, landmarks),
+    'Face mesh': (FaceMesh, face_mesh),
+}
+IDENTIFY = {'Anti-spoofing': (MiniFASNet, anti_spoofing), 'Photo quality': (EDifFIQA, photo_quality)}
+ATTRIBUTES = {
+    'Age and gender': (FairFace, age_and_gender),
+    'Glasses, mask, eyes': (FaceAttribNet, face_states),
+    'Gaze': (MobileGaze, gaze),
+    'Head pose': (HeadPose, head_pose),
+}
+SEGMENT = {'Face parsing': (SegFormer, face_parsing), 'Occluded face': (XSeg, occluded_face)}
+PRIVACY = {
+    'Pixelate': (SCRFD, partial(anonymize, method='pixelate')),
+    'Blur': (SCRFD, partial(anonymize, method='gaussian')),
+    'Elliptical blur': (SCRFD, partial(anonymize, method='elliptical')),
+    'Black out': (SCRFD, partial(anonymize, method='blackout')),
+}
+TASKS = FIND_FACES | IDENTIFY | ATTRIBUTES | SEGMENT | PRIVACY
+
+
+def to_json(data):
+    """Indented JSON with short decimals, and each box or point on one line."""
+    data = json.loads(json.dumps(data), parse_float=lambda number: round(float(number), 3))
+    return re.sub(r'\[\s+([^][{}]+?)\s+\]', lambda m: f'[{" ".join(m[1].split())}]', json.dumps(data, indent=2))
+
+
+def run(task, photo):
+    """Run one photo task. Returns the result image, the face gallery and the JSON."""
+    if photo is None or task not in (*TASKS, CUT_OUT):
+        return None, None, None
+
+    bgr = cv2.cvtColor(photo, cv2.COLOR_RGB2BGR)
+    cls, draw = TASKS.get(task, (MODNet, None))
+    data = {'model': name_of(cls), 'image': {'width': bgr.shape[1], 'height': bgr.shape[0]}}
+    if task == CUT_OUT:
+        out, data['polygons'] = remove_background(bgr)
+        return cv2.cvtColor(out, cv2.COLOR_BGRA2RGBA), [], to_json(data)
+
+    faces = find_faces(bgr)
+    gallery, data['faces'] = [], []
+    if not faces:
+        gr.Info('No faces found. Try a photo where the faces are larger or better lit.')
+        return photo, [], to_json(data)
+
+    out, notes = draw(bgr, faces)
+    for i, (face, (caption, values)) in enumerate(zip(faces, notes, strict=True), 1):
+        if len(faces) > 1 and task not in SEGMENT | PRIVACY:
+            draw_text_label(out, str(i), int(face.bbox[0]), int(face.bbox[1]), bg_color=ORANGE)
+            caption = f'Face {i}: {caption}'
+        gallery.append((crop(photo, face.bbox, sides=0.2, top=0.2), caption))
+        box = face.bbox.round().astype(int).tolist()
+        data['faces'].append({'face': i, 'box': box, 'confidence': float(face.confidence), **values})
+    return cv2.cvtColor(out, cv2.COLOR_BGR2RGB), gallery, to_json(data)
+
+
+def compare(photo_a, photo_b):
+    """Compare the largest face in each photo."""
+    if photo_a is None or photo_b is None:
+        return '', None
+
+    crops, embeddings = [], []
+    for name, photo in (('first', photo_a), ('second', photo_b)):
+        bgr = cv2.cvtColor(photo, cv2.COLOR_RGB2BGR)
+        faces = detector().detect(bgr, max_num=1)
+        if not faces:
+            return f'No face found in the {name} photo.', None
+        embeddings.append(model(ArcFace).get_normalized_embedding(bgr, faces[0].landmarks))
+        crops.append(crop(photo, faces[0].bbox, sides=0.2, top=0.2))
+
+    similarity = float(uniface.compute_similarity(*embeddings))
+    verdict = 'Same person' if similarity > MATCH else 'Different people'
+    return f'### {verdict}\nSimilarity {similarity:.2f}. Above {MATCH} counts as the same person.', crops
+
+
+def examples(*names):
+    return [str(ASSETS / f'{name}.jpg') for name in names]
+
+
+def models_used(task):
+    """The models behind an option, in the order they run."""
+    cls = {COMPARE: ArcFace, CUT_OUT: MODNet}.get(task) or TASKS[task][0]
+    used = [cls] if cls in (SCRFD, MODNet) else [SCRFD, cls]
+    return f'{"Models" if len(used) > 1 else "Model"}: {" + ".join(map(name_of, used))}'
+
+
+def choices(names):
+    first = next(iter(names))
+    task = gr.Radio(list(names), value=first, info=models_used(first), show_label=False, container=False)
+    task.change(lambda choice: gr.update(info=models_used(choice)), task, task, show_progress='hidden')
+    return task
+
+
+def show_for(task, option, view, other):
+    """Show view while the option is selected, and other for the rest of the options."""
+    task.change(
+        lambda choice: (gr.update(visible=choice == option), gr.update(visible=choice != option)),
+        task,
+        [view, other],
+        show_progress='hidden',
+    )
+
+
+def photo_view(task, samples, own_samples=None, show_faces=True):
+    """A photo on the left and its result on the right, updated when the photo or the task changes.
+
+    own_samples is an (option, samples) pair for an option that needs different photos than the rest.
+    """
+    with gr.Row():
+        with gr.Column():
+            photo = gr.Image(label='Photo', type='numpy', height=400)
+            option, photos = own_samples or (None, None)
+            with gr.Column(visible=task.value != option) as shared_view:
+                gr.Examples(samples, photo, label='Examples')
+            if option:
+                with gr.Column(visible=task.value == option) as own_view:
+                    gr.Examples(photos, photo, label='Examples')
+                show_for(task, option, own_view, shared_view)
+        with gr.Column():
+            result = gr.Image(label='Result', height=400, buttons=['download', 'fullscreen'])
+            with gr.Row(equal_height=True):
+                faces = gr.Gallery(**GALLERY, height=264, visible=show_faces, min_width=240)
+                data = gr.Code(
+                    label='JSON',
+                    language='json',
+                    lines=13,
+                    max_lines=13,
+                    interactive=False,
+                    show_line_numbers=False,
+                    min_width=240,
+                )
+    gr.on([photo.change, task.change], run, [task, photo], [result, faces, data], trigger_mode='always_last')
+    return photo
+
+
+# Uploaded photos are deleted after an hour
+with gr.Blocks(title='UniFace', fill_width=True, delete_cache=(3600, 3600)) as demo:
+    with gr.Row():
+        gr.Markdown(f'## UniFace <small>{uniface.__version__}</small>')
+        with gr.Column(scale=0, min_width=66, elem_id='dark'):
+            dark = gr.Checkbox(label='Dark', container=False)
+        dark.input(None, dark, js="(on) => { document.body.classList.toggle('dark', on) }")
+        demo.load(None, None, dark, js="() => document.body.classList.contains('dark')")
+
+    with gr.Tab('Find faces'):
+        # Landmarks and mesh need one large face with nothing in front of it
+        first_photo = photo_view(
+            choices(FIND_FACES),
+            examples('portrait', 'face', 'studio'),
+            own_samples=('Detection', examples('group', 'crowd', 'portrait')),
+        )
+        # Open with a result instead of an empty page
+        demo.load(lambda: examples('group')[0], None, first_photo)
+
+    with gr.Tab('Identify'):
+        identify_task = choices([COMPARE, *IDENTIFY])
+        with gr.Column() as compare_view:
+            with gr.Row():
+                first = gr.Image(label='First photo', type='numpy', height=310)
+                second = gr.Image(label='Second photo', type='numpy', height=310)
+                with gr.Column():
+                    pair = gr.Gallery(**GALLERY, height=230)
+                    verdict = gr.Markdown()
+            gr.Examples(
+                [
+                    examples('einstein_1921', 'einstein_1947'),
+                    examples('bohr_1910', 'bohr_1935'),
+                    examples('bohr_1910', 'einstein_1921'),
+                ],
+                [first, second],
+                label='Examples',
+            )
+            gr.on([first.change, second.change], compare, [first, second], [verdict, pair], trigger_mode='always_last')
+        with gr.Column(visible=False) as check_view:
+            photo_view(identify_task, examples('live', 'print', 'screen', 'portrait', 'profile'))
+        show_for(identify_task, COMPARE, compare_view, check_view)
+
+    with gr.Tab('Attributes'):
+        photo_view(
+            choices(ATTRIBUTES),
+            examples('smile', 'senior', 'glasses', 'mask', 'eyes_closed', 'profile'),
+            own_samples=('Gaze', examples('look_right', 'look_left', 'senior', 'profile')),
+        )
+
+    with gr.Tab('Segment'):
+        photo_view(
+            choices([*SEGMENT, CUT_OUT]),
+            examples('face', 'hair', 'smile', 'adult'),
+            own_samples=('Occluded face', examples('mask', 'hand', 'scarf', 'glasses')),
+            show_faces=False,
+        )
+
+    with gr.Tab('Privacy'):
+        photo_view(choices(PRIVACY), examples('team', 'group', 'smile'), show_faces=False)
+
+    gr.Markdown('[Documentation](https://yakhyo.github.io/uniface/) · [GitHub](https://github.com/yakhyo/uniface)')
+
+if __name__ == '__main__':
+    demo.launch(theme=THEME, css=CSS, head=HEAD, footer_links=[])

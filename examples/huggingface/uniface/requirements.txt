@@ -1,0 +1,1 @@
+uniface[cpu]>=4.7.0
