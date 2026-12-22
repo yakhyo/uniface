@@ -258,26 +258,23 @@ if faces:
 
 ```python
 import cv2
-
-def draw_landmarks(image, landmarks, color=(0, 255, 0), radius=2):
-    """Draw landmarks on image."""
-    for x, y in landmarks.astype(int):
-        cv2.circle(image, (x, y), radius, color, -1)
-    return image
+from uniface import Landmark106
+from uniface.draw import draw_landmarks
 
 # Use the 106-point layout for the drawing and eye examples below.
-from uniface import Landmark106
-
 landmarks = Landmark106().get_landmarks(image, face.bbox)
 image_with_landmarks = draw_landmarks(image.copy(), landmarks)
 cv2.imwrite("landmarks.jpg", image_with_landmarks)
 ```
+
+`draw_landmarks` sizes the dots by the face and draws each over a dark ring. Pass `color=` or `radius=` to change them.
 
 ### Draw with Connections
 
 ```python
 import cv2
 import numpy as np
+from uniface.draw import draw_landmarks
 
 # Contour points from one temple, down through the chin (point 0), up to the other temple
 CONTOUR = [1, 9, 10, 11, 12, 13, 14, 15, 16, 2, 3, 4, 5, 6, 7, 8, 0,
@@ -295,10 +292,7 @@ def draw_landmarks_with_connections(image, landmarks):
         cv2.polylines(image, [cv2.convexHull(points[start:end])], True, (0, 255, 0), 1)
 
     # Draw points
-    for x, y in points:
-        cv2.circle(image, (int(x), int(y)), 2, (0, 255, 255), -1)
-
-    return image
+    return draw_landmarks(image, landmarks, color=(0, 255, 255))
 ```
 
 ---

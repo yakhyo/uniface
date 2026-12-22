@@ -26,6 +26,7 @@ __all__ = [
     'draw_head_pose',
     'draw_head_pose_axis',
     'draw_head_pose_cube',
+    'draw_landmarks',
     'draw_mesh',
     'draw_quality_score',
     'draw_text_label',
@@ -81,15 +82,6 @@ FACE_PARSING_COLORS = [
     [255, 0, 255],
 ]
 
-# Per-point colors for 5-point facial landmarks (BGR)
-_LANDMARK_COLORS = (
-    (0, 0, 255),
-    (0, 255, 255),
-    (255, 0, 255),
-    (0, 255, 0),
-    (255, 0, 0),
-)
-
 #: Iris points of a 478-point mesh, drawn red so they read against the mesh points.
 _IRIS_COLOR = (60, 60, 255)
 
@@ -106,16 +98,37 @@ def _subpx(points) -> np.ndarray:
 
 
 def _blend_layer(image: np.ndarray, pts: np.ndarray, pad: int, paint, alpha: float = 0.25) -> None:
-    """Blend what `paint(layer)` draws on a copy of `image` back at `alpha`, only around `pts`."""
+    """Blend what `paint(layer, origin)` draws back onto `image` at `alpha`, only around `pts`.
+
+    `layer` is a copy of just that region, so `paint` must subtract `origin`, the region's top-left
+    pixel, from every point it draws.
+    """
     h, w = image.shape[:2]
     x0, y0 = np.floor(pts.min(axis=0)).astype(int) - pad
     x1, y1 = np.ceil(pts.max(axis=0)).astype(int) + pad
     x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, w), min(y1, h)
     if x0 >= x1 or y0 >= y1:
         return
-    layer = image.copy()
-    paint(layer)
-    image[y0:y1, x0:x1] = cv2.addWeighted(layer[y0:y1, x0:x1], alpha, image[y0:y1, x0:x1], 1 - alpha, 0)
+    region = image[y0:y1, x0:x1]
+    layer = region.copy()
+    paint(layer, np.array([x0, y0]))
+    region[:] = cv2.addWeighted(layer, alpha, region, 1 - alpha, 0)
+
+
+def _dots(image: np.ndarray, points, radius: int, color: tuple[int, int, int]) -> None:
+    """Anti-aliased dots, each over a soft dark ring so it reads on light and dark skin alike."""
+    if not len(points):
+        return
+    pts = np.asarray(points, dtype=float)[:, :2]
+    ring = round(radius * 1.45 * 16)
+
+    def shade(layer, origin):
+        for p in _subpx(pts - origin):
+            cv2.circle(layer, tuple(p), ring, (0, 0, 0), -1, cv2.LINE_AA, shift=4)
+
+    _blend_layer(image, pts, int(radius * 1.45) + 2, shade, alpha=0.35)
+    for p in _subpx(pts):
+        cv2.circle(image, tuple(p), radius * 16, color, -1, cv2.LINE_AA, shift=4)
 
 
 def _arrow(image: np.ndarray, start, end, color: tuple[int, int, int], thickness: int) -> None:
@@ -131,11 +144,10 @@ def _arrow(image: np.ndarray, start, end, color: tuple[int, int, int], thickness
     tip = np.array([end, end - u * head + side, end - u * head - side])
     shaft = np.array([start, end - u * head * 0.8])
 
-    def shadow(layer):
-        cv2.line(
-            layer, tuple(_subpx(shaft[0])), tuple(_subpx(shaft[1])), (0, 0, 0), thickness + 3, cv2.LINE_AA, shift=4
-        )
-        cv2.fillPoly(layer, [_subpx(tip)], (0, 0, 0), cv2.LINE_AA, shift=4)
+    def shadow(layer, origin):
+        a, b = _subpx(shaft - origin)
+        cv2.line(layer, tuple(a), tuple(b), (0, 0, 0), thickness + 3, cv2.LINE_AA, shift=4)
+        cv2.fillPoly(layer, [_subpx(tip - origin)], (0, 0, 0), cv2.LINE_AA, shift=4)
 
     _blend_layer(image, np.vstack([shaft, tip]), thickness + 3, shadow)
     cv2.line(image, tuple(_subpx(shaft[0])), tuple(_subpx(shaft[1])), color, thickness, cv2.LINE_AA, shift=4)
@@ -192,6 +204,38 @@ def _face_weights(image: np.ndarray, bbox) -> tuple[int, int]:
     return thickness, int(np.clip(round(face * 0.04), 1, thickness + 1))
 
 
+def _label_scale(thickness: int) -> float:
+    """Font scale for a face's label: text about five line widths tall, so it grows with the image like the lines."""
+    return max(0.4, 0.22 * thickness)
+
+
+def _box(image: np.ndarray, bbox, color: tuple[int, int, int], thickness: int, corner: bool) -> None:
+    """One face's box: rounded corner brackets, or a plain rectangle."""
+    if corner:
+        draw_corner_bbox(image, bbox, color=color, thickness=thickness)
+    else:
+        x1, y1, x2, y2 = map(int, bbox[:4])
+        cv2.rectangle(image, (x1, y1), (x2, y2), color, thickness)
+
+
+def _label(image: np.ndarray, bbox, text: str, color, thickness: int, text_color=(0, 0, 0)) -> None:
+    """A label on the top-left corner of one face's box, sized like the box lines."""
+    x, y = int(bbox[0]), int(bbox[1])
+    draw_text_label(image, text, x, y, bg_color=color, text_color=text_color, font_scale=_label_scale(thickness))
+
+
+def _pose_axes(pitch: float, yaw: float, roll: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The head's x, y and z axes projected onto the image, from angles in degrees."""
+    yaw_r, pitch_r, roll_r = np.radians([-yaw, pitch, roll])
+    cos_y, sin_y = np.cos(yaw_r), np.sin(yaw_r)
+    cos_p, sin_p = np.cos(pitch_r), np.sin(pitch_r)
+    cos_r, sin_r = np.cos(roll_r), np.sin(roll_r)
+    ex = np.array([cos_y * cos_r, cos_p * sin_r + cos_r * sin_p * sin_y])
+    ey = np.array([-cos_y * sin_r, cos_p * cos_r - sin_p * sin_y * sin_r])
+    ez = np.array([sin_y, -cos_y * sin_p])
+    return ex, ey, ez
+
+
 def calculate_optimal_text_scale(resolution_wh: tuple[int, int]) -> float:
     """Calculate adaptive font scale based on image resolution.
 
@@ -214,48 +258,65 @@ def draw_corner_bbox(
     image: np.ndarray,
     bbox: np.ndarray,
     color: tuple[int, int, int] = _BOX_COLOR,
-    thickness: int = 3,
+    thickness: int | None = None,
     proportion: float = 0.2,
     roundness: float = 0.35,
 ) -> None:
     """Draw a bounding box with rounded corner brackets on an image.
 
-    Draws a thin full outline with thick corner accents, commonly used in
-    face-detection overlays for a clean look.
+    Draws a faint full outline and thick corner brackets over a soft dark shadow,
+    so the box reads on bright and dark backgrounds alike.
 
     Args:
         image: Input image to draw on (modified in-place).
         bbox: Bounding box in xyxy format `[x1, y1, x2, y2]`.
         color: BGR color of the box. Defaults to amber `(61, 197, 255)`.
-        thickness: Thickness of corner bracket lines. Defaults to 3.
+        thickness: Thickness of corner bracket lines. Defaults to a weight set by the face's size, as in
+            `draw_detections`.
         proportion: Corner length as a fraction of the shorter side.
             Defaults to 0.2.
         roundness: Corner radius as a fraction of the corner length; 0 draws
             square corners. Defaults to 0.35.
     """
+    if thickness is None:
+        thickness = _face_weights(image, bbox)[0]
     x1, y1, x2, y2 = map(int, bbox[:4])
     corner_length = int(proportion * min(x2 - x1, y2 - y1))
     r = int(roundness * corner_length)
     aa = cv2.LINE_AA
 
-    # Thin sides, stopping where the corner arcs start so no square corner shows
-    cv2.line(image, (x1 + r, y1), (x2 - r, y1), color, 1, aa)
-    cv2.line(image, (x1 + r, y2), (x2 - r, y2), color, 1, aa)
-    cv2.line(image, (x1, y1 + r), (x1, y2 - r), color, 1, aa)
-    cv2.line(image, (x2, y1 + r), (x2, y2 - r), color, 1, aa)
+    def sides(layer, origin):
+        ox, oy = map(int, origin)
+        a1, b1, a2, b2 = x1 - ox, y1 - oy, x2 - ox, y2 - oy
+        # Thin sides, stopping where the corner arcs start so no square corner shows
+        cv2.line(layer, (a1 + r, b1), (a2 - r, b1), color, 1, aa)
+        cv2.line(layer, (a1 + r, b2), (a2 - r, b2), color, 1, aa)
+        cv2.line(layer, (a1, b1 + r), (a1, b2 - r), color, 1, aa)
+        cv2.line(layer, (a2, b1 + r), (a2, b2 - r), color, 1, aa)
 
-    # Per corner: arc center, arc start angle (OpenCV angles run clockwise), and the ends of its two arms
-    corners = (
-        ((x1 + r, y1 + r), 180, (x1 + corner_length, y1), (x1, y1 + corner_length)),
-        ((x2 - r, y1 + r), 270, (x2 - corner_length, y1), (x2, y1 + corner_length)),
-        ((x2 - r, y2 - r), 0, (x2 - corner_length, y2), (x2, y2 - corner_length)),
-        ((x1 + r, y2 - r), 90, (x1 + corner_length, y2), (x1, y2 - corner_length)),
-    )
-    for (cx, cy), start, h_end, v_end in corners:
-        if r > 0:
-            cv2.ellipse(image, (cx, cy), (r, r), 0, start, start + 90, color, thickness, aa)
-        cv2.line(image, (cx, h_end[1]), h_end, color, thickness, aa)
-        cv2.line(image, (v_end[0], cy), v_end, color, thickness, aa)
+    def brackets(layer, origin, color, width):
+        ox, oy = map(int, origin)
+        a1, b1, a2, b2 = x1 - ox, y1 - oy, x2 - ox, y2 - oy
+        # Per corner: arc center, arc start angle (OpenCV angles run clockwise), and the ends of its two arms
+        corners = (
+            ((a1 + r, b1 + r), 180, (a1 + corner_length, b1), (a1, b1 + corner_length)),
+            ((a2 - r, b1 + r), 270, (a2 - corner_length, b1), (a2, b1 + corner_length)),
+            ((a2 - r, b2 - r), 0, (a2 - corner_length, b2), (a2, b2 - corner_length)),
+            ((a1 + r, b2 - r), 90, (a1 + corner_length, b2), (a1, b2 - corner_length)),
+        )
+        for (cx, cy), start, h_end, v_end in corners:
+            if r > 0:
+                cv2.ellipse(layer, (cx, cy), (r, r), 0, start, start + 90, color, width, aa)
+            cv2.line(layer, (cx, h_end[1]), h_end, color, width, aa)
+            cv2.line(layer, (v_end[0], cy), v_end, color, width, aa)
+
+    box = np.array([[x1, y1], [x2, y2]])
+    # A faint outline keeps the box shape without boxing in the face; a soft dark shadow under the
+    # brackets keeps the color readable on bright and dark backgrounds alike
+    _blend_layer(image, box, 1, sides, alpha=0.16)
+    shadow_width = round(thickness * 1.9)
+    _blend_layer(image, box, shadow_width, lambda layer, o: brackets(layer, o, (0, 0, 0), shadow_width), alpha=0.27)
+    brackets(image, (0, 0), color, thickness)
 
 
 def draw_text_label(
@@ -265,14 +326,15 @@ def draw_text_label(
     y: int,
     bg_color: tuple[int, int, int],
     text_color: tuple[int, int, int] = (255, 255, 255),
-    font_scale: float = 0.5,
-    font_thickness: int = 2,
-    padding: int = 5,
+    font_scale: float | None = None,
+    font_thickness: int | None = None,
+    padding: int | None = None,
 ) -> None:
-    """Draw text with a filled background rectangle above a given position.
+    """Draw text on a rounded chip above a given position.
 
     The label is placed so that its bottom edge sits at *y*, making it
-    suitable for positioning above a bounding box top-left corner.
+    suitable for positioning above a bounding box top-left corner. A label
+    that would leave the image is moved inside it.
 
     Args:
         image: Input image to draw on (modified in-place).
@@ -281,26 +343,35 @@ def draw_text_label(
         y: Bottom y-coordinate for the label (e.g. `bbox[1]`).
         bg_color: BGR background fill color.
         text_color: BGR text color. Defaults to white.
-        font_scale: OpenCV font scale factor. Defaults to 0.5.
-        font_thickness: OpenCV font thickness. Defaults to 2.
-        padding: Pixel padding around the text. Defaults to 5.
+        font_scale: OpenCV font scale factor. Defaults to the size face labels get for a face a third of
+            the image tall, so the text grows with the image like the box lines.
+        font_thickness: OpenCV font thickness. Defaults to `font_scale` rounded, at least 1.
+        padding: Pixel padding around the text. Defaults to 10 times `font_scale`, at least 3.
     """
+    if font_scale is None:
+        font_scale = _label_scale(calculate_optimal_line_thickness(image.shape[1::-1]))
+    font_thickness = font_thickness or max(1, round(font_scale))
+    padding = padding if padding is not None else max(3, round(font_scale * 10))
     (tw, th), baseline = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, font_scale, font_thickness)
-    cv2.rectangle(
-        image,
-        (x, y - th - baseline - padding * 2),
-        (x + tw + padding * 2, y),
-        bg_color,
-        -1,
-    )
+    w, h = tw + padding * 2, th + baseline + padding * 2
+    x = int(min(max(x, 0), max(image.shape[1] - w, 0)))
+    y = int(min(max(y, h), image.shape[0]))
+    x2, y1 = x + w, y - h
+    r = max(1, round(h * 0.28))
+
+    cv2.rectangle(image, (x + r, y1), (x2 - r, y), bg_color, -1)
+    cv2.rectangle(image, (x, y1 + r), (x2, y - r), bg_color, -1)
+    for cx, cy in ((x + r, y1 + r), (x2 - r, y1 + r), (x + r, y - r), (x2 - r, y - r)):
+        cv2.circle(image, (cx, cy), r, bg_color, -1, cv2.LINE_AA)
     cv2.putText(
         image,
         text,
-        (x + padding, y - padding),
+        (x + padding, y - padding - baseline // 2),
         cv2.FONT_HERSHEY_SIMPLEX,
         font_scale,
         text_color,
         font_thickness,
+        cv2.LINE_AA,
     )
 
 
@@ -359,28 +430,12 @@ def draw_detections(
 
         bbox = np.array(bboxes[i], dtype=np.int32)
         line_thickness, dot_radius = _face_weights(image, bbox)
-
-        if corner_bbox:
-            draw_corner_bbox(image, bbox, thickness=line_thickness, proportion=0.2)
-        else:
-            cv2.rectangle(image, tuple(bbox[:2]), tuple(bbox[2:]), _BOX_COLOR, line_thickness)
-
+        _box(image, bbox, _BOX_COLOR, line_thickness, corner_bbox)
         if draw_score:
-            font_scale = max(0.4, min(0.7, (bbox[3] - bbox[1]) / 200))
-            draw_text_label(
-                image,
-                f'{score:.2f}',
-                bbox[0],
-                bbox[1],
-                bg_color=_BOX_COLOR,
-                text_color=(0, 0, 0),
-                font_scale=font_scale,
-            )
+            _label(image, bbox, f'{score:.2f}', _BOX_COLOR, line_thickness)
 
         if landmarks[i] is not None:
-            landmark_set = np.array(landmarks[i], dtype=np.int32)
-            for j, point in enumerate(landmark_set):
-                cv2.circle(image, tuple(point), dot_radius, _LANDMARK_COLORS[j % len(_LANDMARK_COLORS)], -1)
+            _dots(image, landmarks[i], dot_radius, _BOX_COLOR)
 
 
 def draw_mesh(
@@ -406,9 +461,8 @@ def draw_mesh(
         color: Edge color in BGR.
         point_color: Landmark point color in BGR. A 478-point mesh draws its ten iris
             points separately, in red with a circle fitted to each, so they stand out.
-        point_radius: Landmark dot radius in pixels. Defaults to the face height over 120,
-            which suits a small crop; pass a smaller value on a large one, where 468 dots
-            at the default size run together.
+        point_radius: Landmark dot radius in pixels. Defaults to the face height over 190,
+            small enough that 468 dots stay apart around the eyes and lips.
 
     Returns:
         The annotated image (the same array that was passed in).
@@ -440,7 +494,7 @@ def draw_mesh(
     mesh = points[:NUM_MESH_LANDMARKS]
 
     face_height = mesh[:, 1].max() - mesh[:, 1].min()
-    radius = point_radius if point_radius is not None else max(1, round(face_height / 120))
+    radius = point_radius if point_radius is not None else max(1, round(face_height / 190))
 
     if mode in ('full', 'partial'):
         edges = FACEMESH_TESSELATION_FULL if mode == 'full' else FACEMESH_TESSELATION_PARTIAL
@@ -462,6 +516,37 @@ def draw_mesh(
         for x, y in iris:
             cv2.circle(image, (x, y), max(radius, 2), _IRIS_COLOR, -1, cv2.LINE_AA)
 
+    return image
+
+
+def draw_landmarks(
+    image: np.ndarray,
+    landmarks: np.ndarray,
+    *,
+    color: tuple[int, int, int] = _BOX_COLOR,
+    radius: int | None = None,
+) -> np.ndarray:
+    """Draw facial landmark points, each over a soft dark ring.
+
+    Args:
+        image: Image to draw on, modified in place.
+        landmarks: Points with shape (N, 2) or (N, 3), such as the 68, 98 or 106 points of `PIPNet`
+            or `Landmark106`; the third column is ignored.
+        color: BGR dot color. Defaults to amber.
+        radius: Dot radius in pixels. Defaults to the height the points span over 100, small enough
+            that neighbouring points stay apart.
+
+    Returns:
+        The annotated image (the same array that was passed in).
+
+    Example:
+        >>> points = Landmark106().get_landmarks(image, face.bbox)
+        >>> draw_landmarks(image, points)
+    """
+    points = np.asarray(landmarks, dtype=float)[:, :2]
+    if radius is None:
+        radius = max(1, round(np.ptp(points[:, 1]) / 100)) if len(points) else 1
+    _dots(image, points, radius, color)
     return image
 
 
@@ -494,15 +579,9 @@ def draw_gaze(
     """
 
     x_min, y_min, x_max, y_max = map(int, bbox[:4])
-
     line_thickness = _face_weights(image, bbox)[0]
-
-    # Draw bounding box if requested
     if draw_bbox:
-        if corner_bbox:
-            draw_corner_bbox(image, bbox, thickness=line_thickness)
-        else:
-            cv2.rectangle(image, (x_min, y_min), (x_max, y_max), _BOX_COLOR, line_thickness)
+        _box(image, bbox, _BOX_COLOR, line_thickness, corner_bbox)
 
     # one arrow from the box centre a box width long, or a shorter one from each eye
     if landmarks is not None:
@@ -516,18 +595,8 @@ def draw_gaze(
         center = tuple(_subpx(start))
         cv2.circle(image, center, radius * 16, _POSE_COLOR, -1, cv2.LINE_AA, shift=4)
 
-    # Draw angle values
     if draw_angles:
-        font_scale = max(0.4, min(0.7, (y_max - y_min) / 200))
-        draw_text_label(
-            image,
-            f'P:{np.degrees(pitch):.0f}deg Y:{np.degrees(yaw):.0f}deg',
-            x_min,
-            y_min,
-            bg_color=_POSE_COLOR,
-            text_color=(0, 0, 0),
-            font_scale=font_scale,
-        )
+        _label(image, bbox, f'P:{np.degrees(pitch):.0f}deg Y:{np.degrees(yaw):.0f}deg', _POSE_COLOR, line_thickness)
 
 
 def draw_head_pose_cube(
@@ -563,20 +632,8 @@ def draw_head_pose_cube(
         size = x_max - x_min
 
     h = size * 0.5
-    yaw_r, pitch_r, roll_r = np.radians([-yaw, pitch, roll])
-
-    cx = (x_min + x_max) * 0.5
-    cy = (y_min + y_max) * 0.5
-
-    cos_y, sin_y = np.cos(yaw_r), np.sin(yaw_r)
-    cos_p, sin_p = np.cos(pitch_r), np.sin(pitch_r)
-    cos_r, sin_r = np.cos(roll_r), np.sin(roll_r)
-
-    ex = np.array([cos_y * cos_r, cos_p * sin_r + cos_r * sin_p * sin_y])
-    ey = np.array([-cos_y * sin_r, cos_p * cos_r - sin_p * sin_y * sin_r])
-    ez = np.array([sin_y, -cos_y * sin_p])
-
-    center = np.array([cx, cy])
+    ex, ey, ez = _pose_axes(pitch, yaw, roll)
+    center = np.array([(x_min + x_max) * 0.5, (y_min + y_max) * 0.5])
 
     square = ((-1, -1), (1, -1), (1, 1), (-1, 1))
     back = np.array([center + h * (sx * ex + sy * ey - ez) for sx, sy in square])  # at the head
@@ -585,10 +642,12 @@ def draw_head_pose_cube(
     thin = max(1, thick // 2)
     sides = [_subpx(np.array([a, b])) for a, b in zip(back, front, strict=True)]
 
-    def under(layer):
-        cv2.fillPoly(layer, [_subpx(front)], _POSE_COLOR, cv2.LINE_AA, shift=4)
-        cv2.polylines(layer, [_subpx(back), *sides], True, (0, 0, 0), thin + 2, cv2.LINE_AA, shift=4)
-        cv2.polylines(layer, [_subpx(front)], True, (0, 0, 0), thick + 2, cv2.LINE_AA, shift=4)
+    def under(layer, origin):
+        o = _subpx(origin)
+        cv2.fillPoly(layer, [_subpx(front) - o], _POSE_COLOR, cv2.LINE_AA, shift=4)
+        wire = [_subpx(back) - o, *(s - o for s in sides)]
+        cv2.polylines(layer, wire, True, (0, 0, 0), thin + 2, cv2.LINE_AA, shift=4)
+        cv2.polylines(layer, [_subpx(front) - o], True, (0, 0, 0), thick + 2, cv2.LINE_AA, shift=4)
 
     _blend_layer(image, np.vstack([back, front]), thick + 2, under, alpha=0.18)  # light enough to see the face
     cv2.polylines(image, [_subpx(back), *sides], True, (255, 255, 255), thin, cv2.LINE_AA, shift=4)
@@ -623,33 +682,13 @@ def draw_head_pose_axis(
         >>> draw_head_pose_axis(image, [100, 100, 250, 280], pitch=-5.0, yaw=10.0, roll=2.0)
     """
     x_min, y_min, x_max, y_max = map(int, bbox[:4])
-    yaw_r, pitch_r, roll_r = np.radians([-yaw, pitch, roll])
-
     tdx = int(x_min + (x_max - x_min) * 0.5)
     tdy = int(y_min + (y_max - y_min) * 0.5)
+    size = min(x_max - x_min, y_max - y_min) * size_ratio
 
-    bbox_size = min(x_max - x_min, y_max - y_min)
-    size = bbox_size * size_ratio
-
-    cos_yaw, sin_yaw = np.cos(yaw_r), np.sin(yaw_r)
-    cos_pitch, sin_pitch = np.cos(pitch_r), np.sin(pitch_r)
-    cos_roll, sin_roll = np.cos(roll_r), np.sin(roll_r)
-
-    # X-Axis (red)
-    x1 = int(size * (cos_yaw * cos_roll) + tdx)
-    y1 = int(size * (cos_pitch * sin_roll + cos_roll * sin_pitch * sin_yaw) + tdy)
-
-    # Y-Axis (green)
-    x2 = int(size * (-cos_yaw * sin_roll) + tdx)
-    y2 = int(size * (cos_pitch * cos_roll - sin_pitch * sin_yaw * sin_roll) + tdy)
-
-    # Z-Axis (blue)
-    x3 = int(size * sin_yaw + tdx)
-    y3 = int(size * (-cos_yaw * sin_pitch) + tdy)
-
-    cv2.line(image, (tdx, tdy), (x1, y1), (0, 0, 255), 2)
-    cv2.line(image, (tdx, tdy), (x2, y2), (0, 255, 0), 2)
-    cv2.line(image, (tdx, tdy), (x3, y3), (255, 0, 0), 2)
+    # X axis red, Y green, Z blue
+    for axis, color in zip(_pose_axes(pitch, yaw, roll), ((0, 0, 255), (0, 255, 0), (255, 0, 0)), strict=True):
+        cv2.line(image, (tdx, tdy), (int(size * axis[0] + tdx), int(size * axis[1] + tdy)), color, 2)
 
 
 def draw_head_pose(
@@ -696,33 +735,18 @@ def draw_head_pose(
     if draw_type not in ('cube', 'axis'):
         raise ValueError(f"draw_type must be 'cube' or 'axis', got {draw_type!r}")
 
-    x_min, y_min, x_max, y_max = map(int, bbox[:4])
-
     line_thickness = _face_weights(image, bbox)[0]
-
+    bbox = [int(v) for v in bbox[:4]]
     if draw_bbox:
-        if corner_bbox:
-            draw_corner_bbox(image, np.array(bbox), thickness=line_thickness)
-        else:
-            cv2.rectangle(image, (x_min, y_min), (x_max, y_max), _BOX_COLOR, line_thickness)
+        _box(image, bbox, _BOX_COLOR, line_thickness, corner_bbox)
 
-    bbox_list = [x_min, y_min, x_max, y_max]
     if draw_type == 'axis':
-        draw_head_pose_axis(image, bbox_list, pitch, yaw, roll)
+        draw_head_pose_axis(image, bbox, pitch, yaw, roll)
     else:
-        draw_head_pose_cube(image, bbox_list, pitch, yaw, roll)
+        draw_head_pose_cube(image, bbox, pitch, yaw, roll)
 
     if draw_angles:
-        font_scale = max(0.4, min(0.7, (y_max - y_min) / 200))
-        draw_text_label(
-            image,
-            f'P:{pitch:.0f} Y:{yaw:.0f} R:{roll:.0f}',
-            x_min,
-            y_min,
-            bg_color=_POSE_COLOR,
-            text_color=(0, 0, 0),
-            font_scale=font_scale,
-        )
+        _label(image, bbox, f'P:{pitch:.0f} Y:{yaw:.0f} R:{roll:.0f}', _POSE_COLOR, line_thickness)
 
 
 def draw_quality_score(
@@ -757,8 +781,6 @@ def draw_quality_score(
         >>> from uniface.draw import draw_quality_score
         >>> draw_quality_score(image, face.bbox, result.score)
     """
-    x_min, y_min, x_max, y_max = map(int, bbox[:4])
-
     if score < low_threshold:
         color = (0, 0, 255)  # red
     elif score < high_threshold:
@@ -767,23 +789,9 @@ def draw_quality_score(
         color = (0, 255, 0)  # green
 
     line_thickness = _face_weights(image, bbox)[0]
-
     if draw_bbox:
-        if corner_bbox:
-            draw_corner_bbox(image, bbox, color=color, thickness=line_thickness)
-        else:
-            cv2.rectangle(image, (x_min, y_min), (x_max, y_max), color, line_thickness)
-
-    font_scale = max(0.4, min(0.7, (y_max - y_min) / 200))
-    draw_text_label(
-        image,
-        f'Q:{score:.2f}',
-        x_min,
-        y_min,
-        bg_color=color,
-        text_color=(255, 255, 255),
-        font_scale=font_scale,
-    )
+        _box(image, bbox, color, line_thickness, corner_bbox)
+    _label(image, bbox, f'Q:{score:.2f}', color, line_thickness, text_color=(255, 255, 255))
 
 
 def draw_tracks(
@@ -821,33 +829,13 @@ def draw_tracks(
         bbox = np.array(face.bbox, dtype=np.int32)
         line_thickness, dot_radius = _face_weights(image, bbox)
         track_id = face.track_id
-
-        # Pick color based on track ID
         color = _get_color(track_id) if track_id is not None else untracked_color
 
-        # Draw bounding box
-        if corner_bbox:
-            draw_corner_bbox(image, bbox, color=color, thickness=line_thickness, proportion=0.2)
-        else:
-            cv2.rectangle(image, tuple(bbox[:2]), tuple(bbox[2:]), color, line_thickness)
-
-        # Draw track ID label
+        _box(image, bbox, color, line_thickness, corner_bbox)
         if draw_id and track_id is not None:
-            font_scale = max(0.4, min(0.7, (bbox[3] - bbox[1]) / 200))
-            draw_text_label(
-                image,
-                f'ID:{track_id}',
-                bbox[0],
-                bbox[1],
-                bg_color=color,
-                font_scale=font_scale,
-            )
-
-        # Draw landmarks
+            _label(image, bbox, f'ID:{track_id}', color, line_thickness, text_color=(255, 255, 255))
         if draw_landmarks and face.landmarks is not None:
-            landmark_set = np.array(face.landmarks, dtype=np.int32)
-            for j, point in enumerate(landmark_set):
-                cv2.circle(image, tuple(point), dot_radius, _LANDMARK_COLORS[j % len(_LANDMARK_COLORS)], -1)
+            _dots(image, face.landmarks, dot_radius, color)
 
 
 def vis_parsing_maps(

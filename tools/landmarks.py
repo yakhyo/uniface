@@ -23,6 +23,7 @@ import cv2
 
 from uniface.constants import PIPNetWeights
 from uniface.detection import SCRFD, RetinaFace
+from uniface.draw import draw_corner_bbox, draw_landmarks, draw_text_label
 from uniface.landmark import BaseLandmarker, Landmark106, PIPNet
 
 MODELS: dict[str, Callable[[], BaseLandmarker]] = {
@@ -45,18 +46,14 @@ def process_image(detector, landmarker, image_path: str, save_dir: str = 'output
     if not faces:
         return
 
-    for i, face in enumerate(faces):
-        bbox = face.bbox
-        x1, y1, x2, y2 = map(int, bbox)
-        cv2.rectangle(image, (x1, y1), (x2, y2), (0, 255, 0), 2)
-
-        landmarks = landmarker.get_landmarks(image, bbox)
+    # Predict every face before drawing, so one face's marks never reach the next face's crop
+    results = [landmarker.get_landmarks(image, face.bbox) for face in faces]
+    for i, (face, landmarks) in enumerate(zip(faces, results, strict=True)):
         print(f'  Face {i + 1}: {len(landmarks)} landmarks')
-
-        for x, y in landmarks.astype(int):
-            cv2.circle(image, (x, y), 1, (0, 255, 0), -1)
-
-        cv2.putText(image, f'Face {i + 1}', (x1, y1 - 10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 2)
+        draw_corner_bbox(image, face.bbox)
+        draw_landmarks(image, landmarks)
+        x1, y1 = map(int, face.bbox[:2])
+        draw_text_label(image, f'Face {i + 1}', x1, y1, bg_color=(61, 197, 255), text_color=(0, 0, 0))
 
     os.makedirs(save_dir, exist_ok=True)
     output_path = os.path.join(save_dir, f'{Path(image_path).stem}_landmarks.jpg')
@@ -67,15 +64,10 @@ def process_image(detector, landmarker, image_path: str, save_dir: str = 'output
 def process_frame(frame, detector, landmarker):
     """Process a single video or webcam frame."""
     faces = detector.detect(frame)
-
-    for face in faces:
-        bbox = face.bbox
-        x1, y1, x2, y2 = map(int, bbox)
-        cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
-
-        landmarks = landmarker.get_landmarks(frame, bbox)
-        for x, y in landmarks.astype(int):
-            cv2.circle(frame, (x, y), 1, (0, 255, 0), -1)
+    results = [landmarker.get_landmarks(frame, face.bbox) for face in faces]
+    for face, landmarks in zip(faces, results, strict=True):
+        draw_corner_bbox(frame, face.bbox)
+        draw_landmarks(frame, landmarks)
 
     cv2.putText(frame, f'Faces: {len(faces)}', (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
     return frame

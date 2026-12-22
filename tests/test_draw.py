@@ -12,7 +12,9 @@ from uniface.draw import (
     draw_detections,
     draw_gaze,
     draw_head_pose,
+    draw_landmarks,
     draw_quality_score,
+    draw_text_label,
     vis_parsing_maps,
 )
 
@@ -46,6 +48,36 @@ def test_draw_corner_bbox_rounds_corners_unless_roundness_is_zero():
     assert not rounded[10, 10].any()  # the arc cuts across the box corner
     assert square[10, 10].any()
     assert tuple(rounded[10, 40]) == (61, 197, 255)  # middle of the top-left arm, default amber
+
+
+def test_draw_detections_draws_amber_keypoints_over_a_dark_ring():
+    image = np.full((200, 200, 3), 255, dtype=np.uint8)
+
+    draw_detections(image=image, bboxes=[[20, 20, 180, 180]], scores=[0.9], landmarks=[[[100, 100]] * 5])
+
+    assert tuple(image[100, 100]) == (61, 197, 255)  # the box amber, not one of five point colors
+    ring = image[100, 105]  # the dot radius is 3 here, its ring about 4.4
+    assert ring.min() == ring.max() < 255  # a grey shade: the ring darkens the white just outside the dot
+
+
+def test_draw_landmarks_draws_each_point_and_ignores_depth():
+    image = np.zeros((200, 200, 3), dtype=np.uint8)
+    points = np.array([[50, 50, 9.0], [150, 150, -4.0]])  # (N, 3): the third column is depth
+
+    out = draw_landmarks(image, points, color=(0, 255, 0))
+
+    assert out is image
+    assert tuple(image[50, 50]) == tuple(image[150, 150]) == (0, 255, 0)
+    assert not image[100, 100].any()
+
+
+def test_draw_text_label_stays_inside_the_image():
+    image = np.zeros((100, 100, 3), dtype=np.uint8)
+
+    draw_text_label(image, 'ID:1', 90, 0, bg_color=(0, 255, 0))  # the box top-right corner, at the image edge
+
+    assert image[0].any()  # moved down into the image, not drawn above it
+    assert image[:, 99].any()  # and left, so it is not cut at the right edge
 
 
 def test_draw_head_pose_rejects_unknown_draw_type():

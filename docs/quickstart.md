@@ -196,6 +196,7 @@ UniFace ships three dense-landmark families. The examples below use the same ima
 ```python
 import cv2
 from uniface.detection import RetinaFace
+from uniface.draw import draw_landmarks
 from uniface.landmark import Landmark106
 
 detector = RetinaFace()
@@ -210,9 +211,7 @@ if faces:
     landmarks = landmarker.get_landmarks(image, faces[0].bbox)
     print(f"Detected {len(landmarks)} landmarks")  # 106
 
-    # Draw landmarks
-    for x, y in landmarks.astype(int):
-        cv2.circle(image, (x, y), 2, (0, 255, 0), -1)
+    draw_landmarks(image, landmarks)
 
     cv2.imwrite("landmarks.jpg", image)
 ```
