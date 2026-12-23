@@ -10,11 +10,11 @@ returns the image to show and one (caption, JSON values) pair per face.
 
 from datetime import date
 from functools import cache, partial
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
-from uuid import uuid4
 
 import cv2
 import gradio as gr
@@ -348,7 +348,8 @@ def keep_photo(photo, keep, kept):
     """Store an uploaded photo while the visitor allows it. Returns the files stored in this visit."""
     if not keep or photo is None:
         return kept
-    path = Path(UPLOADS, str(date.today()), f'{uuid4().hex}.jpg')
+    # Named by its content, so a photo reported twice or used again on another tab is stored once
+    path = Path(UPLOADS, str(date.today()), f'{hashlib.sha256(photo.tobytes()).hexdigest()[:32]}.jpg')
     path.parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(path), cv2.cvtColor(photo, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
     return [*kept, str(path)]
