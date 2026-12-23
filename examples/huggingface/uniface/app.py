@@ -8,10 +8,13 @@ Every photo task in TASKS is a model and a function. The function takes a BGR im
 returns the image to show and one (caption, JSON values) pair per face.
 """
 
+from datetime import date
 from functools import cache, partial
 import json
+import os
 from pathlib import Path
 import re
+from uuid import uuid4
 
 import cv2
 import gradio as gr
@@ -47,6 +50,12 @@ from uniface.draw import (
 )
 
 ASSETS = Path(__file__).parent / 'assets'
+# A folder that outlives restarts, like a mounted bucket. Without it nothing is kept and the box is not shown
+UPLOADS = os.environ.get('UNIFACE_UPLOADS')
+KEEP_HELP = """
+<button type="button" aria-label="About your photos" aria-describedby="keep-help">?</button>
+<span role="tooltip" id="keep-help">Photos are saved for testing, then deleted.</span>
+"""
 ORANGE = (12, 88, 234)  # BGR, the color of Gradio's selected tab
 MATCH = 0.4  # similarity above this counts as the same person
 CLOTH = FACE_PARSING_LABELS.index('cloth')
@@ -57,7 +66,16 @@ THEME = gr.themes.Default().set(body_background_fill_dark='#1b1b1f', block_info_
 # Gradio has no switch, so the checkbox is drawn as one. It moves aside for the badge Hugging Face puts in the corner.
 # Without the caption rule, longer results are cut off.
 CSS = """
-#dark .block { padding: 4px 0; border: 0; background: none }
+#dark .block, #keep .block { padding: 4px 0; border: 0; background: none }
+#keep { gap: 6px; align-items: center }
+#keep .block { flex: none; width: auto; margin: 0 !important; overflow: visible !important }
+#keep .block:has(button) { position: static }
+#keep .html-container { padding: 0 }
+#keep span { font-size: var(--text-sm) }
+#keep button { display: block; width: 18px; height: 18px; padding: 0; border: 1px solid currentColor; border-radius: 50%; font-size: 11px; opacity: .7 }
+#keep [role=tooltip] { display: none; position: absolute; z-index: 10; top: 100%; left: 0; width: max-content; padding: 8px 10px;
+    border-radius: 6px; background: var(--neutral-800); color: white }
+#keep button:is(:hover, :focus) + [role=tooltip] { display: block }
 #dark input { width: 30px; height: 18px; border-radius: 9px;
     background: #a1a1aa radial-gradient(circle, white 6px, transparent 7px) -6px 0 no-repeat }
 #dark input:checked { background-color: var(--color-accent); background-position: 6px 0 }
@@ -326,6 +344,31 @@ def compare(photo_a, photo_b):
     return f'### {verdict}\nSimilarity {similarity:.2f}. Above {MATCH} counts as the same person.', crops
 
 
+def keep_photo(photo, keep, kept):
+    """Store an uploaded photo while the visitor allows it. Returns the files stored in this visit."""
+    if not keep or photo is None:
+        return kept
+    path = Path(UPLOADS, str(date.today()), f'{uuid4().hex}.jpg')
+    path.parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(path), cv2.cvtColor(photo, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
+    return [*kept, str(path)]
+
+
+def forget_photos(keep, kept):
+    """Unticking the box removes what this visit stored."""
+    if keep:
+        return kept
+    for path in kept:
+        Path(path).unlink(missing_ok=True)
+    return []
+
+
+def offer_to_keep(photo):
+    """Examples are set by the app, so only a visitor's own photo counts as input."""
+    if UPLOADS:
+        photo.input(keep_photo, [photo, keep, kept], kept, show_progress='hidden')
+
+
 def examples(*names):
     return [str(ASSETS / f'{name}.jpg') for name in names]
 
@@ -362,6 +405,7 @@ def photo_view(task, samples, own_samples=None, show_faces=True):
     with gr.Row():
         with gr.Column():
             photo = gr.Image(label='Photo', type='numpy', height=400)
+            offer_to_keep(photo)
             option, photos = own_samples or (None, None)
             with gr.Column(visible=task.value != option) as shared_view:
                 gr.Examples(samples, photo, label='Examples')
@@ -386,7 +430,7 @@ def photo_view(task, samples, own_samples=None, show_faces=True):
     return photo
 
 
-# Uploaded photos are deleted after an hour
+# Gradio's own copies of uploaded photos are deleted after an hour
 with gr.Blocks(title='UniFace', fill_width=True, delete_cache=(3600, 3600)) as demo:
     with gr.Row():
         gr.Markdown(f'## UniFace <small>{uniface.__version__}</small>')
@@ -394,6 +438,13 @@ with gr.Blocks(title='UniFace', fill_width=True, delete_cache=(3600, 3600)) as d
             dark = gr.Checkbox(label='Dark', container=False)
         dark.input(None, dark, js="(on) => { document.body.classList.toggle('dark', on) }")
         demo.load(None, None, dark, js="() => document.body.classList.contains('dark')")
+
+    if UPLOADS:
+        with gr.Row(elem_id='keep'):
+            keep = gr.Checkbox(label='Improve UniFace', value=True, container=False, min_width=0)
+            gr.HTML(KEEP_HELP, apply_default_css=False, min_width=0)
+        kept = gr.State([])
+        keep.input(forget_photos, [keep, kept], kept, show_progress='hidden')
 
     with gr.Tab('Find faces'):
         # Landmarks and mesh need one large face with nothing in front of it
@@ -411,6 +462,8 @@ with gr.Blocks(title='UniFace', fill_width=True, delete_cache=(3600, 3600)) as d
             with gr.Row():
                 first = gr.Image(label='First photo', type='numpy', height=310)
                 second = gr.Image(label='Second photo', type='numpy', height=310)
+                offer_to_keep(first)
+                offer_to_keep(second)
                 with gr.Column():
                     pair = gr.Gallery(**GALLERY, height=230)
                     verdict = gr.Markdown()
