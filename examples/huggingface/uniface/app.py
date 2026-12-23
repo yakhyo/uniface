@@ -54,7 +54,7 @@ ASSETS = Path(__file__).parent / 'assets'
 UPLOADS = os.environ.get('UNIFACE_UPLOADS')
 KEEP_HELP = """
 <button type="button" aria-label="About your photos" aria-describedby="keep-help">?</button>
-<span role="tooltip" id="keep-help">Photos are saved for testing, then deleted.</span>
+<span role="tooltip" id="keep-help">Helps improve results. Photos may be kept for a while.</span>
 """
 ORANGE = (12, 88, 234)  # BGR, the color of Gradio's selected tab
 MATCH = 0.4  # similarity above this counts as the same person
@@ -65,6 +65,7 @@ THEME = gr.themes.Default().set(body_background_fill_dark='#1b1b1f', block_info_
 
 # Gradio has no switch, so the checkbox is drawn as one. It moves aside for the badge Hugging Face puts in the corner.
 # Without the caption rule, longer results are cut off.
+# The docs page says that photos may be kept, so the box is hidden there.
 CSS = """
 #dark .block, #keep .block { padding: 4px 0; border: 0; background: none }
 #keep { gap: 6px; align-items: center }
@@ -80,7 +81,7 @@ CSS = """
     background: #a1a1aa radial-gradient(circle, white 6px, transparent 7px) -6px 0 no-repeat }
 #dark input:checked { background-color: var(--color-accent); background-position: 6px 0 }
 body:has(#huggingface-space-header) #dark { margin-right: 256px }
-.in-docs #dark { display: none }
+.in-docs #dark, .in-docs #keep { display: none }
 html:has(body.dark) { color-scheme: dark }
 .caption-label { max-width: 100% !important; white-space: normal !important }
 """
