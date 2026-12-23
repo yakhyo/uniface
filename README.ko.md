@@ -197,6 +197,12 @@ CPU, Apple Silicon 및 CUDA에서 실행됩니다. 모델 가중치는 처음 �
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/anonymization.jpg" width="100%">
 </p>
 
+### 기여자
+
+<a href="https://github.com/yakhyo/uniface/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=yakhyo/uniface" alt="UniFace contributors" height="40">
+</a>
+
 <br>
 
 ---

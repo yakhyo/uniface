@@ -197,6 +197,12 @@ for face in faces:
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/anonymization.jpg" width="100%">
 </p>
 
+### 贡献者
+
+<a href="https://github.com/yakhyo/uniface/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=yakhyo/uniface" alt="UniFace contributors" height="40">
+</a>
+
 <br>
 
 ---

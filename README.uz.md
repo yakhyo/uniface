@@ -199,6 +199,12 @@ CPU, Apple Silicon va CUDA da ishlaydi. Model vaznlari birinchi foydalanishda yu
 <img src="https://raw.githubusercontent.com/yakhyo/uniface/main/assets/demo/anonymization.jpg" width="100%">
 </p>
 
+### Hissa qoʻshuvchilar
+
+<a href="https://github.com/yakhyo/uniface/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=yakhyo/uniface" alt="UniFace contributors" height="40">
+</a>
+
 <br>
 
 ---
