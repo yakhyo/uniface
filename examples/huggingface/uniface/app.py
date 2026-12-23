@@ -10,11 +10,11 @@ returns the image to show and one (caption, JSON values) pair per face.
 
 from datetime import date
 from functools import cache, partial
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
-from uuid import uuid4
 
 import cv2
 import gradio as gr
@@ -54,7 +54,7 @@ ASSETS = Path(__file__).parent / 'assets'
 UPLOADS = os.environ.get('UNIFACE_UPLOADS')
 KEEP_HELP = """
 <button type="button" aria-label="About your photos" aria-describedby="keep-help">?</button>
-<span role="tooltip" id="keep-help">Photos are saved for testing, then deleted.</span>
+<span role="tooltip" id="keep-help">Helps improve results. Photos may be kept for a while.</span>
 """
 ORANGE = (12, 88, 234)  # BGR, the color of Gradio's selected tab
 MATCH = 0.4  # similarity above this counts as the same person
@@ -65,6 +65,7 @@ THEME = gr.themes.Default().set(body_background_fill_dark='#1b1b1f', block_info_
 
 # Gradio has no switch, so the checkbox is drawn as one. It moves aside for the badge Hugging Face puts in the corner.
 # Without the caption rule, longer results are cut off.
+# The docs page says that photos may be kept, so the box is hidden there.
 CSS = """
 #dark .block, #keep .block { padding: 4px 0; border: 0; background: none }
 #keep { gap: 6px; align-items: center }
@@ -80,7 +81,7 @@ CSS = """
     background: #a1a1aa radial-gradient(circle, white 6px, transparent 7px) -6px 0 no-repeat }
 #dark input:checked { background-color: var(--color-accent); background-position: 6px 0 }
 body:has(#huggingface-space-header) #dark { margin-right: 256px }
-.in-docs #dark { display: none }
+.in-docs #dark, .in-docs #keep { display: none }
 html:has(body.dark) { color-scheme: dark }
 .caption-label { max-width: 100% !important; white-space: normal !important }
 """
@@ -348,7 +349,8 @@ def keep_photo(photo, keep, kept):
     """Store an uploaded photo while the visitor allows it. Returns the files stored in this visit."""
     if not keep or photo is None:
         return kept
-    path = Path(UPLOADS, str(date.today()), f'{uuid4().hex}.jpg')
+    # Named by its content, so a photo reported twice or used again on another tab is stored once
+    path = Path(UPLOADS, str(date.today()), f'{hashlib.sha256(photo.tobytes()).hexdigest()[:32]}.jpg')
     path.parent.mkdir(parents=True, exist_ok=True)
     cv2.imwrite(str(path), cv2.cvtColor(photo, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
     return [*kept, str(path)]
