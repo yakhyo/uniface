@@ -366,8 +366,9 @@ The ONNX models are exported from the official checkpoints in [yakhyo/robust-vid
 
 ### MiniFASNet Family
 
-`MiniFASNet` uses the bounding box to crop the image. The scales below are the defaults before
-clipping to image bounds. See [how the binary decision works](concepts/thresholds-calibration.md#anti-spoofing-thresholds).
+`MiniFASNet` uses the bounding box to crop the image. The scales below are the defaults.
+A crop that crosses an edge moves back inside.
+See [how the binary decision works](concepts/thresholds-calibration.md#anti-spoofing-thresholds).
 
 | `MiniFASNet` weights | MiB | Scale |
 | --- | --- | --- |
