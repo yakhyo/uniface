@@ -80,15 +80,10 @@ result.yaw    # Horizontal angle in radians
 
 ### Angle Convention
 
-```
-          pitch = +90° (looking up)
-               │
-               │
-yaw = +90° ────┼──── yaw = -90°
-(image left)   │     (image right)
-               │
-          pitch = -90° (looking down)
-```
+<figure>
+  <img src="@figures/gaze_angles.jpg" alt="A 3D head with an arrow from the eye and the pitch and yaw angles, and eyes looking to the plus and minus side of each">
+  <figcaption>The two gaze angles. Only the eyes move, and left and right mean the sides of the image.</figcaption>
+</figure>
 
 - **Pitch**: Vertical gaze angle
   - Positive = looking up

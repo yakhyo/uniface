@@ -2,7 +2,7 @@
 
 Head pose estimation predicts the 3D orientation of a person's head (pitch, yaw, and roll angles).
 
-<DemoVideo name="headpose" label="Head pose angles estimated on video" />
+<DemoVideo name="headpose" label="Head pose on video, a cube on the face and a 3D head turned to the same angles" />
 
 ---
 
@@ -75,18 +75,10 @@ result.roll   # Rotation around Z-axis in degrees
 
 ### Angle Convention
 
-```
-          pitch > 0 (looking up)
-               │
-               │
-yaw > 0  ─────┼───── yaw < 0
-(image left)   │     (image right)
-               │
-          pitch < 0 (looking down)
-
-roll > 0 = clockwise tilt in the image
-roll < 0 = counter-clockwise tilt in the image
-```
+<figure>
+  <img src="@figures/headpose_angles.jpg" alt="A 3D head with a round arrow for pitch, yaw and roll, and small heads turned to the plus and minus side of each">
+  <figcaption>The three head pose angles, in degrees. Left and right mean the sides of the image.</figcaption>
+</figure>
 
 - **Pitch**: Rotation around X-axis (positive = looking up)
 - **Yaw**: Rotation around Y-axis (positive = turned to the subject's own right, which is the left side of the image)

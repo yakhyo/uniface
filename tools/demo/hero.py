@@ -186,6 +186,8 @@ def main() -> None:
 
     if args.only == 'clips':
         for tile in TILES + CLIP_ONLY:
+            if tile[3] == 'headpose':
+                continue  # the docs clip also has a 3D head, rendered in Blender
             h264 = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '20', '-movflags', '+faststart']
             # shown 575-690 px wide on a docs page: 24 px labels read at 11-13 px, the size of the figure captions
             build(args.src, args.out / f'{tile[3]}.mp4', font, 1280, 720, 0, 25, h264, tiles=[tile], label_frac=1 / 30)

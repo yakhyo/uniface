@@ -8,14 +8,10 @@ This page explains the coordinate formats used in UniFace.
 
 All coordinates use **pixel-based, top-left origin**:
 
-```
-(0, 0) ────────────────► x (width)
-   │
-   │    Image
-   │
-   ▼
-   y (height)
-```
+<figure>
+  <img src="@figures/image_axes.jpg" alt="A photo with the x axis along the top edge, the y axis down the left edge, and the nose tip at x 795, y 601">
+  <figcaption>x grows to the right and y grows down. The numbers are pixels.</figcaption>
+</figure>
 
 ---
 
@@ -23,13 +19,10 @@ All coordinates use **pixel-based, top-left origin**:
 
 Bounding boxes use `[x1, y1, x2, y2]` format (top-left and bottom-right corners):
 
-```
-(x1, y1) ─────────────────┐
-    │                     │
-    │      Face           │
-    │                     │
-    └─────────────────────┘ (x2, y2)
-```
+<figure>
+  <img src="@figures/bbox_format.jpg" alt="The same face box twice: with two corners marked, and with one corner, the width and the height">
+  <figcaption>The same RetinaFace box in both formats. <code>face.bbox</code> is the same as <code>face.bbox_xyxy</code>.</figcaption>
+</figure>
 
 ### Accessing Coordinates
 
@@ -82,13 +75,10 @@ landmarks = face.landmarks  # Shape: (5, 2)
 | 3 | Left Mouth Corner |
 | 4 | Right Mouth Corner |
 
-```
-      0 ●           ● 1
-
-            ● 2
-
-        3 ●     ● 4
-```
+<figure>
+  <img src="@figures/landmark_points.jpg" alt="The five alignment points and the six BlazeFace points, numbered on the same face">
+  <figcaption>The number is the row in <code>face.landmarks</code>. Left and right are as seen in the image.</figcaption>
+</figure>
 
 This ordering is the *alignment template* (`uniface.face_utils.reference_alignment`)
 that recognition, quality scoring, and XSeg parsing all require.
@@ -112,6 +102,11 @@ landmarker = Landmark106()
 landmarks = landmarker.get_landmarks(image, face.bbox)
 # Shape: (106, 2)
 ```
+
+<figure>
+  <img src="@figures/landmark_groups.jpg" alt="The 106, 98 and 68-point layouts, one color for each part of the face">
+  <figcaption>The number next to a white ring is the first point of that part</figcaption>
+</figure>
 
 **Landmark Groups:**
 
@@ -146,8 +141,9 @@ landmarks = PIPNet(model_name=PIPNetWeights.DW300_CELEBA_68).get_landmarks(image
 
 The 98-point output follows the standard [WFLW](https://wywu.github.io/projects/LAB/WFLW.html) layout
 (33 face-contour points, eyebrow/eye/nose/mouth groups). The 68-point output follows the standard
-[300W / iBUG](https://ibug.doc.ic.ac.uk/resources/300-W/) layout. Coordinates are in original-image
-pixel space, identical in convention to `Landmark106`.
+[300W / iBUG](https://ibug.doc.ic.ac.uk/resources/300-W/) layout. Both are in the
+[picture above](#106-point-landmarks). Coordinates are in original-image pixel space, identical in
+convention to `Landmark106`.
 
 ### 468-Point Landmarks (Face Mesh)
 
@@ -162,6 +158,11 @@ results = FaceMesh().predict(image, faces)
 for result in results:
     print(result.landmarks.shape)  # (468, 3)
 ```
+
+<figure>
+  <img src="@figures/mesh_depth.jpg" alt="Face mesh points from the front, turned by 45 degrees and from the side">
+  <figcaption>One Face Mesh result from three directions. The nose is closest to the camera, so its <code>z</code> is the smallest.</figcaption>
+</figure>
 
 | Axis | Meaning |
 |------|---------|
@@ -214,17 +215,13 @@ pitch_deg = np.degrees(pitch)
 yaw_deg = np.degrees(yaw)
 ```
 
-**Angle Reference:**
+Head pose uses the same signs for pitch and yaw, but in **degrees**, and adds roll. The [Gaze](../modules/gaze.md#angle-convention) and
+[Head Pose](../modules/headpose.md#angle-convention) pages show each angle on a 3D head.
 
-```
-          pitch = +90° (up)
-               │
-               │
-yaw = +90° ────┼──── yaw = -90°
-(image left)   │      (image right)
-               │
-          pitch = -90° (down)
-```
+<figure>
+  <img src="@figures/angle_signs.jpg" alt="Six photos of heads turned up, down, left, right, clockwise and counterclockwise, each next to a 3D head in the same pose">
+  <figcaption>Head pose predictions on real photos. Each 3D head is turned to the predicted pitch, yaw and roll.</figcaption>
+</figure>
 
 ---
 
