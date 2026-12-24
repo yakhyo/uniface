@@ -50,6 +50,7 @@ from uniface.draw import (
 )
 
 ASSETS = Path(__file__).parent / 'assets'
+LOGO = (ASSETS / 'logo.svg').read_text()  # its text is drawn in the color of the page's text
 # A folder that outlives restarts, like a mounted bucket. Without it nothing is kept and the box is not shown
 UPLOADS = os.environ.get('UNIFACE_UPLOADS')
 KEEP_HELP = """
@@ -63,25 +64,38 @@ CLOTH = FACE_PARSING_LABELS.index('cloth')
 # The dark background of the docs page that embeds this app, and a darker grey for the line with the models
 THEME = gr.themes.Default().set(body_background_fill_dark='#1b1b1f', block_info_text_color='*neutral_600')
 
-# Gradio has no switch, so the checkbox is drawn as one. It moves aside for the badge Hugging Face puts in the corner.
+# Gradio has no switch, so the checkbox is drawn as one, with a sun or a moon like in the docs. Its label is only for
+# screen readers. It moves aside for the badge Hugging Face puts in the corner.
 # Without the caption rule, longer results are cut off.
-# The docs page says that photos may be kept, so the box is hidden there.
+# The docs page has its own logo and theme switch, and says that photos may be kept, so these are hidden there.
 CSS = """
+#top { align-items: center }
 #dark .block, #keep .block { padding: 4px 0; border: 0; background: none }
-#keep { gap: 6px; align-items: center }
+#keep { position: relative; flex: none; width: auto; min-width: 0 !important; gap: 6px; align-items: center }
 #keep .block { flex: none; width: auto; margin: 0 !important; overflow: visible !important }
 #keep .block:has(button) { position: static }
-#keep .html-container { padding: 0 }
+#keep .html-container, #logo .html-container { padding: 0 }
+#logo h2 { display: flex; align-items: center; gap: 10px; margin: 0 }
+#logo a { display: flex; color: inherit }
+#logo h2 svg { width: auto; height: 42px }
+#logo small { font-size: var(--text-lg); font-weight: 400; opacity: .7 }
 #keep span { font-size: var(--text-sm) }
 #keep button { display: block; width: 18px; height: 18px; padding: 0; border: 1px solid currentColor; border-radius: 50%; font-size: 11px; opacity: .7 }
-#keep [role=tooltip] { display: none; position: absolute; z-index: 10; top: 100%; left: 0; width: max-content; padding: 8px 10px;
+#keep [role=tooltip] { display: none; position: absolute; z-index: 10; top: 100%; right: 0; width: max-content; padding: 8px 10px;
     border-radius: 6px; background: var(--neutral-800); color: white }
 #keep button:is(:hover, :focus) + [role=tooltip] { display: block }
-#dark input { width: 30px; height: 18px; border-radius: 9px;
-    background: #a1a1aa radial-gradient(circle, white 6px, transparent 7px) -6px 0 no-repeat }
-#dark input:checked { background-color: var(--color-accent); background-position: 6px 0 }
+@media (max-width: 800px) {
+    #keep { order: 1; flex: 0 0 100% }
+    #keep [role=tooltip] { right: auto; left: 0 }
+}
+#dark span { position: absolute; clip-path: inset(50%) }
+#dark input { width: 40px; height: 22px; padding: 1px; border: 1px solid #a1a1aa80; border-radius: 11px; background: #a1a1aa30 }
+#dark input::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%;
+    background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4'/%3E%3C/svg%3E") center / 11px no-repeat }
+#dark input:checked::before { margin-left: 18px; background-color: black; background-size: 10px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='white' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/%3E%3C/svg%3E") }
 body:has(#huggingface-space-header) #dark { margin-right: 256px }
-.in-docs #dark, .in-docs #keep { display: none }
+.in-docs #top { display: none }
 html:has(body.dark) { color-scheme: dark }
 .caption-label { max-width: 100% !important; white-space: normal !important }
 """
@@ -366,9 +380,9 @@ def forget_photos(keep, kept):
 
 
 def offer_to_keep(photo):
-    """Examples are set by the app, so only a visitor's own photo counts as input."""
+    """Covers files, the camera and pasted photos. Examples are not uploads, and `input` would also fire on removal."""
     if UPLOADS:
-        photo.input(keep_photo, [photo, keep, kept], kept, show_progress='hidden')
+        photo.upload(keep_photo, [photo, keep, kept], kept, show_progress='hidden')
 
 
 def examples(*names):
@@ -434,19 +448,19 @@ def photo_view(task, samples, own_samples=None, show_faces=True):
 
 # Gradio's own copies of uploaded photos are deleted after an hour
 with gr.Blocks(title='UniFace', fill_width=True, delete_cache=(3600, 3600)) as demo:
-    with gr.Row():
-        gr.Markdown(f'## UniFace <small>{uniface.__version__}</small>')
-        with gr.Column(scale=0, min_width=66, elem_id='dark'):
+    with gr.Row(elem_id='top'):
+        logo = f'<a href="https://github.com/yakhyo" target="_blank" rel="noopener" title="GitHub">{LOGO}</a>'
+        gr.HTML(f'<h2>{logo} <small>{uniface.__version__}</small></h2>', elem_id='logo', apply_default_css=False)
+        if UPLOADS:
+            with gr.Row(elem_id='keep'):
+                keep = gr.Checkbox(label='Improve UniFace', value=True, container=False, min_width=0)
+                gr.HTML(KEEP_HELP, apply_default_css=False, min_width=0)
+            kept = gr.State([])
+            keep.input(forget_photos, [keep, kept], kept, show_progress='hidden')
+        with gr.Column(scale=0, min_width=40, elem_id='dark'):
             dark = gr.Checkbox(label='Dark', container=False)
         dark.input(None, dark, js="(on) => { document.body.classList.toggle('dark', on) }")
         demo.load(None, None, dark, js="() => document.body.classList.contains('dark')")
-
-    if UPLOADS:
-        with gr.Row(elem_id='keep'):
-            keep = gr.Checkbox(label='Improve UniFace', value=True, container=False, min_width=0)
-            gr.HTML(KEEP_HELP, apply_default_css=False, min_width=0)
-        kept = gr.State([])
-        keep.input(forget_photos, [keep, kept], kept, show_progress='hidden')
 
     with gr.Tab('Find faces'):
         # Landmarks and mesh need one large face with nothing in front of it
@@ -501,7 +515,11 @@ with gr.Blocks(title='UniFace', fill_width=True, delete_cache=(3600, 3600)) as d
     with gr.Tab('Privacy'):
         photo_view(choices(PRIVACY), examples('team', 'group', 'smile'), show_faces=False)
 
-    gr.Markdown('[Documentation](https://yakhyo.github.io/uniface/) · [GitHub](https://github.com/yakhyo/uniface)')
+    gr.Markdown(
+        'Found a problem? [Open an issue](https://github.com/yakhyo/uniface/issues) · '
+        'Like it? [Star it on GitHub](https://github.com/yakhyo/uniface) · '
+        '[Documentation](https://yakhyo.github.io/uniface/)'
+    )
 
 if __name__ == '__main__':
     demo.launch(theme=THEME, css=CSS, head=HEAD, footer_links=[])

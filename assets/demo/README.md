@@ -36,14 +36,15 @@ name is what tells you which.
 | `pose_left/center/right.jpg`               | headpose              | yaw −78° / +8° / +40°                                                                              |
 | `gaze_away/averted/right.jpg`              | gaze                  | three gaze predictions                                                  |
 | `age_child/adult/middle/senior.jpg`        | demography            | 3-9, 20-29, 40-49, 60-69; sorted by prediction, not filename                                           |
-| `emotion_*.jpg` (8)                        | emotion               | one per AffectNet-8 class                                                                              |
+| `emotion_*.jpg` (8)                        | emotion               | one per AffectNet-8 class; `emotion_surprise` also feeds `image_axes` and `bbox_format`                |
 | `state_closed/glasses/sunglasses/mask.jpg` | face_states           | `emotion_happy` fills the eyes-open slot                                                             |
 | `state_b_glasses/sunglasses/mask.jpg`      | face_states_alt       | second set;`age_adult` and `mesh_face` fill the two accessory-free slots                           |
 | `spoof_live/print/screen.jpg`              | spoofing              | a live capture and two replays of it                                                                   |
 | `verify_now_2010/2014/2024.jpg`            | verification          | one living subject, three dates, left unnamed                                                          |
-| `verify_einstein_1921/1947.jpg`            | verification_alt      | `_1947` is also the `tests/test_blazeface.py` fixture and notebook 04's query, so do not remove it |
-| `verify_curie.jpg`                         | verification_alt      | the unpaired negative; year not recorded                                                               |
-| `verify_bohr_1910/1935.jpg`                | verification_alt      | second identity, 25 years apart                                                                        |
+| `verify_einstein_1921/1947.jpg`            | verification_alt, vector_store | `_1947` is also the `tests/test_blazeface.py` fixture and notebook 04's query, so do not remove it |
+| `verify_curie.jpg`                         | verification_alt, vector_store | the unpaired negative; year not recorded                                                               |
+| `verify_bohr_1910/1935.jpg`                | verification_alt, vector_store | second identity, 25 years apart                                                                        |
+| `track_1.jpg` … `track_4.jpg`                | tracking              | frames 20, 31, 33 and 45 of [Pexels video 8461075](https://www.pexels.com/video/8461075/), 1920 px wide |
 
 Missing names are skipped with a warning rather than failing the run, so a partial set still builds.
 
@@ -71,8 +72,17 @@ Missing names are skipped with a warning rather than failing the run, so a parti
 | anonymization.jpg         | BlurFace             | 4 of 5 methods, 5 faces                                                   |
 | verification.jpg          | AdaFace IR-101       | 0.75 at 4 yr, 0.73 at 10 yr. Other pairs −0.05 and −0.05               |
 | verification_alt.jpg      | AdaFace IR-101       | Einstein 0.58 at 26 yr, Bohr 0.68 at 25 yr. Other pairs 0.02 and −0.05 |
-
-The tracking example needs video and the FAISS example needs a database.
+| vector_store.jpg          | RetinaFace, ArcFace  | Einstein 1947 finds Einstein 1921 at 0.47. Other rows 0.05 and 0.05       |
+| image_axes.jpg            | RetinaFace           | nose tip at (795, 601) in a 1600 × 1067 photo                             |
+| bbox_format.jpg           | RetinaFace           | [685, 450, 916, 778] as corners, 231 × 328 as size                        |
+| alignment.jpg             | RetinaFace, ArcFace  | eye line tilt 20° to 4° and 25° to 1°                                     |
+| landmark_points.jpg       | RetinaFace, BlazeFace | 5 and 6 points                                                           |
+| landmark_groups.jpg       | 2d106det, PIPNet     | 106 / 98 / 68 points, colored by part of the face                         |
+| mesh_depth.jpg            | MediaPipe            | 468 points, colored by z                                                  |
+| angle_signs.jpg           | ResNet-34            | pitch +17° / −20°, yaw +40° / −40°, roll +18° / −28°                      |
+| headpose_angles.jpg       | none                 | 3D drawing, not a model result                                            |
+| gaze_angles.jpg           | none                 | 3D drawing, not a model result                                            |
+| tracking.jpg              | SCRFD, ByteTrack     | ID 4 scores 0.89, 0.78, 0.34, 0.91 and keeps its ID                       |
 
 ## How the figures are made
 
@@ -81,6 +91,9 @@ The tracking example needs video and the FAISS example needs a database.
 - `parsing` passes a crop to SegFormer B2.
 - `quality` scores faces in the same group photograph with eDifFIQA L.
 - `verification` compares aligned portraits with AdaFace IR-101. Its labels use a demo cutoff.
+- `vector_store` adds three portraits to a FAISS store and searches it with a fourth. The strips show all 512 values.
+- `alignment` draws a sharper 448 px version of the 112 px crop. The embedding comes from the normal call.
+- `tracking` runs the tracker on the four frames only. It gives the same IDs to the same faces in all of them.
 - `spoofing` uses the live, print and screen inputs from the same setup.
 - `verification` avoids identical twins. A twin pair scored above a genuine same-person match, which
   reads as a bug rather than a demonstration.
@@ -94,6 +107,8 @@ The tracking example needs video and the FAISS example needs a database.
 
 Source photographs come from Pexels, Unsplash, Pixabay and Wikimedia Commons. The three
 `spoof_*.jpg` frames come from [yakhyo/face-anti-spoofing](https://github.com/yakhyo/face-anti-spoofing).
+The 3D head in `headpose_angles.jpg`, `gaze_angles.jpg`, `angle_signs.jpg` and the docs video `headpose.mp4` is Google's
+[GNM Head](https://huggingface.co/google/gnm-v4) (Apache-2.0), rendered in Blender. The scripts here do not make these four.
 
 | File                     | Source                                                                                            | Author                                     | Licence                        |
 | ------------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------ |

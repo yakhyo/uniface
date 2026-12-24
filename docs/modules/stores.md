@@ -10,6 +10,29 @@ pip install faiss-cpu
 
 ---
 
+## How It Works
+
+<figure>
+  <img src="@figures/vector_store.jpg" alt="Faces are turned into embeddings and added to the store, then a new face is compared with every row">
+  <figcaption>Real ArcFace embeddings and scores. Each colored strip is the 512 numbers of one face.</figcaption>
+</figure>
+
+The store lives in your program's memory. It keeps embeddings and metadata, not photos.
+
+**Index**
+
+1. Detect the face, align it and turn it into an embedding.
+2. `add()` puts the embedding in the FAISS index and your metadata in a list, at the same row number.
+3. `save()` writes both to `db_path`, and `load()` reads them back.
+
+**Search**
+
+1. Make an embedding of the new face with the same recognizer.
+2. `search()` compares it with every row and takes the best score.
+3. Above the threshold, it returns the metadata of that row and the score. Otherwise it returns `None` and the score.
+
+---
+
 ## FAISS
 
 ```python

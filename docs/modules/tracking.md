@@ -10,6 +10,11 @@ Multi-object tracking using [BYTETracker](https://github.com/yakhyo/bytetrack-tr
 
 BYTETracker takes detection bounding boxes as input and returns tracked bounding boxes with persistent IDs. It does not depend on any specific detector — any source of `[x1, y1, x2, y2, score]` arrays will work.
 
+<figure>
+  <img src="@figures/tracking.jpg" alt="A face is covered by a hand for a moment and keeps its ID">
+  <figcaption>Real SCRFD scores and ByteTrack IDs. The weak box still finds its track, so the ID does not change.</figcaption>
+</figure>
+
 Each frame, the tracker:
 
 1. Splits detections into high-confidence and low-confidence groups
