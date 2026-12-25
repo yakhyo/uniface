@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import re
+from threading import Lock
 
 import cv2
 import gradio as gr
@@ -51,7 +52,8 @@ from uniface.draw import (
 
 ASSETS = Path(__file__).parent / 'assets'
 LOGO = (ASSETS / 'logo.svg').read_text()  # its text is drawn in the color of the page's text
-# A folder that outlives restarts, like a mounted bucket. Without it nothing is kept and the box is not shown
+# A folder that outlives restarts, like a mounted bucket. Each day gets images/ for the photos visitors let us keep
+# and results/ for every uploaded photo. Without it nothing is kept and the box is not shown
 UPLOADS = os.environ.get('UNIFACE_UPLOADS')
 KEEP_HELP = """
 <button type="button" aria-label="About your photos" aria-describedby="keep-help">?</button>
@@ -64,10 +66,9 @@ CLOTH = FACE_PARSING_LABELS.index('cloth')
 # The dark background of the docs page that embeds this app, and a darker grey for the line with the models
 THEME = gr.themes.Default().set(body_background_fill_dark='#1b1b1f', block_info_text_color='*neutral_600')
 
-# Gradio has no switch, so the checkbox is drawn as one, with a sun or a moon like in the docs. Its label is only for
-# screen readers. It moves aside for the badge Hugging Face puts in the corner.
-# Without the caption rule, longer results are cut off.
-# The docs page has its own logo and theme switch, and says that photos may be kept, so these are hidden there.
+# Gradio has no switch, so the Dark checkbox is drawn as one. It moves aside for the Hugging Face badge.
+# The top row is hidden inside the docs page, which has its own logo, theme switch and note about photos.
+# Without the caption rule, long gallery captions are cut off.
 CSS = """
 #top { align-items: center }
 #dark .block, #keep .block { padding: 4px 0; border: 0; background: none }
@@ -113,6 +114,7 @@ if (window.parent !== window) window.parent.postMessage('uniface-ready', '*')
 """
 
 COMPARE = 'Compare two faces'
+PARSING = 'Face parsing'
 CUT_OUT = 'Remove background'
 GALLERY = {
     'label': 'Faces',
@@ -125,7 +127,6 @@ GALLERY = {
 
 @cache
 def model(cls, **options):
-    """Load a model on first use and keep it for the next requests."""
     return cls(**options)
 
 
@@ -295,7 +296,7 @@ ATTRIBUTES = {
     'Gaze': (MobileGaze, gaze),
     'Head pose': (HeadPose, head_pose),
 }
-SEGMENT = {'Face parsing': (SegFormer, face_parsing), 'Occluded face': (XSeg, occluded_face)}
+SEGMENT = {PARSING: (SegFormer, face_parsing), 'Occluded face': (XSeg, occluded_face)}
 PRIVACY = {
     'Pixelate': (SCRFD, partial(anonymize, method='pixelate')),
     'Blur': (SCRFD, partial(anonymize, method='gaussian')),
@@ -311,6 +312,70 @@ def to_json(data):
     return re.sub(r'\[\s+([^][{}]+?)\s+\]', lambda m: f'[{" ".join(m[1].split())}]', json.dumps(data, indent=2))
 
 
+def digest(photo):
+    """Name of a photo's files, made from its pixels, so the same photo is stored once."""
+    return hashlib.sha256(photo.tobytes()).hexdigest()[:32]
+
+
+# Example photos are never stored. They are read the way Gradio reads a photo, so the names match
+READ = gr.Image(type='numpy', render=False).preprocess
+SAMPLES = {digest(READ(gr.Image.data_model(path=str(path)))) for path in ASSETS.glob('*.jpg')} if UPLOADS else set()
+POINTS = ('landmarks', 'polygons')  # not stored
+WRITING = Lock()  # two tasks can finish for one photo at the same moment
+
+
+def folder(kind):
+    """Today's folder for 'images' or 'results'."""
+    path = Path(UPLOADS, str(date.today()), kind)
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def summary(task, data):
+    """A result without its lists of points. Face parsing keeps the names of its regions."""
+    faces = []
+    for face in data.get('faces', []):
+        regions = {'regions': list(face['polygons'])} if task == PARSING else {}
+        faces.append({key: value for key, value in face.items() if key not in POINTS} | regions)
+    result = {key: value for key, value in data.items() if key not in POINTS}
+    return result | {'faces': faces} if 'faces' in data else result
+
+
+def record(name, task, result):
+    """Add one task's result to today's results file of a photo. Example photos are skipped."""
+    if name in SAMPLES:
+        return
+    try:
+        path = folder('results') / f'{name}.json'
+        with WRITING:
+            try:
+                results = json.loads(path.read_text())
+            except (FileNotFoundError, ValueError):  # no file yet, or one cut short by a restart
+                results = {}
+            path.write_text(to_json(results | {task: result}))
+    except (OSError, ValueError) as error:  # storage problems must not break the page
+        print(f'Results of {name} were not saved: {error}')
+
+
+def record_pair(photo_a, photo_b, verdict, similarity=None):
+    """Write a comparison into the results of both photos, each with the name of the other one."""
+    if not UPLOADS:
+        return
+    a, b = digest(photo_a), digest(photo_b)
+    if {a, b} & SAMPLES:  # an example pair replaces one photo at a time
+        return
+    for name, other, position in ((a, b, 'first'), (b, a, 'second')):
+        result = {'model': name_of(ArcFace), 'photo': position, 'other': other}
+        record(name, COMPARE, result | {'similarity': similarity, 'verdict': verdict})
+
+
+def report(task, photo, data):
+    """The JSON to show. A short form of it goes to the photo's results file."""
+    if UPLOADS:
+        record(digest(photo), task, summary(task, data))
+    return to_json(data)
+
+
 def run(task, photo):
     """Run one photo task. Returns the result image, the face gallery and the JSON."""
     if photo is None or task not in (*TASKS, CUT_OUT):
@@ -321,23 +386,25 @@ def run(task, photo):
     data = {'model': name_of(cls), 'image': {'width': bgr.shape[1], 'height': bgr.shape[0]}}
     if task == CUT_OUT:
         out, data['polygons'] = remove_background(bgr)
-        return cv2.cvtColor(out, cv2.COLOR_BGRA2RGBA), [], to_json(data)
+        return cv2.cvtColor(out, cv2.COLOR_BGRA2RGBA), [], report(task, photo, data)
 
     faces = find_faces(bgr)
     gallery, data['faces'] = [], []
     if not faces:
         gr.Info('No faces found. Try a photo where the faces are larger or better lit.')
-        return photo, [], to_json(data)
+        return photo, [], report(task, photo, data)
 
     out, notes = draw(bgr, faces)
+    listed = task not in SEGMENT | PRIVACY  # their tabs show no gallery and no numbers on the faces
     for i, (face, (caption, values)) in enumerate(zip(faces, notes, strict=True), 1):
-        if len(faces) > 1 and task not in SEGMENT | PRIVACY:
+        if listed and len(faces) > 1:
             draw_text_label(out, str(i), int(face.bbox[0]), int(face.bbox[1]), bg_color=ORANGE)
             caption = f'Face {i}: {caption}'
-        gallery.append((crop(photo, face.bbox, sides=0.2, top=0.2), caption))
+        if listed:
+            gallery.append((crop(photo, face.bbox, sides=0.2, top=0.2), caption))
         box = face.bbox.round().astype(int).tolist()
         data['faces'].append({'face': i, 'box': box, 'confidence': float(face.confidence), **values})
-    return cv2.cvtColor(out, cv2.COLOR_BGR2RGB), gallery, to_json(data)
+    return cv2.cvtColor(out, cv2.COLOR_BGR2RGB), gallery, report(task, photo, data)
 
 
 def compare(photo_a, photo_b):
@@ -350,22 +417,23 @@ def compare(photo_a, photo_b):
         bgr = cv2.cvtColor(photo, cv2.COLOR_RGB2BGR)
         faces = detector().detect(bgr, max_num=1)
         if not faces:
-            return f'No face found in the {name} photo.', None
+            verdict = f'No face found in the {name} photo.'
+            record_pair(photo_a, photo_b, verdict)
+            return verdict, None
         embeddings.append(model(ArcFace).get_normalized_embedding(bgr, faces[0].landmarks))
         crops.append(crop(photo, faces[0].bbox, sides=0.2, top=0.2))
 
     similarity = float(uniface.compute_similarity(*embeddings))
     verdict = 'Same person' if similarity > MATCH else 'Different people'
+    record_pair(photo_a, photo_b, verdict, similarity)
     return f'### {verdict}\nSimilarity {similarity:.2f}. Above {MATCH} counts as the same person.', crops
 
 
 def keep_photo(photo, keep, kept):
     """Store an uploaded photo while the visitor allows it. Returns the files stored in this visit."""
-    if not keep or photo is None:
+    if not keep or photo is None or (name := digest(photo)) in SAMPLES:
         return kept
-    # Named by its content, so a photo reported twice or used again on another tab is stored once
-    path = Path(UPLOADS, str(date.today()), f'{hashlib.sha256(photo.tobytes()).hexdigest()[:32]}.jpg')
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path = folder('images') / f'{name}.jpg'
     cv2.imwrite(str(path), cv2.cvtColor(photo, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
     return [*kept, str(path)]
 
