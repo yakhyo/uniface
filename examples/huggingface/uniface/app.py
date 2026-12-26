@@ -108,7 +108,7 @@ CSS = """
 .in-docs #top { display: none }
 @media (max-width: 800px) {
     fieldset { --checkbox-label-padding: 4px 8px; --checkbox-label-text-size: 13px; --checkbox-label-gap: 6px }
-    .tab-container button { padding-inline: 6px !important }
+    .tab-container button { padding-inline: 4px !important; font-size: 13px !important }
     .photo { height: 260px !important }
 }
 html:has(body.dark) { color-scheme: dark }
