@@ -78,7 +78,7 @@ CLOTH = FACE_PARSING_LABELS.index('cloth')
 # The dark background of the docs page that embeds this app, and a darker grey for the line with the models
 THEME = gr.themes.Default().set(body_background_fill_dark='#1b1b1f', block_info_text_color='*neutral_600')
 
-# Gradio has no switch, so the Dark checkbox is drawn as one. The info button moves aside for the Hugging Face badge.
+# Gradio has no switch, so the Dark checkbox is drawn as one.
 # The top row is hidden inside the docs page, which has its own logo, theme switch and note about photos.
 # Without the caption rule, long gallery captions are cut off.
 CSS = """
@@ -105,11 +105,10 @@ CSS = """
     background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4'/%3E%3C/svg%3E") center / 11px no-repeat }
 #dark input:checked::before { margin-left: 18px; background-color: black; background-size: 10px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='white' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/%3E%3C/svg%3E") }
-body:has(#huggingface-space-header) #about { margin-right: 256px }
 .in-docs #top { display: none }
 @media (max-width: 800px) {
     fieldset { --checkbox-label-padding: 4px 8px; --checkbox-label-text-size: 13px; --checkbox-label-gap: 6px }
-    .tab-container button { padding-inline: 6px }
+    .tab-container button { padding-inline: 6px !important }
     .photo { height: 260px !important }
 }
 html:has(body.dark) { color-scheme: dark }
@@ -117,7 +116,12 @@ html:has(body.dark) { color-scheme: dark }
 """
 
 # The docs page that embeds this app sends its theme, so its switch replaces the one here
+# The styles make room for the Hugging Face badge. They are here because Gradio changes rules for body inside @media in CSS
 HEAD = """
+<style>
+@media (min-width: 801px) { body:has(#huggingface-space-header) #about { margin-right: 256px !important } }
+@media (max-width: 800px) { body:has(#huggingface-space-header) #top { margin-top: 48px } }
+</style>
 <script>
 window.addEventListener('message', ({ data }) => {
   if (!['dark', 'light'].includes(data?.unifaceTheme)) return
