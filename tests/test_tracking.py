@@ -56,3 +56,14 @@ def test_removed_stracks_is_bounded():
         tracker.update(np.empty((0, 5)))
 
     assert len(tracker.removed_stracks) <= 1000
+
+
+def test_rejected_pair_does_not_displace_a_valid_match():
+    """A detection too far to match must not push a track onto its neighbour's detection."""
+    tracker = BYTETracker()
+    tracker.update(np.array([[0.0, 0.0, 100.0, 100.0, 0.9], [50.0, 0.0, 150.0, 100.0, 0.9]]))
+
+    # The first face moved by 22 px, the second is gone and a detection barely overlaps the first
+    out = tracker.update(np.array([[22.0, 0.0, 122.0, 100.0, 0.9], [-70.0, 0.0, 30.0, 100.0, 0.9]]))
+
+    assert out[:, 4].tolist() == [1.0]

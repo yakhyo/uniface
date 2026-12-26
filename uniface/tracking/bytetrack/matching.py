@@ -41,7 +41,9 @@ def linear_assignment(
         unmatched_a = np.where(x < 0)[0]
         unmatched_b = np.where(y < 0)[0]
     else:
-        row_ind, col_ind = linear_sum_assignment(cost_matrix)
+        # Pairs above the threshold count as unmatched during the assignment, as with lap's cost_limit,
+        # so they cannot displace a pair within it
+        row_ind, col_ind = linear_sum_assignment(np.minimum(cost_matrix - thresh, 0))
         matches = [[r, c] for r, c in zip(row_ind, col_ind, strict=False) if cost_matrix[r, c] <= thresh]
         if len(matches) == 0:
             unmatched_a = np.arange(cost_matrix.shape[0])
