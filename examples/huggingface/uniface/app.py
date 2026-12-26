@@ -52,12 +52,24 @@ from uniface.draw import (
 
 ASSETS = Path(__file__).parent / 'assets'
 LOGO = (ASSETS / 'logo.svg').read_text()  # its text is drawn in the color of the page's text
-# A folder that outlives restarts, like a mounted bucket. Each day gets images/ for the photos visitors let us keep
-# and results/ for every uploaded photo. Without it nothing is kept and the box is not shown
+# A folder that outlives restarts, like a mounted bucket. Each day gets images/ for the uploaded photos and
+# results/ for their results. Without it nothing is kept and the info box does not mention it
 UPLOADS = os.environ.get('UNIFACE_UPLOADS')
-KEEP_HELP = """
-<button type="button" aria-label="About your photos" aria-describedby="keep-help">?</button>
-<span role="tooltip" id="keep-help">Helps improve results. Photos may be kept for a while.</span>
+PHOTOS_NOTE = """
+<p>Uploaded photos may be kept for a while to check the results, then deleted. Examples are not saved.</p>
+"""
+ABOUT = f"""
+<button type="button" aria-label="About this demo">i</button>
+<div><section>
+<strong>About this demo</strong>
+<p>UniFace is an open-source Python library for face detection, recognition, landmarks, parsing, gaze and more. This demo
+uses its smaller models to stay fast on a shared CPU.
+<a href="https://yakhyo.github.io/uniface/models" target="_blank" rel="noopener">Larger, more accurate models</a> are
+available in the library.</p>
+{PHOTOS_NOTE if UPLOADS else ''}
+<p><a href="https://yakhyo.github.io/uniface/" target="_blank" rel="noopener">UniFace docs</a> ·
+<a href="https://github.com/yakhyo/uniface" target="_blank" rel="noopener">UniFace on GitHub</a></p>
+</section></div>
 """
 ORANGE = (12, 88, 234)  # BGR, the color of Gradio's selected tab
 MATCH = 0.4  # similarity above this counts as the same person
@@ -66,37 +78,40 @@ CLOTH = FACE_PARSING_LABELS.index('cloth')
 # The dark background of the docs page that embeds this app, and a darker grey for the line with the models
 THEME = gr.themes.Default().set(body_background_fill_dark='#1b1b1f', block_info_text_color='*neutral_600')
 
-# Gradio has no switch, so the Dark checkbox is drawn as one. It moves aside for the Hugging Face badge.
+# Gradio has no switch, so the Dark checkbox is drawn as one. The info button moves aside for the Hugging Face badge.
 # The top row is hidden inside the docs page, which has its own logo, theme switch and note about photos.
 # Without the caption rule, long gallery captions are cut off.
 CSS = """
 #top { align-items: center }
-#dark .block, #keep .block { padding: 4px 0; border: 0; background: none }
-#keep { position: relative; flex: none; width: auto; min-width: 0 !important; gap: 6px; align-items: center }
-#keep .block { flex: none; width: auto; margin: 0 !important; overflow: visible !important }
-#keep .block:has(button) { position: static }
-#keep .html-container, #logo .html-container { padding: 0 }
+#dark .block { padding: 4px 0; border: 0; background: none }
+#logo .html-container, #about .html-container { padding: 0; overflow: visible }
 #logo h2 { display: flex; align-items: center; gap: 10px; margin: 0 }
 #logo a { display: flex; color: inherit }
 #logo h2 svg { width: auto; height: 42px }
 #logo small { font-size: var(--text-lg); font-weight: 400; opacity: .7 }
-#keep span { font-size: var(--text-sm) }
-#keep button { display: block; width: 18px; height: 18px; padding: 0; border: 1px solid currentColor; border-radius: 50%; font-size: 11px; opacity: .7 }
-#keep [role=tooltip] { display: none; position: absolute; z-index: 10; top: 100%; right: 0; width: max-content; padding: 8px 10px;
-    border-radius: 6px; background: var(--neutral-800); color: white }
-#keep button:is(:hover, :focus) + [role=tooltip] { display: block }
-@media (max-width: 800px) {
-    #keep { order: 1; flex: 0 0 100% }
-    #keep [role=tooltip] { right: auto; left: 0 }
-}
+#about { position: relative; flex: none; width: auto; min-width: 0 !important; overflow: visible !important }
+#about button { display: block; position: relative; width: 18px; height: 18px; border: 1px solid currentColor; border-radius: 50%; font-size: 11px; line-height: 1;
+    color: var(--block-info-text-color) }
+#about button::after { content: ''; position: absolute; inset: -8px }  /* easier to tap */
+#about button + div { display: none; position: absolute; z-index: 100; top: 100%; right: 0; padding-top: 8px }
+#about:is(:hover, :focus-within) button + div { display: block }
+#about section { width: min(290px, 80vw); padding: 12px 14px; border: 1px solid var(--border-color-primary); border-radius: 8px;
+    background: var(--background-fill-primary); box-shadow: var(--shadow-drop-lg); font-size: var(--text-sm) }
+#about p { margin: 8px 0 0 }
+#about a { color: var(--link-text-color); text-decoration: underline }
 #dark span { position: absolute; clip-path: inset(50%) }
 #dark input { width: 40px; height: 22px; padding: 1px; border: 1px solid #a1a1aa80; border-radius: 11px; background: #a1a1aa30 }
 #dark input::before { content: ''; display: block; width: 18px; height: 18px; border-radius: 50%;
     background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4'/%3E%3C/svg%3E") center / 11px no-repeat }
 #dark input:checked::before { margin-left: 18px; background-color: black; background-size: 10px;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white' stroke='white' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z'/%3E%3C/svg%3E") }
-body:has(#huggingface-space-header) #dark { margin-right: 256px }
+body:has(#huggingface-space-header) #about { margin-right: 256px }
 .in-docs #top { display: none }
+@media (max-width: 800px) {
+    fieldset { --checkbox-label-padding: 4px 8px; --checkbox-label-text-size: 13px; --checkbox-label-gap: 6px }
+    .tab-container button { padding-inline: 6px }
+    .photo { height: 260px !important }
+}
 html:has(body.dark) { color-scheme: dark }
 .caption-label { max-width: 100% !important; white-space: normal !important }
 """
@@ -341,7 +356,7 @@ def summary(task, data):
     return result | {'faces': faces} if 'faces' in data else result
 
 
-def record(name, task, result):
+def record(name, task, result, other=None):
     """Add one task's result to today's results file of a photo. Example photos are skipped."""
     if name in SAMPLES:
         return
@@ -352,21 +367,23 @@ def record(name, task, result):
                 results = json.loads(path.read_text())
             except (FileNotFoundError, ValueError):  # no file yet, or one cut short by a restart
                 results = {}
+            if other:  # a comparison depends on the other photo, so one is kept for each
+                result = results.get(task, {}) | {other: result}
             path.write_text(to_json(results | {task: result}))
     except (OSError, ValueError) as error:  # storage problems must not break the page
         print(f'Results of {name} were not saved: {error}')
 
 
 def record_pair(photo_a, photo_b, verdict, similarity=None):
-    """Write a comparison into the results of both photos, each with the name of the other one."""
+    """Write a comparison into the results of both photos, under the name of the other one."""
     if not UPLOADS:
         return
     a, b = digest(photo_a), digest(photo_b)
     if {a, b} & SAMPLES:  # an example pair replaces one photo at a time
         return
     for name, other, position in ((a, b, 'first'), (b, a, 'second')):
-        result = {'model': name_of(ArcFace), 'photo': position, 'other': other}
-        record(name, COMPARE, result | {'similarity': similarity, 'verdict': verdict})
+        result = {'model': name_of(ArcFace), 'photo': position, 'similarity': similarity, 'verdict': verdict}
+        record(name, COMPARE, result, other)
 
 
 def report(task, photo, data):
@@ -429,28 +446,29 @@ def compare(photo_a, photo_b):
     return f'### {verdict}\nSimilarity {similarity:.2f}. Above {MATCH} counts as the same person.', crops
 
 
-def keep_photo(photo, keep, kept):
-    """Store an uploaded photo while the visitor allows it. Returns the files stored in this visit."""
-    if not keep or photo is None or (name := digest(photo)) in SAMPLES:
-        return kept
+def keep_photo(photo):
+    """Store an uploaded photo."""
+    if photo is None or (name := digest(photo)) in SAMPLES:
+        return
     path = folder('images') / f'{name}.jpg'
     cv2.imwrite(str(path), cv2.cvtColor(photo, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
-    return [*kept, str(path)]
 
 
-def forget_photos(keep, kept):
-    """Unticking the box removes what this visit stored."""
-    if keep:
-        return kept
-    for path in kept:
-        Path(path).unlink(missing_ok=True)
-    return []
-
-
-def offer_to_keep(photo):
+def keep_uploads(photo):
     """Covers files, the camera and pasted photos. Examples are not uploads, and `input` would also fire on removal."""
     if UPLOADS:
-        photo.upload(keep_photo, [photo, keep, kept], kept, show_progress='hidden')
+        photo.upload(keep_photo, photo, show_progress='hidden')
+
+
+TO_RESULT = """() => { if (innerWidth <= 800)
+    [...document.querySelectorAll('.result')].find((e) => e.offsetParent)?.scrollIntoView({behavior: 'smooth', block: 'center'}) }"""
+
+
+def fill(opened, photo, sample):
+    """Show the visitor's own photo in the view that opens, or an example when there is none."""
+    opened(None, photo, photo, js='(photo) => window.myPhoto ?? photo', show_progress='hidden').then(
+        lambda current: examples(sample)[0] if current is None else gr.skip(), photo, photo, show_progress='hidden'
+    )
 
 
 def examples(*names):
@@ -488,17 +506,20 @@ def photo_view(task, samples, own_samples=None, show_faces=True):
     """
     with gr.Row():
         with gr.Column():
-            photo = gr.Image(label='Photo', type='numpy', height=400)
-            offer_to_keep(photo)
+            photo = gr.Image(label='Photo', type='numpy', height=400, elem_classes='photo')
+            photo.upload(None, photo, None, js='(photo) => { window.myPhoto = photo }')
+            photo.upload(None, None, None, js=TO_RESULT)
+            photo.clear(None, None, None, js='() => { window.myPhoto = null }')
+            keep_uploads(photo)
             option, photos = own_samples or (None, None)
             with gr.Column(visible=task.value != option) as shared_view:
-                gr.Examples(samples, photo, label='Examples')
+                gr.Examples(samples, photo, label='Examples').dataset.click(None, None, None, js=TO_RESULT)
             if option:
                 with gr.Column(visible=task.value == option) as own_view:
-                    gr.Examples(photos, photo, label='Examples')
+                    gr.Examples(photos, photo, label='Examples').dataset.click(None, None, None, js=TO_RESULT)
                 show_for(task, option, own_view, shared_view)
         with gr.Column():
-            result = gr.Image(label='Result', height=400, buttons=['download', 'fullscreen'])
+            result = gr.Image(label='Result', height=400, elem_classes='result', buttons=['download', 'fullscreen'])
             with gr.Row(equal_height=True):
                 faces = gr.Gallery(**GALLERY, height=264, visible=show_faces, min_width=240)
                 data = gr.Code(
@@ -519,18 +540,13 @@ with gr.Blocks(title='UniFace', fill_width=True, delete_cache=(3600, 3600)) as d
     with gr.Row(elem_id='top'):
         logo = f'<a href="https://github.com/yakhyo" target="_blank" rel="noopener" title="GitHub">{LOGO}</a>'
         gr.HTML(f'<h2>{logo} <small>{uniface.__version__}</small></h2>', elem_id='logo', apply_default_css=False)
-        if UPLOADS:
-            with gr.Row(elem_id='keep'):
-                keep = gr.Checkbox(label='Improve UniFace', value=True, container=False, min_width=0)
-                gr.HTML(KEEP_HELP, apply_default_css=False, min_width=0)
-            kept = gr.State([])
-            keep.input(forget_photos, [keep, kept], kept, show_progress='hidden')
         with gr.Column(scale=0, min_width=40, elem_id='dark'):
             dark = gr.Checkbox(label='Dark', container=False)
+        gr.HTML(ABOUT, elem_id='about', apply_default_css=False)
         dark.input(None, dark, js="(on) => { document.body.classList.toggle('dark', on) }")
         demo.load(None, None, dark, js="() => document.body.classList.contains('dark')")
 
-    with gr.Tab('Find faces'):
+    with gr.Tab('Find faces') as find_tab:
         # Landmarks and mesh need one large face with nothing in front of it
         first_photo = photo_view(
             choices(FIND_FACES),
@@ -539,18 +555,19 @@ with gr.Blocks(title='UniFace', fill_width=True, delete_cache=(3600, 3600)) as d
         )
         # Open with a result instead of an empty page
         demo.load(lambda: examples('group')[0], None, first_photo)
+        fill(find_tab.select, first_photo, 'group')
 
-    with gr.Tab('Identify'):
+    with gr.Tab('Identify') as identify_tab:
         identify_task = choices([COMPARE, *IDENTIFY])
         with gr.Column() as compare_view:
             with gr.Row():
-                first = gr.Image(label='First photo', type='numpy', height=310)
-                second = gr.Image(label='Second photo', type='numpy', height=310)
-                offer_to_keep(first)
-                offer_to_keep(second)
+                first = gr.Image(label='First photo', type='numpy', height=310, min_width=140)
+                second = gr.Image(label='Second photo', type='numpy', height=310, min_width=140)
+                keep_uploads(first)
+                keep_uploads(second)
                 with gr.Column():
-                    pair = gr.Gallery(**GALLERY, height=230)
                     verdict = gr.Markdown()
+                    pair = gr.Gallery(**GALLERY, height=230)
             gr.Examples(
                 [
                     examples('einstein_1921', 'einstein_1947'),
@@ -562,32 +579,38 @@ with gr.Blocks(title='UniFace', fill_width=True, delete_cache=(3600, 3600)) as d
             )
             gr.on([first.change, second.change], compare, [first, second], [verdict, pair], trigger_mode='always_last')
         with gr.Column(visible=False) as check_view:
-            photo_view(identify_task, examples('live', 'print', 'screen', 'portrait', 'profile'))
+            check_photo = photo_view(identify_task, examples('live', 'print', 'screen', 'portrait', 'profile'))
         show_for(identify_task, COMPARE, compare_view, check_view)
+        fill(identify_task.change, check_photo, 'live')
+        identify_tab.select(
+            lambda a, b: examples('einstein_1921', 'einstein_1947')
+            if a is None and b is None
+            else (gr.skip(), gr.skip()),
+            [first, second],
+            [first, second],
+            show_progress='hidden',
+        )
 
-    with gr.Tab('Attributes'):
-        photo_view(
+    with gr.Tab('Attributes') as attributes_tab:
+        attributes_photo = photo_view(
             choices(ATTRIBUTES),
             examples('smile', 'senior', 'glasses', 'mask', 'eyes_closed', 'profile'),
             own_samples=('Gaze', examples('look_right', 'look_left', 'senior', 'profile')),
         )
+        fill(attributes_tab.select, attributes_photo, 'smile')
 
-    with gr.Tab('Segment'):
-        photo_view(
+    with gr.Tab('Segment') as segment_tab:
+        segment_photo = photo_view(
             choices([*SEGMENT, CUT_OUT]),
             examples('face', 'hair', 'smile', 'adult'),
             own_samples=('Occluded face', examples('mask', 'hand', 'scarf', 'glasses')),
             show_faces=False,
         )
+        fill(segment_tab.select, segment_photo, 'face')
 
-    with gr.Tab('Privacy'):
-        photo_view(choices(PRIVACY), examples('team', 'group', 'smile'), show_faces=False)
-
-    gr.Markdown(
-        'Found a problem? [Open an issue](https://github.com/yakhyo/uniface/issues) · '
-        'Like it? [Star it on GitHub](https://github.com/yakhyo/uniface) · '
-        '[Documentation](https://yakhyo.github.io/uniface/)'
-    )
+    with gr.Tab('Privacy') as privacy_tab:
+        privacy_photo = photo_view(choices(PRIVACY), examples('team', 'group', 'smile'), show_faces=False)
+        fill(privacy_tab.select, privacy_photo, 'team')
 
 if __name__ == '__main__':
     demo.launch(theme=THEME, css=CSS, head=HEAD, footer_links=[])
