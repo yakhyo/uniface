@@ -46,6 +46,19 @@ def test_lost_track_is_refound_on_the_frame_after_timeout():
     assert tracker.update(face)[:, 4].tolist() == first_ids
 
 
+def test_refound_timed_out_track_survives_the_next_miss():
+    """A track found again after its timeout gets the full track_buffer once more."""
+    tracker = BYTETracker(track_buffer=5)
+    face = np.array([[100.0, 100.0, 200.0, 200.0, 0.9]])
+    empty = np.empty((0, 5))
+
+    first_ids = tracker.update(face)[:, 4].tolist()
+    for detections in [face] * 2 + [empty] * 6 + [face] * 2 + [empty]:
+        tracker.update(detections)
+
+    assert tracker.update(face)[:, 4].tolist() == first_ids
+
+
 def test_removed_stracks_is_bounded():
     """Short-lived detections must not grow removed_stracks without bound."""
     tracker = BYTETracker(track_thresh=0.5, track_buffer=1)
