@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from uniface.tracking import BYTETracker
 
@@ -34,16 +35,16 @@ def test_multiple_bytetrackers_do_not_collide_after_reset():
     assert len(set(out[:, 4].tolist())) == 3
 
 
-def test_lost_track_is_refound_on_the_frame_after_timeout():
-    """A timed-out lost track stays matchable for one more frame, as in upstream ByteTrack."""
+@pytest.mark.parametrize(('missed', 'track_id'), [(5, 1.0), (6, 2.0)])
+def test_lost_track_is_kept_for_track_buffer_frames(missed, track_id):
+    """A lost track can be found again after track_buffer missed frames, but not one frame later."""
     tracker = BYTETracker(track_buffer=5)
     face = np.array([[100.0, 100.0, 200.0, 200.0, 0.9]])
 
-    first_ids = tracker.update(face)[:, 4].tolist()
-    for frame in range(2, 10):
-        tracker.update(face if frame <= 3 else np.empty((0, 5)))
+    for detections in [face] * 3 + [np.empty((0, 5))] * missed + [face] * 2:
+        tracks = tracker.update(detections)
 
-    assert tracker.update(face)[:, 4].tolist() == first_ids
+    assert tracks[:, 4].tolist() == [track_id]
 
 
 def test_removed_stracks_is_bounded():
@@ -56,3 +57,14 @@ def test_removed_stracks_is_bounded():
         tracker.update(np.empty((0, 5)))
 
     assert len(tracker.removed_stracks) <= 1000
+
+
+def test_rejected_pair_does_not_displace_a_valid_match():
+    """A detection too far to match must not push a track onto its neighbour's detection."""
+    tracker = BYTETracker()
+    tracker.update(np.array([[0.0, 0.0, 100.0, 100.0, 0.9], [50.0, 0.0, 150.0, 100.0, 0.9]]))
+
+    # The first face moved by 22 px, the second is gone and a detection barely overlaps the first
+    out = tracker.update(np.array([[22.0, 0.0, 122.0, 100.0, 0.9], [-70.0, 0.0, 30.0, 100.0, 0.9]]))
+
+    assert out[:, 4].tolist() == [1.0]

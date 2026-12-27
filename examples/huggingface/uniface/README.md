@@ -1,13 +1,14 @@
 ---
 title: UniFace
-colorFrom: gray
-colorTo: gray
+colorFrom: red
+colorTo: yellow
 sdk: gradio
 sdk_version: 6.34.0
 python_version: "3.12"
 app_file: app.py
 license: mit
 pinned: false
+short_description: Face detection, landmarks, parsing, gaze and more
 ---
 
 Demo of [UniFace](https://github.com/yakhyo/uniface), a face analysis library for Python.

@@ -285,7 +285,14 @@ and scan quality. See the [demo inputs and settings](https://github.com/yakhyo/u
 
 ## Face Alignment
 
-Recognition models require aligned faces. UniFace handles this internally:
+Recognition models require aligned faces.
+
+<figure>
+  <img src="@figures/alignment.jpg" alt="Two tilted faces are fitted to the same five reference points and come out straight">
+  <figcaption>The white square on each photo is the part that is cut out. <code>face_alignment</code> does steps 2 and 3.</figcaption>
+</figure>
+
+UniFace handles this internally:
 
 ```python
 # Alignment is done automatically

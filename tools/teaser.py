@@ -1204,28 +1204,14 @@ class Gaze(Feature):
                 f['gaze'] = (float(g.pitch), float(g.yaw))
 
     def draw(self, clip, inp, i):
-        items = []
+        from uniface.draw import draw_gaze
+
+        u8 = cv2.cvtColor((inp * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR)
         for f in clip.rows[i]['faces']:
             if 'gaze' in f:
-                x1, _, x2, _ = clip.fr.box(f, i)
-                items.append((clip.fr.pt(f['kps'][:2], i), x2 - x1, *f['gaze']))
-
-        def draw(layer, alpha):
-            col = tuple(v / 255 for v in POSE)
-            for eyes, w, pitch, yaw in items:
-                d = 0.8 * w * np.array([-np.sin(yaw) * np.cos(pitch), -np.sin(pitch)])
-                n = float(np.hypot(*d))
-                for e in eyes:
-                    for lay, c in ((layer, col), (alpha, 1.0)):
-                        if n > 1:
-                            u, head = d / n, min(30.0, n * 0.6)
-                            side = np.array([-u[1], u[0]]) * head * 0.48
-                            tip = np.array([e + d, e + d - u * head + side, e + d - u * head - side])
-                            cv2.line(lay, ip(e), ip(e + d - u * head * 0.8), c, 6, cv2.LINE_AA, shift=4)
-                            cv2.fillPoly(lay, [np.round(tip * S).astype(np.int32)], c, cv2.LINE_AA, shift=4)
-                        cv2.circle(lay, ip(e), 8 * S, c, -1, cv2.LINE_AA, shift=4)
-
-        return glow_draw(inp, draw, k=0.5)
+                eyes = clip.fr.pt(f['kps'][:2], i)
+                draw_gaze(u8, clip.fr.box(f, i), *f['gaze'], landmarks=eyes, draw_bbox=False, draw_angles=False)
+        return cv2.cvtColor(u8, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
 
 
 class States(Feature):
