@@ -120,6 +120,7 @@ class MiniFASNet(BaseSpoofer):
 
         The crop is centered on the face bounding box and scaled to capture
         more context around the face, which is important for anti-spoofing.
+        A crop that crosses an image edge moves back inside and keeps its size.
 
         Args:
             image: Input image in BGR format.
@@ -147,15 +148,25 @@ class MiniFASNet(BaseSpoofer):
         center_y = y + box_h / 2
 
         # Calculate new bounding box coordinates
-        x1 = max(0, int(center_x - new_w / 2))
-        y1 = max(0, int(center_y - new_h / 2))
-        x2 = min(src_w - 1, int(center_x + new_w / 2))
-        y2 = min(src_h - 1, int(center_y + new_h / 2))
-        if x2 < x1 or y2 < y1:
+        x1 = center_x - new_w / 2
+        y1 = center_y - new_h / 2
+        x2 = center_x + new_w / 2
+        y2 = center_y + new_h / 2
+        if int(x2) < 0 or int(y2) < 0 or int(x1) > src_w - 1 or int(y1) > src_h - 1:
             raise ValueError(f'Face crop does not overlap the {src_w}x{src_h} image')
 
+        # Shift the window back into the image, as the reference preprocessing of the weights does
+        if x1 < 0:
+            x1, x2 = 0, x2 - x1
+        if y1 < 0:
+            y1, y2 = 0, y2 - y1
+        if x2 > src_w - 1:
+            x1, x2 = x1 - (x2 - src_w + 1), src_w - 1
+        if y2 > src_h - 1:
+            y1, y2 = y1 - (y2 - src_h + 1), src_h - 1
+
         # Crop and resize
-        cropped = image[y1 : y2 + 1, x1 : x2 + 1]
+        cropped = image[int(y1) : int(y2) + 1, int(x1) : int(x2) + 1]
         resized = cv2.resize(cropped, self.input_size)
 
         return resized

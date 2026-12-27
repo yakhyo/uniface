@@ -22,10 +22,26 @@ def mock_image():
 
 
 def test_predict_face_cut_by_image_edge(spoofer, mock_image):
-    """Detector boxes can extend past the image; the crop is clamped to it."""
+    """Detector boxes can extend past the image; the crop stays inside it."""
     result = spoofer.predict(mock_image, [-20, 300, 120, 470])
 
     assert 0.0 <= result.confidence <= 1.0
+
+
+@pytest.mark.parametrize('edge', ['left', 'right', 'top', 'bottom'])
+def test_crop_keeps_its_size_at_image_edge(spoofer, mock_image, edge):
+    """A window that crosses an edge moves back inside, as in Silent-Face-Anti-Spoofing."""
+    offset = int(100 * (spoofer.scale - 1) / 2)  # margin around a 100 px face
+    at_edge, inside = {
+        'left': ([0, 190], [offset, 190]),
+        'right': ([540, 190], [539 - offset, 190]),
+        'top': ([270, 0], [270, offset]),
+        'bottom': ([270, 380], [270, 379 - offset]),
+    }[edge]
+
+    crop = spoofer._crop_face(mock_image, [*at_edge, 100, 100])
+
+    np.testing.assert_array_equal(crop, spoofer._crop_face(mock_image, [*inside, 100, 100]))
 
 
 @pytest.mark.parametrize(
