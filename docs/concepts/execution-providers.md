@@ -41,7 +41,7 @@ All **ONNX-based** model classes accept the `providers` parameter:
 - Head pose: `HeadPose`
 - Parsing: `BiSeNet`, `SegFormer`, `XSeg`
 - Matting: `MODNet`, `PPMatting`, `RobustVideoMatting`
-- Attributes: `AgeGender`, `FairFace`, `FaceAttribNet`
+- Attributes: `AgeGender`, `FairFace`, `FaceAttribNet`, `HSEmotion`
 - Anti-Spoofing: `MiniFASNet`
 - Quality: `EDifFIQA`
 

@@ -38,6 +38,7 @@ weight terms. A code license alone does not establish permission to use a model.
 | MiniFASNet | [yakhyo/face-anti-spoofing](https://github.com/yakhyo/face-anti-spoofing) | Apache-2.0 | Unverified |
 | FairFace | [yakhyo/fairface-onnx](https://github.com/yakhyo/fairface-onnx) | MIT | [CC BY 4.0 per the exporter](https://github.com/yakhyo/fairface-onnx#license) |
 | Emotion | [SainingZhang/DDAMFN](https://github.com/SainingZhang/DDAMFN) | None stated | [Unverified](#unclear-terms) |
+| HSEmotion | [av-savchenko/face-emotion-recognition](https://github.com/av-savchenko/face-emotion-recognition) | Apache-2.0 | [See unclear terms](#unclear-terms) |
 | eDifFIQA | [yakhyo/face-image-quality-assessment](https://github.com/yakhyo/face-image-quality-assessment), model from [LSIbabnikz/eDifFIQA](https://github.com/LSIbabnikz/eDifFIQA) | MIT | MIT |
 | AgeGender | [InsightFace](https://github.com/deepinsight/insightface) — `genderage` from the buffalo packs | MIT | [Non-commercial research](#insightface) |
 | FaceAttribNet | [Qualcomm AI Hub Models](https://github.com/qualcomm/ai-hub-models), [ONNX export](https://github.com/yakhyo/face-attribute) | BSD-3-Clause | [BSD-3-Clause per Qualcomm AI Hub](https://aihub.qualcomm.com/models/face_attrib_net) |
@@ -82,3 +83,6 @@ Check these sources separately from the MIT license for the training code.
   `FaceAnalyzer()` uses XXS by default. Confirm the applicable terms with the publisher.
 - **Emotion** uses DDAMFN. We could not verify separate license terms for the pretrained files in
   the [upstream repository](https://github.com/SainingZhang/DDAMFN).
+- **HSEmotion** has an [Apache-2.0 repository license](https://github.com/av-savchenko/face-emotion-recognition/blob/main/LICENSE)
+  and the weights are stored in that repository. Its README names only the code when it describes the license.
+  The weights were trained on AffectNet, which has its own terms.

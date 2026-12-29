@@ -582,7 +582,7 @@ For detailed model comparisons and benchmarks, see the [Model Zoo](models.md).
 | Head Pose | `HeadPose` (ResNet18/34/50, MobileNetV2/V3) |
 | Parsing | `BiSeNet` (ResNet18/34), `SegFormer` (B0/B1/B2), `XSeg` |
 | Matting | `MODNet`, `PPMatting`, `RobustVideoMatting` |
-| Attributes | `AgeGender`, `FairFace`, `Emotion`, `FaceAttribNet` (face states) |
+| Attributes | `AgeGender`, `FairFace`, `Emotion`, `HSEmotion`, `FaceAttribNet` (face states) |
 | Anti-Spoofing | `MiniFASNet` (V1SE, V2) |
 | Quality | `EDifFIQA` (T, S, M, L) |
 | Privacy | `BlurFace` (5 blur methods) |

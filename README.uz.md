@@ -96,7 +96,7 @@ xato yuz bersa, uning qiymati ham `None` boʻlib qolishi mumkin.
 | Nigoh yoʻnalishini baholash | MobileGaze (ResNet-18 / 34 / 50, MobileNetV2, MobileOne-S0) |
 | Bosh holati | 6D aylanish ifodasi, pitch / yaw / roll |
 | Demografik atributlar | AgeGender, FairFace (yosh guruhi, jins, irq) |
-| Hissiyot | AffectNet-7 va AffectNet-8 |
+| Hissiyot | AffectNet-7 va AffectNet-8, HSEmotion (PyTorch kerak emas) |
 | Yuz holatlari | FaceAttribNet: koʻz holati, koʻzoynak, quyosh koʻzoynagi, niqob |
 | Yuz tasviri sifati | eDifFIQA (T / S / M / L) |
 | Soxta yuzlardan himoya | MiniFASNet yordamida tiriklikni tekshirish |

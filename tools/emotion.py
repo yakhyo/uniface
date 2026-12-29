@@ -8,6 +8,7 @@ Usage:
     python tools/emotion.py --source path/to/image.jpg
     python tools/emotion.py --source path/to/video.mp4
     python tools/emotion.py --source 0  # webcam
+    python tools/emotion.py --source path/to/image.jpg --model hsemotion  # no PyTorch
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from _common import get_source_type, process_video, run_camera
 from _draw import Card, draw_attribute_cards
 import cv2
 
-from uniface.attribute import Emotion
+from uniface.attribute import Emotion, HSEmotion
 from uniface.detection import SCRFD, RetinaFace
 
 
@@ -83,12 +84,13 @@ def main():
     parser = argparse.ArgumentParser(description='Run emotion detection')
     parser.add_argument('--source', type=str, required=True, help='Image/video path or camera ID (0, 1, ...)')
     parser.add_argument('--detector', type=str, default='retinaface', choices=['retinaface', 'scrfd'])
+    parser.add_argument('--model', type=str, default='emotion', choices=['emotion', 'hsemotion'])
     parser.add_argument('--threshold', type=float, default=0.6, help='Visualization threshold')
     parser.add_argument('--save-dir', type=str, default='outputs', help='Output directory')
     args = parser.parse_args()
 
     detector = RetinaFace() if args.detector == 'retinaface' else SCRFD()
-    emotion_predictor = Emotion()
+    emotion_predictor = HSEmotion() if args.model == 'hsemotion' else Emotion()
 
     source_type = get_source_type(args.source)
 

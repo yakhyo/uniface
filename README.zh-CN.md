@@ -94,7 +94,7 @@ for face in faces:
 | 视线估计 | MobileGaze (ResNet-18 / 34 / 50, MobileNetV2, MobileOne-S0) |
 | 头部姿态 | 6D 旋转表示，俯仰 / 偏航 / 翻滚 |
 | 人口统计属性 | AgeGender, FairFace (年龄组、性别、种族) |
-| 情绪 | AffectNet-7 和 AffectNet-8 |
+| 情绪 | AffectNet-7 和 AffectNet-8, HSEmotion (无需 PyTorch) |
 | 人脸状态 | FaceAttribNet: 眼部状态、眼镜、太阳镜、口罩 |
 | 人脸质量 | eDifFIQA (T / S / M / L) |
 | 人脸防伪 | MiniFASNet 活体检测 |

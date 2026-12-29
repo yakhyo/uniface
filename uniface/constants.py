@@ -193,6 +193,15 @@ class EmotionWeights(str, Enum):
     AFFECNET8 = "affecnet8"
 
 
+class HSEmotionWeights(str, Enum):
+    """HSEmotion (EmotiEffLib) EfficientNet expression models trained on AffectNet.
+
+    https://github.com/av-savchenko/face-emotion-recognition
+    """
+    B0_8 = "hsemotion_b0_8"
+    B2_7 = "hsemotion_b2_7"
+
+
 class AgeGenderWeights(str, Enum):
     """Trained on CelebA dataset.
 
@@ -554,6 +563,16 @@ MODEL_REGISTRY: dict[Enum, ModelInfo] = {
     EmotionWeights.AFFECNET8: ModelInfo(
         url='https://github.com/yakhyo/uniface/releases/download/weights/affecnet8.script',
         sha256='8c66963bc71db42796a14dfcbfcd181b268b65a3fc16e87147d6a3a3d7e0f487'
+    ),
+
+    # HSEmotion
+    HSEmotionWeights.B0_8: ModelInfo(
+        url='https://raw.githubusercontent.com/av-savchenko/face-emotion-recognition/8de2d590c5d6174cd6c381848db64da54daff46f/models/affectnet_emotions/onnx/enet_b0_8_best_vgaf.onnx',
+        sha256='fa07e841fd06c7a67ee651ea4e6e4a3a2bb5695f47b37a7da50492526f59c898'
+    ),
+    HSEmotionWeights.B2_7: ModelInfo(
+        url='https://raw.githubusercontent.com/av-savchenko/face-emotion-recognition/8de2d590c5d6174cd6c381848db64da54daff46f/models/affectnet_emotions/onnx/enet_b2_7.onnx',
+        sha256='7863032d8c0c0bc259aa0dd7b8ebf6b607af454e7a0ea82be2b37767914ecd0f'
     ),
 
     # AgeGender
