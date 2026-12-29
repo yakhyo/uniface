@@ -68,6 +68,9 @@ def get_available_providers() -> list[str]:
 def create_onnx_session(
     model_path: str,
     providers: list[str] | None = None,
+    *,
+    coreml: bool = True,
+    input_size: tuple[int, int] | None = None,
 ) -> ort.InferenceSession:
     """Create an ONNX Runtime inference session with optimal provider selection.
 
@@ -75,6 +78,11 @@ def create_onnx_session(
         model_path: Path to the ONNX model file.
         providers: List of execution providers to use. If None, automatically
             detects best available providers.
+        coreml: Whether automatic detection may pick CoreML. Pass False for models that run
+            slower there than on the CPU.
+        input_size: The (width, height) of every input, for a model exported with a dynamic
+            height and width. CoreML is much faster when it knows the size up front. It is
+            skipped before ONNX Runtime 1.21 or when a side is not a multiple of 32.
 
     Returns:
         Configured ONNX Runtime session.
@@ -90,12 +98,25 @@ def create_onnx_session(
         >>> # Force CPU-only execution
     """
     if providers is None:
-        providers = get_available_providers()
+        providers = [p for p in get_available_providers() if coreml or p != 'CoreMLExecutionProvider']
 
     # Suppress ONNX Runtime warnings (e.g., CoreML partition warnings)
     # Log levels: 0=VERBOSE, 1=INFO, 2=WARNING, 3=ERROR, 4=FATAL
     sess_options = ort.SessionOptions()
     sess_options.log_severity_level = 3  # Only show ERROR and FATAL
+
+    if input_size is not None and 'CoreMLExecutionProvider' in providers:
+        width, height = input_size
+        has_mlprogram = tuple(map(int, ort.__version__.split('.')[:2])) >= (1, 21)
+        if has_mlprogram and width % 32 == height % 32 == 0:
+            for name, size in (('batch', 1), ('batch_size', 1), ('height', height), ('width', width)):
+                sess_options.add_free_dimension_override_by_name(name, size)
+            # The default NeuralNetwork format loses accuracy at a fixed size
+            coreml_provider = ('CoreMLExecutionProvider', {'ModelFormat': 'MLProgram'})
+            providers = [coreml_provider if p == 'CoreMLExecutionProvider' else p for p in providers]
+        else:
+            # Older releases ignore ModelFormat without an error, and CoreML is inexact at other sizes
+            providers = [p for p in providers if p != 'CoreMLExecutionProvider'] or ['CPUExecutionProvider']
 
     try:
         session = ort.InferenceSession(model_path, sess_options=sess_options, providers=providers)

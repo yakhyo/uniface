@@ -35,7 +35,7 @@ UniFace follows a modular architecture where each face analysis task is handled 
 ### 1. Cross-Platform Inference
 
 UniFace uses ONNX Runtime for most models. It requests CoreML and CUDA when available, in that order,
-then CPU. SCRFD uses CPU on macOS. [Emotion](../installation.md#emotion-and-pytorch) loads a TorchScript model.
+then CPU. Some models [use the CPU on macOS](execution-providers.md#apple-silicon). [Emotion](../installation.md#emotion-and-pytorch) loads a TorchScript model.
 See [execution providers](execution-providers.md) for configuration.
 
 ### 2. Minimal Dependencies

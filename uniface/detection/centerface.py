@@ -114,7 +114,7 @@ class CenterFace(BaseDetector):
             RuntimeError: If the model fails to load.
         """
         try:
-            self.session = create_onnx_session(model_path, providers=self.providers)
+            self.session = create_onnx_session(model_path, providers=self.providers, coreml=False)
             self.input_names = self.session.get_inputs()[0].name
             self.output_names = [x.name for x in self.session.get_outputs()]
             Logger.info(f'Successfully initialized the model from {model_path}')

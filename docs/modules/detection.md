@@ -97,7 +97,7 @@ detector = RetinaFace(
 
 ## SCRFD
 
-SCRFD returns boxes and five keypoints. On macOS, it uses the CPU provider.
+SCRFD returns boxes and five keypoints.
 
 ### Basic Usage
 

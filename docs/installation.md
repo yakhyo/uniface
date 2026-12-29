@@ -36,7 +36,7 @@ pip install "uniface[gpu]"
 ### macOS (Apple Silicon)
 
 Install `uniface[cpu]`. UniFace requests CoreML when ONNX Runtime lists it.
-SCRFD uses the CPU on macOS. See [provider selection](concepts/execution-providers.md).
+Some models use the CPU on macOS. See [provider selection](concepts/execution-providers.md).
 
 ### Linux/Windows with NVIDIA GPU
 

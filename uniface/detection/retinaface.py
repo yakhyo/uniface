@@ -38,7 +38,7 @@ class RetinaFace(BaseDetector):
         nms_threshold (float): Non-maximum suppression (NMS) IoU threshold. Defaults to 0.4.
         input_size (tuple[int, int]): Fixed input size (width, height) if `dynamic_size=False`.
             Defaults to (640, 640).
-            Note: Non-default sizes may cause slower inference and CoreML compatibility issues.
+            On macOS, sides that are not multiples of 32 run on the CPU.
         providers (list[str] | None): ONNX Runtime execution providers. If None, auto-detects
             the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
         pre_nms_topk (int): Number of top-scoring boxes considered before NMS. Defaults to 5000.
@@ -133,7 +133,12 @@ class RetinaFace(BaseDetector):
             RuntimeError: If the model fails to load.
         """
         try:
-            self.session = create_onnx_session(model_path, providers=self.providers)
+            self.session = create_onnx_session(
+                model_path,
+                providers=self.providers,
+                coreml=not self.dynamic_size,
+                input_size=None if self.dynamic_size else self.input_size,
+            )
             self.input_names = self.session.get_inputs()[0].name
             self.output_names = [x.name for x in self.session.get_outputs()]
             Logger.info(f'Successfully initialized the model from {model_path}')

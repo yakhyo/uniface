@@ -92,7 +92,7 @@ class PPMatting(BaseMatting):
             RuntimeError: If the model fails to load or initialize.
         """
         try:
-            self.session = create_onnx_session(self.model_path, providers=self.providers)
+            self.session = create_onnx_session(self.model_path, providers=self.providers, coreml=False)
 
             input_cfg = self.session.get_inputs()[0]
             self.input_name = input_cfg.name

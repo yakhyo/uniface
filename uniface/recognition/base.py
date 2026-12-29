@@ -42,6 +42,9 @@ class BaseRecognizer(ABC):
     # Models that take BGR input set this to False
     swap_rb: bool = True
 
+    # Models that run slower on CoreML than on the CPU set this to False
+    coreml: bool = True
+
     @abstractmethod
     def __init__(
         self,
@@ -74,7 +77,7 @@ class BaseRecognizer(ABC):
         """
         try:
             # Initialize model session with available providers
-            self.session = create_onnx_session(self.model_path, providers=self.providers)
+            self.session = create_onnx_session(self.model_path, providers=self.providers, coreml=self.coreml)
 
             # Extract input configuration
             input_cfg = self.session.get_inputs()[0]

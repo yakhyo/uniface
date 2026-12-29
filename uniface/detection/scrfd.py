@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import math
-import sys
 from typing import Literal
 
 import cv2
@@ -36,10 +35,10 @@ class SCRFD(BaseDetector):
         confidence_threshold (float): Confidence threshold for filtering detections. Defaults to 0.5.
         nms_threshold (float): Non-Maximum Suppression threshold. Defaults to 0.4.
         input_size (tuple[int, int]): Input image size (width, height). Both values must be
-            multiples of 8. Defaults to (640, 640).
+            multiples of 8. Defaults to (640, 640). On macOS, sides that are not multiples of 32
+            run on the CPU.
         providers (list[str] | None): ONNX Runtime execution providers. If None, auto-detects
             the best available provider. Example: ['CPUExecutionProvider'] to force CPU.
-            On macOS, SCRFD always runs on the CPU.
 
     Attributes:
         model_name (SCRFDWeights): Selected model variant.
@@ -68,10 +67,6 @@ class SCRFD(BaseDetector):
         input_size: tuple[int, int] = (640, 640),
         providers: list[str] | None = None,
     ) -> None:
-        # shortcut: the scrfd-pytorch export fails on CoreML, so SCRFD uses the CPU on macOS; remove once it runs there
-        if sys.platform == 'darwin':
-            providers = ['CPUExecutionProvider']
-
         super().__init__(
             model_name=model_name,
             confidence_threshold=confidence_threshold,
@@ -115,7 +110,7 @@ class SCRFD(BaseDetector):
             RuntimeError: If the model fails to load.
         """
         try:
-            self.session = create_onnx_session(model_path, providers=self.providers)
+            self.session = create_onnx_session(model_path, providers=self.providers, input_size=self.input_size)
             self.input_names = self.session.get_inputs()[0].name
             self.output_names = [x.name for x in self.session.get_outputs()]
             Logger.info(f'Successfully initialized the model from {model_path}')

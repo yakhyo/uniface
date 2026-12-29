@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import sys
+
 import cv2
 import numpy as np
 
@@ -49,7 +51,7 @@ class MODNet(BaseMatting):
             (aspect ratio preserved), then both dimensions are floored to
             multiples of 32. Must be at least 32. Defaults to 512.
         providers: ONNX Runtime execution providers. If `None`, auto-detects
-            the best available provider.
+            the best available provider. On macOS, MODNet always runs on the CPU.
 
     Attributes:
         input_size (int): Target shorter-side size for preprocessing.
@@ -74,6 +76,10 @@ class MODNet(BaseMatting):
         input_size: int = 512,
         providers: list[str] | None = None,
     ) -> None:
+        # CoreML mattes differ from the CPU reference on some photos, for both models
+        if sys.platform == 'darwin':
+            providers = ['CPUExecutionProvider']
+
         Logger.info(f'Initializing MODNet with model={model_name}, input_size={input_size}')
         if input_size < STRIDE:
             raise ValueError(f'input_size must be at least {STRIDE}, got {input_size}')
