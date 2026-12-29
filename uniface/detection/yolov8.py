@@ -124,7 +124,8 @@ class YOLOv8Face(BaseDetector):
             RuntimeError: If the model fails to load, logs an error and raises an exception.
         """
         try:
-            self.session = create_onnx_session(model_path, providers=self.providers)
+            size = (self.input_size, self.input_size)
+            self.session = create_onnx_session(model_path, providers=self.providers, input_size=size)
             self.input_names = self.session.get_inputs()[0].name
             self.output_names = [x.name for x in self.session.get_outputs()]
             Logger.info(f'Successfully initialized the model from {model_path}')

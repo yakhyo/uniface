@@ -6,7 +6,7 @@ ONNX Runtime exposes execution providers. UniFace requests a list of providers f
 
 [UniFace's provider helper](https://github.com/yakhyo/uniface/blob/main/uniface/onnx_utils.py)
 includes CoreML if available, then CUDA if available, and always appends CPU.
-On macOS, [SCRFD](https://github.com/yakhyo/uniface/blob/main/uniface/detection/scrfd.py) and the
+On macOS, [MODNet](https://github.com/yakhyo/uniface/blob/main/uniface/matting/modnet.py) and the
 `MOBILENETV3` [RobustVideoMatting](https://github.com/yakhyo/uniface/blob/main/uniface/matting/rvm.py) model
 override even an explicit selection and use only `CPUExecutionProvider`.
 
@@ -68,9 +68,17 @@ Compare this list with the requested order above. ONNX Runtime may expose additi
 ### Apple Silicon
 
 Install [the CPU extra](../installation.md#quick-install) and check for `CoreMLExecutionProvider`.
-CoreML does not speed up every model. On an Apple M4 Pro with ONNX Runtime 1.32.0, the default
-RetinaFace took 19.8 ms per 1800×1200 image with `providers=['CPUExecutionProvider']` and 45.5 ms
-with CoreML (median of 25 runs after 5 warm-up runs). Time both on your own machine.
+CoreML does not speed up every model, so the automatic choice depends on the model:
+
+- `RetinaFace`, `SCRFD` and `YOLOv8Face` fix the input size and use CoreML's MLProgram format. This needs
+  ONNX Runtime 1.21 or newer and an `input_size` whose sides are multiples of 32. Otherwise they use the CPU.
+- `CenterFace`, `BlazeFace`, `EdgeFace`, `SegFormer`, `PPMatting` and `RetinaFace(dynamic_size=True)` use the
+  CPU, which is faster for them. Pass `providers=['CoreMLExecutionProvider']` to use CoreML anyway.
+- Other ONNX models request CoreML.
+
+On an Apple M4 with ONNX Runtime 1.32.0, `RetinaFace().detect` took 11.2 ms on `assets/source/detect_group.jpg`,
+and 57 ms with the dynamic input size that UniFace 4.7.0 used (median of up to 50 runs after 3 warm-up runs).
+Time both providers on your own machine.
 
 ### NVIDIA GPU (CUDA)
 

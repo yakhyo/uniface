@@ -48,6 +48,8 @@ class EdgeFace(BaseRecognizer):
         https://github.com/yakhyo/edgeface-onnx
     """
 
+    coreml = False
+
     def __init__(
         self,
         *,

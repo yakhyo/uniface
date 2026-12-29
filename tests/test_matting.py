@@ -282,6 +282,13 @@ def test_rvm_exported_at_top_level():
 
 
 @pytest.mark.parametrize('providers', [None, ['CoreMLExecutionProvider']])
+def test_modnet_uses_cpu_on_macos(monkeypatch, providers):
+    monkeypatch.setattr(sys, 'platform', 'darwin')
+    modnet = MODNet(providers=providers)
+    assert modnet.providers == modnet.session.get_providers() == ['CPUExecutionProvider']
+
+
+@pytest.mark.parametrize('providers', [None, ['CoreMLExecutionProvider']])
 def test_rvm_uses_cpu_on_macos(monkeypatch, providers):
     monkeypatch.setattr(sys, 'platform', 'darwin')
     rvm = RobustVideoMatting(providers=providers)

@@ -110,6 +110,7 @@ By default, RVM caps the longer side at 512 pixels internally. For a fixed scale
 so both scaled dimensions are at least one pixel.
 
 On macOS, the MobileNetV3 model always uses the CPU because CoreML produces incorrect alpha mattes for it.
+MODNet also always uses the CPU there, because its CoreML mattes differ from the CPU reference on some photos.
 
 ---
 
