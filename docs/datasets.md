@@ -21,7 +21,7 @@ for the publishers' terms.
 | Attributes | AgeGender | [CelebA](#celeba) training |
 | Attributes | FairFace | [FairFace](#fairface) model and label set |
 | Attributes | FaceAttribNet | Proprietary Qualcomm dataset, per the [model manifest](https://github.com/qualcomm/ai-hub-models/blob/main/src/qai_hub_models/models/face_attrib_net/manifest.yaml) |
-| Expressions | Emotion | [AffectNet](#affectnet) label sets |
+| Expressions | Emotion, HSEmotion | [AffectNet](#affectnet) label sets |
 | Matting | PP-Matting | [PPM-AIM-195](models.md#pp-matting) evaluation |
 
 ## Training Datasets
@@ -148,7 +148,8 @@ See [attribute labels](modules/attributes.md#fairface) for the categories UniFac
 
 [DDAMFN](https://github.com/SainingZhang/DDAMFN) provides training and evaluation scripts for
 [AffectNet](https://arxiv.org/abs/1708.03985). UniFace exposes seven- and eight-class
-[expression models](modules/attributes.md#emotion).
+[expression models](modules/attributes.md#emotion). [HSEmotion](https://github.com/av-savchenko/face-emotion-recognition)
+is also trained on AffectNet.
 
 ## Evaluation Benchmarks
 

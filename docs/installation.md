@@ -102,6 +102,8 @@ pip install faiss-cpu
 
 ## Emotion and PyTorch
 
+[HSEmotion](modules/attributes.md#hsemotion) predicts the same expressions with ONNX Runtime and does not need PyTorch.
+
 [Emotion](https://github.com/yakhyo/uniface/blob/main/uniface/attribute/emotion.py#L95) loads TorchScript
 weights with [`torch.jit.load`](https://docs.pytorch.org/docs/2.8/generated/torch.jit.load.html).
 Check that your PyTorch build provides this function.

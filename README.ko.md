@@ -94,7 +94,7 @@ for face in faces:
 | 시선 추정 | MobileGaze (ResNet-18 / 34 / 50, MobileNetV2, MobileOne-S0) |
 | 머리 자세 | 6D 회전 표현, 피치 / 요 / 롤 |
 | 인구통계학적 속성 | AgeGender, FairFace (연령대, 성별, 인종) |
-| 감정 | AffectNet-7 및 AffectNet-8 |
+| 감정 | AffectNet-7 및 AffectNet-8, HSEmotion (PyTorch 불필요) |
 | 얼굴 상태 | FaceAttribNet: 눈 상태, 안경, 선글라스, 마스크 |
 | 얼굴 품질 | eDifFIQA (T / S / M / L) |
 | 얼굴 위조 방지 | MiniFASNet 생체 감지 |

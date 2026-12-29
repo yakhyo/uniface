@@ -243,6 +243,25 @@ Use the enum names `AFFECNET7` and `AFFECNET8` as spelled below.
 | `AFFECNET7` <Badge type="tip" text="default" /> | 7 | 17.7 |
 | `AFFECNET8` | 8 | 17.7 |
 
+[HSEmotion](https://github.com/av-savchenko/face-emotion-recognition) returns the same labels without PyTorch.
+
+| `HSEmotion` weights | Classes | MiB |
+| --- | --- | --- |
+| `B2_7` <Badge type="tip" text="default" /> | 7 | 29.3 |
+| `B0_8` | 8 | 15.3 |
+
+Local measurement on the FER2013 `PrivateTest` split with [FER+](https://github.com/microsoft/FERPlus) majority labels.
+Ties, `unknown` and `NF` images are left out, as are 12 images in which RetinaFace found no face. The 48×48 photos were
+enlarged 4 times. For 7 classes, contempt images are left out and the contempt output is ignored. Mean recall weighs
+every class equally.
+
+| Weights | 7-class accuracy (3,338 faces) | 7-class mean recall | 8-class accuracy (3,364 faces) |
+| --- | --- | --- | --- |
+| `Emotion` `AFFECNET7` | 64.5% | 71.0% | |
+| `Emotion` `AFFECNET8` | 64.2% | 71.3% | 62.0% |
+| `HSEmotion` `B2_7` | 62.6% | 66.6% | |
+| `HSEmotion` `B0_8` | 59.5% | 64.0% | 57.4% |
+
 ### Face State Detection (FaceAttribNet)
 
 [FaceAttribNet](https://github.com/yakhyo/face-attribute) returns five independent probabilities.

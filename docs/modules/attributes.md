@@ -186,6 +186,27 @@ emotion = Emotion(model_name=EmotionWeights.AFFECNET8)
 
 ---
 
+## HSEmotion
+
+`HSEmotion` runs on ONNX Runtime, so it needs no PyTorch. It takes the same input as `Emotion` and returns the same
+labels. It is somewhat less accurate; see the [comparison](../models.md#emotion-detection).
+
+```python
+from uniface.attribute import HSEmotion
+from uniface.constants import HSEmotionWeights
+
+# 7 classes
+emotion = HSEmotion()
+
+# 8 classes, adds contempt
+emotion = HSEmotion(model_name=HSEmotionWeights.B0_8)
+
+result = emotion.predict(image, face)
+print(result.emotion, f"{result.confidence:.2%}")
+```
+
+---
+
 ## FaceAttribNet
 
 Pass an image and a detected face to predict eye openness for each eye, eyeglasses, a face mask and sunglasses. Based on Qualcomm's [Facial-Attribute-Detection](https://github.com/qualcomm/ai-hub-models/tree/main/src/qai_hub_models/models/face_attrib_net) model.

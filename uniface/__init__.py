@@ -33,7 +33,7 @@ from uniface.log import Logger, enable_logging
 from uniface.model_store import download_models, get_cache_dir, set_cache_dir, verify_model_weights
 
 from .analyzer import FaceAnalyzer
-from .attribute import AgeGender, Emotion, FaceAttribNet, FairFace
+from .attribute import AgeGender, Emotion, FaceAttribNet, FairFace, HSEmotion
 from .detection import SCRFD, BlazeFace, CenterFace, RetinaFace, YOLOv5Face, YOLOv8Face
 from .gaze import MobileGaze
 from .headpose import HeadPose
@@ -111,6 +111,7 @@ __all__ = [
     'FaceAttribNet',
     'FaceStateResult',
     'FairFace',
+    'HSEmotion',
     # Spoofing models
     'MiniFASNet',
     'SpoofingResult',

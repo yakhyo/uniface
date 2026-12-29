@@ -94,7 +94,7 @@ alignment landmarks, or extraction fails. A failed predictor can also leave its 
 | Gaze Estimation | MobileGaze (ResNet-18 / 34 / 50, MobileNetV2, MobileOne-S0) |
 | Head Pose | 6D rotation representation, pitch / yaw / roll |
 | Demographics | AgeGender, FairFace (age group, sex, race) |
-| Emotion | AffectNet-7 and AffectNet-8 |
+| Emotion | AffectNet-7 and AffectNet-8, HSEmotion (no PyTorch) |
 | Face States | FaceAttribNet: eyes, glasses, sunglasses, mask |
 | Face Quality | eDifFIQA (T / S / M / L) |
 | Anti-Spoofing | MiniFASNet liveness |

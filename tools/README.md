@@ -10,7 +10,7 @@ CLI utilities for testing and running UniFace features.
 | `track.py` | Face tracking on video with ByteTrack |
 | `analyze.py` | Complete face analysis (detection + recognition + attributes) |
 | `anonymize.py` | Face anonymization/blurring for privacy |
-| `emotion.py` | Emotion detection (7 classes), requires [TorchScript support](../docs/installation.md#emotion-and-pytorch) |
+| `emotion.py` | Emotion detection (7 classes), requires [TorchScript support](../docs/installation.md#emotion-and-pytorch) unless run with `--model hsemotion` |
 | `gaze.py` | Gaze direction estimation |
 | `headpose.py` | Head pose estimation (pitch, yaw, roll) |
 | `landmarks.py` | 106 / 98 / 68-point facial landmark detection (`2d106det`, `PIPNet`) |

@@ -9,6 +9,7 @@ from uniface.attribute.base import BaseAttribute
 from uniface.attribute.emotion import Emotion
 from uniface.attribute.faceattribnet import FaceAttribNet
 from uniface.attribute.fairface import FairFace
+from uniface.attribute.hsemotion import HSEmotion
 from uniface.types import DemographyResult, EmotionResult, FaceStateResult
 
 __all__ = [
@@ -20,4 +21,5 @@ __all__ = [
     'FaceAttribNet',
     'FaceStateResult',
     'FairFace',
+    'HSEmotion',
 ]
